@@ -213,6 +213,10 @@ exchange messages in both directions, inspect delivery states, and restart to
 check that history reloads. Do not infer radio or cross-platform delivery from a
 successful build alone.
 
+An experimental native frontend on Rune lives in
+[native/yara-rune](../native/yara-rune/README.md). It is opt-in, not packaged, and
+does not replace the Electron app.
+
 ## Historical field-trial notes (2026-09-27)
 
 The following observations describe earlier tests, not acceptance of every
