@@ -1,0 +1,228 @@
+//! Adapter for YARA's daemon (issue #3): the same loopback MeshChat-compatible REST/WebSocket API the
+//! Electron app uses, mapped onto DUK's `Transport` contract. It keeps no message state of its own:
+//! every answer is the daemon's, and WebSocket events only say that something changed.
+
+use digitalrust_client_core::transport::{Answer, Call, Invalid, OperationRef, Outcome, Record, Refused, Transport, Unreachable};
+use digitalrust_core::concept::{Fields, Value};
+use digitalrust_core::id::Id;
+use serde_json::{Value as Json, json};
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+pub const CONVERSATIONS: OperationRef = OperationRef { controller: "Conversations", method: "list" };
+pub const PEERS: OperationRef = OperationRef { controller: "Peers", method: "list" };
+pub const HISTORY: OperationRef = OperationRef { controller: "Messages", method: "list" };
+pub const SEND: OperationRef = OperationRef { controller: "Messages", method: "send" };
+
+// shortcut: the newest 100 messages only, no paging; add `after_id` paging with a virtualized list (issue #4).
+const HISTORY_COUNT: u32 = 100;
+
+pub struct Daemon {
+    base: String,
+    agent: ureq::Agent,
+}
+
+impl Daemon {
+    /// `address` is the daemon's loopback bind, such as `127.0.0.1:9337`.
+    pub fn new(address: &str) -> Self {
+        let agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(15))).build().into();
+        Daemon { base: format!("http://{address}"), agent }
+    }
+
+    /// One request, one outcome. A missing answer is `Unreachable`: the daemon may or may not have acted.
+    pub fn call_blocking(&self, call: &Call) -> Result<Outcome, Unreachable> {
+        let entity = call.entity.as_ref().map(Id::as_str);
+        let (status, body) = match (call.operation, entity) {
+            (CONVERSATIONS, _) => self.get("/api/v1/lxmf/conversations")?,
+            (PEERS, _) => self.get("/api/v1/announces?aspect=lxmf.delivery&limit=200")?,
+            (HISTORY, Some(peer)) if is_hash(peer) => self.get(&format!("/api/v1/lxmf-messages/conversation/{peer}?count={HISTORY_COUNT}&order=desc"))?,
+            (SEND, Some(peer)) if is_hash(peer) => {
+                let content = match call.input.get("content") {
+                    Some(Value::Text(t)) => t.clone(),
+                    _ => String::new(),
+                };
+                let body = json!({ "delivery_method": "direct", "lxmf_message": { "destination_hash": peer, "content": content, "fields": {} } });
+                self.post("/api/v1/lxmf-messages/send", &body)?
+            }
+            (HISTORY | SEND, _) => return Ok(Outcome::Refused(Refused::InvalidInput(Invalid { check: "destination".into(), field: Some("destination_hash".into()), message: "Not a destination hash".into() }))),
+            _ => return Ok(Outcome::Refused(Refused::UnknownOperation)),
+        };
+        Ok(outcome(call.operation, status, &body))
+    }
+
+    fn get(&self, path: &str) -> Result<(u16, String), Unreachable> {
+        let resp = self.agent.get(&format!("{}{path}", self.base)).call();
+        read(resp)
+    }
+
+    fn post(&self, path: &str, body: &Json) -> Result<(u16, String), Unreachable> {
+        let resp = self.agent.post(&format!("{}{path}", self.base)).header("content-type", "application/json").send(body.to_string());
+        read(resp)
+    }
+}
+
+// shortcut: blocking HTTP inside the future, so it must run on a worker thread (it does); go async if one thread serves many calls.
+impl Transport for Daemon {
+    fn call(&self, call: Call) -> impl Future<Output = Result<Outcome, Unreachable>> + Send {
+        let answer = self.call_blocking(&call);
+        async move { answer }
+    }
+}
+
+fn read(resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, String), Unreachable> {
+    let mut resp = resp.map_err(|_| Unreachable)?;
+    let status = resp.status().as_u16();
+    let body = resp.body_mut().read_to_string().map_err(|_| Unreachable)?;
+    Ok((status, body))
+}
+
+fn is_hash(s: &str) -> bool {
+    s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Maps the daemon's HTTP answer onto DUK's distinct endings; never turns a failure into an empty list.
+pub fn outcome(op: OperationRef, status: u16, body: &str) -> Outcome {
+    let json: Json = serde_json::from_str(body).unwrap_or(Json::Null);
+    match status {
+        200..=299 => {
+            let found = match op {
+                CONVERSATIONS => json["conversations"].as_array().map(|a| Answer::Many(a.iter().filter_map(conversation).collect())),
+                PEERS => json["announces"].as_array().map(|a| Answer::Many(a.iter().filter_map(peer).collect())),
+                HISTORY => json["lxmf_messages"].as_array().map(|a| Answer::Many(a.iter().rev().filter_map(message).collect())),
+                SEND => message(&json["lxmf_message"]).map(Answer::One),
+                _ => None,
+            };
+            found.map_or(Outcome::Failed, Outcome::Found)
+        }
+        404 => Outcome::NotFound,
+        401 | 403 => Outcome::Refused(Refused::NotAllowed),
+        405 | 501 => Outcome::Refused(Refused::UnknownOperation),
+        400..=499 => {
+            let message = json["message"].as_str().or(json["error"].as_str()).unwrap_or("The daemon refused the request").to_owned();
+            Outcome::Refused(Refused::InvalidInput(Invalid { check: "daemon".into(), field: None, message }))
+        }
+        _ => Outcome::Failed,
+    }
+}
+
+fn record(entity_type: &str, id: &Json, values: Fields) -> Option<Record> {
+    Some(Record { id: Id::from_text(id.as_str()?), entity_type: entity_type.into(), values, related: BTreeMap::new() })
+}
+
+fn text(v: &Json) -> Value {
+    Value::text(v.as_str().unwrap_or_default())
+}
+
+fn name(j: &Json) -> Value {
+    let custom = j["custom_display_name"].as_str().filter(|s| !s.is_empty());
+    Value::text(custom.or(j["display_name"].as_str()).unwrap_or("Unknown peer"))
+}
+
+fn int(v: &Json) -> Value {
+    Value::Int(v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)).or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0))
+}
+
+fn conversation(j: &Json) -> Option<Record> {
+    let values = Fields::from([
+        ("name".into(), name(j)),
+        ("unread".into(), Value::Bool(j["is_unread"].as_bool().unwrap_or(false))),
+        ("failed".into(), int(&j["failed_messages_count"])),
+        ("updated".into(), int(&j["updated_at"])),
+    ]);
+    record("Conversation", &j["destination_hash"], values)
+}
+
+fn peer(j: &Json) -> Option<Record> {
+    record("Peer", &j["destination_hash"], Fields::from([("name".into(), name(j)), ("heard".into(), int(&j["updated_at"]))]))
+}
+
+fn message(j: &Json) -> Option<Record> {
+    let values = Fields::from([
+        ("content".into(), text(&j["content"])),
+        ("incoming".into(), Value::Bool(j["is_incoming"].as_bool().unwrap_or(false))),
+        ("state".into(), text(&j["state"])),
+        ("timestamp".into(), int(&j["timestamp"])),
+        ("failure".into(), text(&j["failure_reason"])),
+    ]);
+    record("Message", &j["hash"], values)
+}
+
+/// What reaches the UI thread.
+#[derive(Debug)]
+pub enum Event {
+    Answer(u64, Result<Outcome, Unreachable>),
+    /// The WebSocket opened (true) or closed (false).
+    Link(bool),
+    /// The daemon says a message was created, changed state or was deleted: reread, never patch.
+    Changed,
+}
+
+/// The adapter's two threads: one runs calls in order, one listens to the daemon's WebSocket.
+pub struct Link {
+    calls: Sender<(u64, Call)>,
+    pub events: Receiver<Event>,
+    wake: Arc<Mutex<Option<rune::Waker>>>,
+}
+
+impl Link {
+    pub fn start(address: &str) -> Link {
+        let (calls, queued) = channel::<(u64, Call)>();
+        let (tx, events) = channel();
+        let wake: Arc<Mutex<Option<rune::Waker>>> = Arc::default();
+        let notify = {
+            let wake = wake.clone();
+            move |tx: &Sender<Event>, e: Event| {
+                let _ = tx.send(e);
+                if let Some(w) = wake.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+                    w();
+                }
+            }
+        };
+        let daemon = Daemon::new(address);
+        let (tx_calls, notify_calls) = (tx.clone(), notify.clone());
+        std::thread::spawn(move || {
+            for (id, call) in queued {
+                notify_calls(&tx_calls, Event::Answer(id, daemon.call_blocking(&call)));
+            }
+        });
+        let url = format!("ws://{address}/ws");
+        std::thread::spawn(move || listen(&url, &tx, &notify));
+        Link { calls, events, wake }
+    }
+
+    pub fn set_wake(&self, w: rune::Waker) {
+        *self.wake.lock().unwrap_or_else(|e| e.into_inner()) = Some(w);
+    }
+
+    pub fn send(&self, id: u64, call: Call) {
+        let _ = self.calls.send((id, call));
+    }
+}
+
+/// Reconnects the event stream (not any request) every 2 s while the daemon is away.
+fn listen(url: &str, tx: &Sender<Event>, notify: &impl Fn(&Sender<Event>, Event)) {
+    loop {
+        if let Ok((mut ws, _)) = tungstenite::connect(url) {
+            notify(tx, Event::Link(true));
+            while let Ok(msg) = ws.read() {
+                if let tungstenite::Message::Text(t) = msg
+                    && changes_messages(t.as_str())
+                {
+                    notify(tx, Event::Changed);
+                }
+            }
+            notify(tx, Event::Link(false));
+        } else {
+            notify(tx, Event::Link(false));
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
+}
+
+pub fn changes_messages(frame: &str) -> bool {
+    let t = serde_json::from_str::<Json>(frame).ok();
+    matches!(t.as_ref().and_then(|j| j["type"].as_str()), Some("lxmf.delivery" | "lxmf_message_created" | "lxmf_message_state_updated" | "lxmf_message_deleted"))
+}

@@ -1,6 +1,6 @@
-x86_64-unknown-linux-gnu: 302 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,wayland-backend v0.3.17,
-x86_64-pc-windows-msvc: 209 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,
-aarch64-apple-darwin: 225 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,
+x86_64-unknown-linux-gnu: 323 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,wayland-backend v0.3.17,
+x86_64-pc-windows-msvc: 231 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,
+aarch64-apple-darwin: 247 crates; prohibited engines: none; cc build scripts for: blake3 v1.8.8,psm v0.1.32,stacker v0.1.25,
 	linux-vdso.so.1
 	libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6
 	libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6

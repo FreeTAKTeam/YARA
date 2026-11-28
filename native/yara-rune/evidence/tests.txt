@@ -1,6 +1,18 @@
-test tests::the_controller_raises_send_message_with_the_draft ... ok
-test tests::send_is_disabled_for_an_empty_draft ... ok
-test tests::tab_reaches_search_message_and_send_in_order ... ok
-test tests::screen_reader_gets_named_regions_and_states ... ok
-test tests::keyboard_only_send_keeps_the_draft_and_says_nothing_was_sent ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+test tests::a_daemon_failure_is_never_an_empty_list ... ok
+test tests::delivery_wording_never_claims_more_than_the_daemon ... ok
+test tests::a_late_answer_never_overwrites_a_newer_one ... ok
+test tests::a_refused_send_keeps_the_draft_and_a_taken_one_clears_it ... ok
+test tests::a_lost_send_keeps_the_draft_and_is_not_retried ... ok
+test tests::history_comes_oldest_first_with_the_daemons_state ... ok
+test tests::two_daemons_exchange_text_with_live_updates ... ignored, needs two running daemons: YARA_TEST_DAEMON_A/B and YARA_TEST_PEER_A/B
+test tests::the_controller_raises_send_message_for_the_selected_peer ... ok
+test tests::out_of_reach_keeps_earlier_data_and_reconnect_rereads ... ok
+test tests::an_unreachable_daemon_is_out_of_reach_not_empty ... ok
+test tests::only_message_events_trigger_a_reread ... ok
+test tests::unread_shows_before_any_conversation_is_open ... ok
+test tests::search_filters_loaded_peers ... ok
+test tests::screen_reader_gets_messages_states_and_connection ... ok
+test tests::keyboard_opens_a_nearby_peer ... ok
+test tests::keyboard_reaches_search_peers_composer_and_send ... ok
+test tests::each_empty_state_says_what_it_is ... ok
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.18s

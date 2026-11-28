@@ -1,0 +1,33 @@
+AT-SPI applications on the bus: 2
+application 'yara-rune'
+  frame 'YARA' focusable
+    panel ''
+      panel ''
+        panel ''
+          heading 'YARA'
+          label 'Daemon at 127.0.0.1:9337: connected'
+        panel ''
+          panel ''
+            heading 'Conversations'
+            panel ''
+              entry 'Search conversations' focusable
+            panel ''
+              button 'Peer B, unread' focusable
+              heading 'Heard nearby'
+              button 'Field Station 7' focusable
+          panel ''
+            heading 'Peer B'
+            panel ''
+              label 'hello from A'
+              label '22:32 UTC · Delivered'
+              label 'Can you confirm the river crossing is clear?'
+              label '22:33 UTC · Delivered'
+              label 'Copy that. Holding at the bridge until 18:00.'
+              label '22:35 UTC · Received'
+            panel ''
+              panel ''
+                entry 'Message' focusable
+              button 'Send'
+    status bar ''
+application 'xdg-desktop-portal-gtk'
+accessible objects: 31

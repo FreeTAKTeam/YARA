@@ -7,9 +7,8 @@ e=evidence
 cargo build --locked
 app=target/debug/yara-rune
 snap() { env -u DISPLAY -u WAYLAND_DISPLAY "$app" "$@" --settle > /dev/null; }
-snap --snap $e/shell.png --tree $e/tree-shell.json
-snap --scene draft --snap $e/draft.png
-snap --scene not-sent --snap $e/not-sent.png --tree $e/tree-not-sent.json
+for sc in list empty loading out-of-reach failed-send; do snap --scene $sc --snap $e/$sc.png; done
+snap --scene chat --snap $e/chat.png --tree $e/tree-chat.json
 cargo test --locked 2>&1 | grep -E '^test |test result' > $e/tests.txt
 
 # Prohibited engines (issue #2): no WebView, JavaScript runtime, GTK or Skia, per target.

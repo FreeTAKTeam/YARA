@@ -29,15 +29,18 @@ atspi-proxies v0.13.0
 atspi v0.29.0
 autocfg v1.5.1
 base64 v0.22.1
+base64 v0.23.1
 bitflags v1.3.2
 bitflags v2.13.2
 bit-set v0.10.0
 bit-vec v0.9.1
 blake3 v1.8.8
+block-buffer v0.10.4
 blocking v1.7.0
 bytemuck_derive v1.12.1
 bytemuck v1.25.2
 byteorder-lite v0.1.0
+bytes v1.12.2
 calloop v0.13.0
 calloop-wayland-source v0.3.0
 cc v1.12.0
@@ -47,11 +50,15 @@ codespan-reporting v0.13.1
 color_quant v1.1.0
 concurrent-queue v2.5.0
 constant_time_eq v0.6.2
+cpufeatures v0.2.17
 cpufeatures v0.3.1
 crc32fast v1.5.6
 crossbeam-utils v0.8.23
+crypto-common v0.1.7
 cursor-icon v1.2.0
+data-encoding v2.11.1
 data-url v0.3.2
+digest v0.10.7
 digitalrust-client-core v0.1.0 (https://github.com/FreeTAKTeam/DigitalRust?rev=dfbb7c32ccaba9c8128b7928c82be57c8f7abae4#dfbb7c32)
 digitalrust-core v0.1.0 (https://github.com/FreeTAKTeam/DigitalRust?rev=dfbb7c32ccaba9c8128b7928c82be57c8f7abae4#dfbb7c32)
 displaydoc v0.2.7
@@ -82,7 +89,9 @@ futures-lite v2.6.1
 futures-macro v0.3.34
 futures-task v0.3.34
 futures-util v0.3.34
+generic-array v0.14.7
 gethostname v1.1.0
+getrandom v0.3.4
 getrandom v0.4.3
 gif v0.14.2
 gpu-allocator v0.28.0
@@ -92,6 +101,8 @@ hashbrown v0.15.5
 hashbrown v0.16.1
 hashbrown v0.17.2
 hex v0.4.3
+httparse v1.10.1
+http v1.5.0
 icu_collections v2.4.0
 icu_locale_core v2.4.0
 icu_locale_fallback_data v2.4.0
@@ -158,6 +169,7 @@ polling v3.11.0
 pollster v1.0.3
 portable-atomic v1.15.0
 potential_utf v0.1.6
+ppv-lite86 v0.2.21
 presser v0.3.1
 proc-macro2 v1.0.107
 proc-macro-crate v3.5.0
@@ -167,6 +179,9 @@ pxfm v0.1.30
 quick-error v2.0.1
 quick-xml v0.41.0
 quote v1.0.47
+rand_chacha v0.9.0
+rand_core v0.9.5
+rand v0.9.5
 raw-window-handle v0.6.2
 read-fonts v0.41.0
 renderdoc-sys v1.1.0
@@ -199,6 +214,7 @@ serde_derive v1.0.229
 serde_json v1.0.154
 serde_repr v0.1.21
 serde v1.0.229
+sha1 v0.10.7
 shlex v2.0.1
 signal-hook-registry v1.4.8
 simd-adler32 v0.3.10
@@ -237,11 +253,16 @@ tracing-core v0.1.36
 tracing v0.1.44
 tree_magic_mini v3.2.2
 ttf-parser v0.25.1
+tungstenite v0.29.0
+typenum v1.20.1
 unicode-ident v1.0.27
 unicode-segmentation v1.13.3
 unicode-width v0.2.3
+ureq-proto v0.7.1
+ureq v3.5.2
 usvg v0.45.1
 utf8_iter v1.1.0
+utf8-zero v0.8.1
 utf_types v1.0.0
 uuid v1.29.3
 version_check v0.9.5
