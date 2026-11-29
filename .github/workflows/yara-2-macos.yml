@@ -4,8 +4,8 @@ name: YARA 2 macOS
 # macOS runners. A push to yara-2 that touches the client keeps "YARA 2.app" as run artifacts; a v2.*
 # tag also attaches them to that tag's release (which must exist). It lives only on yara-2, so it is
 # not started by hand (GitHub lists manual workflows from the default branch only).
-# Needs the repository secret DIGITALRUST_TOKEN: a token with read access to FreeTAKTeam/DigitalRust,
-# which the client's Cargo.toml fetches (a private repository).
+# The client's Cargo.toml fetches FreeTAKTeam/DigitalRust. While that repository is private, set the
+# repository secret DIGITALRUST_TOKEN (read access to it); once it is public, no secret is needed.
 on:
   push:
     branches: [yara-2]
@@ -62,12 +62,13 @@ jobs:
         run: |
           npm ci
           npm run build-frontend
-      - name: Give Cargo read access to DigitalRust
+      - name: Give Cargo read access to DigitalRust (only while it is private)
         env:
           TOKEN: ${{ secrets.DIGITALRUST_TOKEN }}
         run: |
-          test -n "$TOKEN" || { echo "Set the DIGITALRUST_TOKEN repository secret (read access to FreeTAKTeam/DigitalRust)"; exit 1; }
-          git config --global url."https://x-access-token:${TOKEN}@github.com/FreeTAKTeam/DigitalRust".insteadOf "https://github.com/FreeTAKTeam/DigitalRust"
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/FreeTAKTeam/DigitalRust".insteadOf "https://github.com/FreeTAKTeam/DigitalRust"
+          fi
       - name: Build the native client
         working-directory: native/yara-rune
         run: cargo build --release --locked
