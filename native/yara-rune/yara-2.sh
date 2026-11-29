@@ -10,14 +10,24 @@
 # RUST_POC_STATE_DIR and RUST_POC_BIND choose another profile folder and port, as for YARA 1.x.
 # On macOS this is the executable of "YARA 2.app" (Contents/MacOS), with the web assets in Contents/Resources.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd)
+# Follow links (~/.local/bin/yara-2 -> the installed copy) to the folder holding the client and daemon.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
+done
+here=$(cd "$(dirname "$self")" && pwd)
 assets=$here/public
 [ -d "$assets" ] || assets=$here/../Resources/public
 # Started from Finder or a desktop menu there is no terminal: show the reason in a dialog where possible.
 fail() {
   echo "$1" >&2
-  if [ ! -t 2 ] && command -v osascript > /dev/null; then
-    osascript -e 'on run argv' -e 'display alert "YARA 2" message (item 1 of argv)' -e 'end run' "$1" > /dev/null 2>&1 || true
+  if [ ! -t 2 ]; then
+    if command -v osascript > /dev/null; then
+      osascript -e 'on run argv' -e 'display alert "YARA 2" message (item 1 of argv)' -e 'end run' "$1" > /dev/null 2>&1 || true
+    elif command -v notify-send > /dev/null; then
+      notify-send -i org.freetakteam.Yara2 "YARA 2" "$1" 2> /dev/null || true
+    fi
   fi
   exit 1
 }

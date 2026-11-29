@@ -90,6 +90,8 @@ if [ -n "$exe" ]; then
   cp "$here/yara-2.cmd" "$here/yara-2.ps1" "$out/$name/"
 else
   install -m 755 "$here/yara-2.sh" "$out/$name/yara-2"
+  install -m 755 "$here/install-linux.sh" "$out/$name/install-linux.sh"
+  mkdir -p "$out/$name/icons" && cp "$here"/assets/icons/*.png "$out/$name/icons/"
 fi
 cp -r "$repo/public" "$out/$name/public"
 cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"

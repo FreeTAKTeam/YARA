@@ -41,7 +41,7 @@ Same machine, the same daemon and a profile with 2,000 messages; medians of 5 ru
 | macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.1-macos-arm64.zip` | `YARA 2.app` |
 | macOS 11+, Intel | `YARA-2.0.0-alpha.1-macos-x64.zip` | `YARA 2.app` |
 
-Extract the archive, then start YARA 2 from the extracted folder. On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
+Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
 **If YARA 1.x is running,** the native window opens on its daemon, so you can use both side by side on the same messages.
 

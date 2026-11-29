@@ -361,7 +361,16 @@ fn spec() -> AppSpec<Ui> {
     }
 }
 
+/// The id the window reports to the desktop (Wayland app_id, X11 WM_CLASS): GNOME and other
+/// desktops show the icon of the `.desktop` entry with this name (install-linux.sh installs it).
+pub const APP_ID: &str = "org.freetakteam.Yara2";
+
 fn main() {
     BENCH.get_or_init(|| std::env::var_os("YARA_BENCH").map(|_| std::time::Instant::now()));
+    rune::set_app_id(APP_ID);
+    // The window's own icon, for desktops that read it (X11, KWin and others; Windows' title bar and taskbar).
+    if let Err(e) = rune::set_app_icon(include_bytes!("../assets/icons/org.freetakteam.Yara2-256.png").to_vec()) {
+        eprintln!("YARA 2: no window icon: {e}");
+    }
     rune::run(spec());
 }

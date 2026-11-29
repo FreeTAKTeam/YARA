@@ -189,6 +189,7 @@ This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) con
 `package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
 - the start script (`yara-2.sh`; on Windows, `yara-2.cmd` with `yara-2.ps1`);
+- on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
 - a `reticulumd` built from LXMF-rs `1e0e7ef1` with YARA's patches;
 - the web assets that daemon serves;
 - every license.
