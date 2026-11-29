@@ -13,6 +13,8 @@ pub enum Screen {
     Messages,
     Interfaces,
     Propagation,
+    /// Settings › Appearance: the style.
+    Appearance,
     /// Add (None) or edit the named interface.
     InterfaceForm(Option<String>),
     About,
@@ -26,6 +28,7 @@ impl Screen {
             Screen::Messages => "messages",
             Screen::Interfaces => "interfaces",
             Screen::Propagation => "propagation",
+            Screen::Appearance => "appearance",
             Screen::InterfaceForm(None) => "add_interface",
             Screen::InterfaceForm(Some(_)) => "edit_interface",
             Screen::About => "about",
@@ -36,7 +39,7 @@ impl Screen {
     pub fn title(&self) -> &'static str {
         match self {
             Screen::Messages => "Messages",
-            Screen::Interfaces | Screen::Propagation => "Settings",
+            Screen::Interfaces | Screen::Propagation | Screen::Appearance => "Settings",
             Screen::InterfaceForm(None) => "Add interface",
             Screen::InterfaceForm(Some(_)) => "Edit interface",
             Screen::About => "About",
@@ -198,6 +201,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             "messages" => s.go(Screen::Messages),
             "interfaces" => s.go(Screen::Interfaces),
             "propagation" => s.go(Screen::Propagation),
+            "appearance" => s.go(Screen::Appearance),
             "add_interface" => s.go(Screen::InterfaceForm(None)),
             "about" => s.go(Screen::About),
             "profile" => s.go(Screen::ProfileIcon),

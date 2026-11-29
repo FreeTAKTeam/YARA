@@ -178,6 +178,7 @@ impl Ui {
             Screen::Interfaces => screens::settings::enter(self),
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
+            Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
             Screen::ProfileIcon => screens::profile::enter(self),
         }
@@ -394,8 +395,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     }
     let content = match &s.screen {
         Screen::Messages => screens::messages::view(s, k),
-        Screen::Interfaces => screens::settings::view(s, k, true),
-        Screen::Propagation => screens::settings::view(s, k, false),
+        Screen::Interfaces | Screen::Propagation | Screen::Appearance => screens::settings::view(s, k, &s.screen),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
         Screen::ProfileIcon => screens::profile::view(s, k),

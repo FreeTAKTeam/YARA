@@ -464,31 +464,43 @@ pub fn section(key: &str, title: &str, open: bool, flip: impl Fn(&mut Ui) + 'sta
     if open { c.child(body()) } else { c }
 }
 
-pub fn view(s: &Ui, k: &Kit, interfaces: bool) -> El {
+pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
+    let seg = |name: &str, to: Screen| rem::tab(name, *tab == to, pick(&INTERFACES, "show_tab", "tab", to.slug()));
     let tabs = rem::bar("settings-tabs")
         .w_full()
-        .max_w(448.0)
+        .max_w(640.0)
         .self_center()
         .padding(4.0)
         .gap(4.0)
         .role("tablist")
         .label("Settings")
-        .child(rem::tab("Interfaces", interfaces, pick(&INTERFACES, "show_tab", "tab", "interfaces")))
-        .child(rem::tab("Propagation", !interfaces, pick(&INTERFACES, "show_tab", "tab", "propagation")));
-    let body = if interfaces { interfaces_view(s, k) } else { crate::screens::propagation::view(s, k) };
-    col().w_full().h_full().gap(12.0).child(tabs).child(style_picker(s)).child(col().w_full().grow(1.0).shrink().min_h(0.0).child(body))
+        .child(seg("Interfaces", Screen::Interfaces))
+        .child(seg("Propagation", Screen::Propagation))
+        .child(seg("Appearance", Screen::Appearance));
+    let body = match tab {
+        Screen::Propagation => crate::screens::propagation::view(s, k),
+        Screen::Appearance => appearance_view(s),
+        _ => interfaces_view(s, k),
+    };
+    col().w_full().h_full().gap(12.0).child(tabs).child(col().w_full().grow(1.0).shrink().min_h(0.0).child(body))
 }
 
-/// Settings › Style: Night ops, Outdoor, or following the system (light → Outdoor, dark → Night ops).
-fn style_picker(s: &Ui) -> El {
+/// Settings › Appearance: Night ops, Outdoor, or following the system (light → Outdoor, dark → Night ops).
+fn appearance_view(s: &Ui) -> El {
     use rem::Style;
     let seg = |name: &str, st: Style| rem::tab(name, s.style == st, pick(&SHELL, "style", "to", st.slug()));
-    let bar = rem::bar("style").w(420.0).padding(4.0).gap(4.0).role("tablist").label("Style")
+    let picker = rem::bar("style").w_full().padding(4.0).gap(4.0).role("tablist").label("Style")
         .child(seg("Follow system", Style::System))
         .child(seg("Night ops", Style::Night))
         .child(seg("Outdoor", Style::Outdoor));
-    let note = if s.style == Style::System { "Outdoor while your system is light, Night ops while it is dark." } else { "" };
-    row().w_full().max_w(1200.0).self_center().gap(12.0).center_y().flex_wrap().child(rem::label("Style")).child(bar).child(rem::muted(note))
+    let note = match s.style {
+        Style::System => "Outdoor while your system is light, Night ops while it is dark.",
+        Style::Night => "The REM night-ops look: navy glass and cyan.",
+        Style::Outdoor => "The R3AKT UAS field look: black-green with phosphor green, amber and red.",
+    };
+    col().w_full().max_w(640.0).self_center().child(
+        rem::panel("appearance").w_full().gap(12.0).child(rem::label("Style")).child(picker).child(rem::muted(note)),
+    )
 }
 
 fn interfaces_view(s: &Ui, k: &Kit) -> El {
@@ -804,6 +816,10 @@ fn answer_list(s: &mut Ui) {
 }
 
 /// Interfaces list: enabled and disabled interfaces, live stats, transport panel collapsed.
+pub fn scene_appearance(s: &mut Ui) {
+    s.go(Screen::Appearance);
+}
+
 pub fn scene_interfaces(s: &mut Ui) {
     s.go(Screen::Interfaces);
     answer_list(s);
@@ -848,7 +864,11 @@ pub fn scene_import(s: &mut Ui) {
 pub fn dispatch(s: &mut Ui, a: Action) {
     let name = entity(&a);
     match a.name {
-        "show_tab" => s.go(if field(&a, "tab") == "propagation" { Screen::Propagation } else { Screen::Interfaces }),
+        "show_tab" => s.go(match field(&a, "tab") {
+            "propagation" => Screen::Propagation,
+            "appearance" => Screen::Appearance,
+            _ => Screen::Interfaces,
+        }),
         "add_interface" => s.go(Screen::InterfaceForm(None)),
         "export_all" => export(s, None),
         "toggle_interface_menu" => s.settings.menu = if s.settings.menu.as_deref() == Some(&name) { None } else { Some(name) },

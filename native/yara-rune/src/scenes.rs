@@ -129,6 +129,7 @@ pub const SCENES: &[(&str, Scene)] = &[
     ("profile-search", screens::profile::scene_profile_search),
     ("interfaces", screens::settings::scene_interfaces),
     ("transport", screens::settings::scene_transport),
+    ("appearance", screens::settings::scene_appearance),
     ("import", screens::settings::scene_import),
     ("add-tcp", screens::interface_form::scene_add_tcp),
     ("add-rnode", screens::interface_form::scene_add_rnode),
