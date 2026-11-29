@@ -1,0 +1,93 @@
+name: YARA 2 macOS
+
+# Builds YARA 2 (the native client, native/yara-rune) for Apple Silicon and Intel Macs on GitHub's
+# macOS runners. A push to yara-2 that touches the client keeps "YARA 2.app" as run artifacts; a v2.*
+# tag also attaches them to that tag's release (which must exist). It lives only on yara-2, so it is
+# not started by hand (GitHub lists manual workflows from the default branch only).
+# Needs the repository secret DIGITALRUST_TOKEN: a token with read access to FreeTAKTeam/DigitalRust,
+# which the client's Cargo.toml fetches (a private repository).
+on:
+  push:
+    branches: [yara-2]
+    tags: ['v2.*']
+    paths:
+      - native/yara-rune/**
+      - patches/**
+      - .github/workflows/yara-2-macos.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: macos-arm64
+            os: macos-15
+          - id: macos-x64
+            os: macos-15-intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out YARA 2
+        uses: actions/checkout@v4
+      - name: Check out LXMF-rs with the MeshChat API
+        uses: actions/checkout@v4
+        with:
+          repository: FreeTAKTeam/LXMF-rs
+          ref: 1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45
+          path: lxmf-rs
+      - name: Apply YARA's daemon patches
+        working-directory: lxmf-rs
+        run: |
+          git apply ../patches/lxmf-rs-meshchat-import.patch
+          git apply ../patches/lxmf-rs-backbone-client.patch
+          git apply ../patches/lxmf-rs-peer-names.patch
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build reticulumd
+        working-directory: lxmf-rs
+        run: cargo build --locked --release -p reticulumd --bin reticulumd
+      - name: Stage the daemon's license
+        run: |
+          mkdir -p build/rust
+          cp lxmf-rs/LICENSE build/rust/LICENSE-LXMF-rs
+      - name: Build the web assets the daemon serves
+        run: |
+          npm ci
+          npm run build-frontend
+      - name: Give Cargo read access to DigitalRust
+        env:
+          TOKEN: ${{ secrets.DIGITALRUST_TOKEN }}
+        run: |
+          test -n "$TOKEN" || { echo "Set the DIGITALRUST_TOKEN repository secret (read access to FreeTAKTeam/DigitalRust)"; exit 1; }
+          git config --global url."https://x-access-token:${TOKEN}@github.com/FreeTAKTeam/DigitalRust".insteadOf "https://github.com/FreeTAKTeam/DigitalRust"
+      - name: Build the native client
+        working-directory: native/yara-rune
+        run: cargo build --release --locked
+      - name: Check the native client
+        working-directory: native/yara-rune
+        run: cargo test --release --locked
+      - name: Package YARA 2.app
+        run: bash native/yara-rune/package.sh ${{ matrix.id }} lxmf-rs/target/release/reticulumd
+      - name: Keep the app as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yara-2-${{ matrix.id }}
+          path: |
+            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.zip
+            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.zip.sha256
+          if-no-files-found: error
+      - name: Attach to the tag's release
+        if: startsWith(github.ref, 'refs/tags/v2.')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd native/yara-rune/target/package
+          gh release upload "${{ github.ref_name }}" YARA-*-${{ matrix.id }}.zip YARA-*-${{ matrix.id }}.zip.sha256 --clobber

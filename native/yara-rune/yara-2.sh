@@ -8,8 +8,19 @@
 #
 # Your profile must already exist: run YARA 1.x once to create it (or to import from MeshChat).
 # RUST_POC_STATE_DIR and RUST_POC_BIND choose another profile folder and port, as for YARA 1.x.
+# On macOS this is the executable of "YARA 2.app" (Contents/MacOS), with the web assets in Contents/Resources.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+assets=$here/public
+[ -d "$assets" ] || assets=$here/../Resources/public
+# Started from Finder or a desktop menu there is no terminal: show the reason in a dialog where possible.
+fail() {
+  echo "$1" >&2
+  if [ ! -t 2 ] && command -v osascript > /dev/null; then
+    osascript -e 'on run argv' -e 'display alert "YARA 2" message (item 1 of argv)' -e 'end run' "$1" > /dev/null 2>&1 || true
+  fi
+  exit 1
+}
 root=${RUST_POC_STATE_DIR:-$HOME/.yara}
 bind=${RUST_POC_BIND:-127.0.0.1:9337}
 host=${bind%:*}
@@ -25,17 +36,17 @@ active=default
 if [ -f "$root/identity-profiles.json" ]; then
   active=$(sed -n 's/.*"active"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$root/identity-profiles.json" | head -1)
 fi
-[[ "$active" =~ ^(default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$ ]] || { echo "YARA's identity profile list is invalid: $root/identity-profiles.json" >&2; exit 1; }
+[[ "$active" =~ ^(default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$ ]] || fail "YARA's identity profile list is invalid: $root/identity-profiles.json"
 profile=$root
 [ "$active" = default ] || profile="$root/profiles/$active"
 for f in identity managed-config.toml; do
-  [ -f "$profile/$f" ] || { echo "No YARA profile in $profile (missing $f). Run YARA 1.x once to create it, then start YARA 2 again." >&2; exit 1; }
+  [ -f "$profile/$f" ] || fail "No YARA profile in $profile (missing $f). Run YARA 1.x once to create it, then start YARA 2 again."
 done
 
 "$here/reticulumd" --db "$profile/reticulum.db" --identity "$profile/identity" --config "$profile/managed-config.toml" \
-  --rpc-unix "$root/rpc.sock" --meshchat-bind "$bind" --meshchat-assets "$here/public" &
+  --rpc-unix "$root/rpc.sock" --meshchat-bind "$bind" --meshchat-assets "$assets" &
 daemon=$!
 trap 'kill "$daemon" 2>/dev/null; wait "$daemon" 2>/dev/null' EXIT
-for _ in $(seq 150); do up && break; kill -0 "$daemon" 2>/dev/null || { echo "The daemon stopped while starting." >&2; exit 1; }; sleep 0.1; done
-up || { echo "The daemon did not answer on $bind." >&2; exit 1; }
+for _ in $(seq 150); do up && break; kill -0 "$daemon" 2>/dev/null || fail "The daemon stopped while starting."; sleep 0.1; done
+up || fail "The daemon did not answer on $bind."
 "$here/yara-rune" --daemon "$bind" "$@"

@@ -2,7 +2,8 @@
 # Packages a YARA 2 alpha: the native client, the yara-2 start script, a daemon and the web assets it
 # serves, with every license. Usage:
 #   bash package.sh PLATFORM RETICULUMD [NATIVE_BINARY]
-# PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit) or windows-x64.
+# PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
+# macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
 # RETICULUMD: LXMF-rs 1e0e7ef1 built with YARA's patches (docs/rust-poc.md, "Run from source"), for PLATFORM.
 # NATIVE_BINARY: default this crate's `cargo zigbuild` output for PLATFORM (target/zig/<triple>/release).
 #
@@ -31,14 +32,58 @@ case "$platform" in
   linux-x64) triple=x86_64-unknown-linux-gnu; exe= ;;
   linux-arm64) triple=aarch64-unknown-linux-gnu; exe= ;;
   windows-x64) triple=x86_64-pc-windows-gnu; exe=.exe ;;
-  *) echo "unknown platform $platform: linux-x64, linux-arm64 or windows-x64" >&2; exit 1 ;;
+  macos-arm64 | macos-x64) triple=; exe= ;;
+  *) echo "unknown platform $platform: linux-x64, linux-arm64, windows-x64, macos-arm64 or macos-x64" >&2; exit 1 ;;
 esac
-native=${3:-$here/target/zig/$triple/release/yara-rune$exe}
+native=${3:-$here/target/${triple:+zig/$triple/}release/yara-rune$exe}
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 name="YARA-$version-$platform"
 [ -f "$repo/public/index.html" ] || { echo "Build the frontend first (npm run build-frontend): the daemon serves public/" >&2; exit 1; }
 out="$here/target/package"
 rm -rf "${out:?}/$name" && mkdir -p "$out/$name/licenses"
+if [[ "$platform" == macos-* ]]; then
+  # YARA 2.app: the start script is the app's executable, beside the client and the daemon.
+  app="$out/$name/YARA 2.app"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  install -m 755 "$native" "$app/Contents/MacOS/yara-rune"
+  install -m 755 "$daemon" "$app/Contents/MacOS/reticulumd"
+  install -m 755 "$here/yara-2.sh" "$app/Contents/MacOS/yara-2"
+  cp -r "$repo/public" "$app/Contents/Resources/public"
+  iconset="$out/YARA.iconset"
+  rm -rf "$iconset" && mkdir -p "$iconset"
+  for px in 16 32 128 256 512; do
+    sips -z $px $px "$repo/electron/build/icon.png" --out "$iconset/icon_${px}x${px}.png" > /dev/null
+    sips -z $((px * 2)) $((px * 2)) "$repo/electron/build/icon.png" --out "$iconset/icon_${px}x${px}@2x.png" > /dev/null
+  done
+  iconutil -c icns "$iconset" -o "$app/Contents/Resources/YARA.icns"
+  cat > "$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>YARA 2</string>
+  <key>CFBundleDisplayName</key><string>YARA 2</string>
+  <key>CFBundleIdentifier</key><string>org.freetakteam.yara2</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleExecutable</key><string>yara-2</string>
+  <key>CFBundleIconFile</key><string>YARA</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+  # Unsigned by a developer: an ad-hoc signature, which Apple Silicon needs to run the binaries at all.
+  codesign --force --deep --sign - "$app"
+  cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"
+  cp "$repo/build/rust/LICENSE-LXMF-rs" "$out/$name/licenses/LXMF-rs-LICENSE"
+  cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$out/$name/licenses/"
+  cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
+  file="$name.zip"
+  rm -f "$out/$file" && ditto -c -k --keepParent "$out/$name" "$out/$file"
+  (cd "$out" && shasum -a 256 "$file" > "$file.sha256")
+  echo "$out/$file"
+  exit 0
+fi
 install -m 755 "$native" "$out/$name/yara-rune$exe"
 install -m 755 "$daemon" "$out/$name/reticulumd$exe"
 if [ -n "$exe" ]; then

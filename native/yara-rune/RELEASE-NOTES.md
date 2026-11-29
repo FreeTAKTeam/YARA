@@ -1,6 +1,6 @@
 YARA v2.0.0-alpha.1 is the first build of YARA 2: the same chat client, rebuilt as a native Rust application. The Electron/Vue frontend is replaced by a native window drawn with [Rune](https://github.com/anomalyco/rune) through the Dionysus UI Kit from DigitalRust. The daemon, its API and your profile are unchanged.
 
-**This is an alpha for Linux x64, Raspberry Pi OS 64-bit and Windows x64.** YARA 1.x stays the supported version; it continues on the `main` branch and YARA 2 develops on the `yara-2` branch.
+**This is an alpha for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x stays the supported version; it continues on the `main` branch and YARA 2 develops on the `yara-2` branch.
 
 ## What changes
 
@@ -38,22 +38,24 @@ Same machine, the same daemon and a profile with 2,000 messages; medians of 5 ru
 | Linux x64 | `YARA-2.0.0-alpha.1-linux-x64.tar.gz` (35.5 MB, daemon included; the YARA 1.x `.deb` is 136 MB) | `./yara-2` |
 | Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.1-linux-arm64.tar.gz` (33.9 MB) | `./yara-2` |
 | Windows 10/11 x64 | `YARA-2.0.0-alpha.1-windows-x64.zip` (39.2 MB) | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.1-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-alpha.1-macos-x64.zip` | `YARA 2.app` |
 
-Extract the archive, then start YARA 2 from the extracted folder.
+Extract the archive, then start YARA 2 from the extracted folder. On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
 **If YARA 1.x is running,** the native window opens on its daemon, so you can use both side by side on the same messages.
 
-**Otherwise** it starts the bundled daemon on your YARA profile (`~/.yara`, `%USERPROFILE%\.yara` on Windows, or the identity you selected in YARA 1.x) and stops it when the window closes. Your profile must already exist: run YARA 1.x once to create it or to import from MeshChat.
+**Otherwise** it starts the bundled daemon on your YARA profile (`~/.yara` on Linux and macOS, `%USERPROFILE%\.yara` on Windows, or the identity you selected in YARA 1.x) and stops it when the window closes. Your profile must already exist: run YARA 1.x once to create it or to import from MeshChat.
 
 `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
 
 **Needs:**
 - **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, or newer) and a Vulkan driver (Mesa; on a Pi 4/5 that is `v3dv`), on Wayland or X11.
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
+- **macOS:** macOS 11 Big Sur or newer (Metal).
 
 ## Not in this alpha
 
-- **Other platforms:** no macOS build yet.
 - **No installer:** there is no `.deb` and no Windows installer; Windows SmartScreen will warn about the unsigned files.
 - **Identities:** to manage identities, use YARA 1.x's **Manage identities**; YARA 2 follows the identity selected there.
 - **Restart:** "Restart Now" is not offered; close and reopen YARA after interface changes.
@@ -73,7 +75,8 @@ Extract the archive, then start YARA 2 from the extracted folder.
 **Not checked:**
 - **Input:** real mouse and keyboard input was exercised under X11. On Wayland it ran only through the app's own scripted input.
 - **Screen reader:** not checked by a person.
-- **Untested here:** physical radios and macOS.
+- **Untested here:** physical radios.
+- **macOS builds come from GitHub's macOS runners** (the `yara-2-macos` workflow). Their tests pass there, but no person has opened the app on a Mac yet. The app is signed ad hoc, not with a developer ID, and is not notarized.
 - **Windows and Raspberry Pi builds are cross-compiled and not yet run on those systems.** They were checked by inspecting the binaries: on Linux arm64 they need glibc 2.35 at most, and on Windows they import only Windows system DLLs. The Windows build uses the GNU toolchain, where YARA 1.x uses MSVC.
 
 The bundled daemon is LXMF-rs commit `1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45` with YARA's history-import, Backbone Client and contact-name patches, the same as YARA 1.0.0-beta.4.
