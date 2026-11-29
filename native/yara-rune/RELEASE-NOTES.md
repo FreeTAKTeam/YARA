@@ -77,13 +77,14 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
   - every screen loads from a real daemon;
   - two peers exchange a message, which arrives once through the live update.
 - Benchmark runs on Linux under GNOME/Wayland.
+- **Used by hand on Linux and on Windows** (2026-11-29): it works on both.
 
 **Not checked:**
 - **Input:** real mouse and keyboard input was exercised under X11. On Wayland it ran only through the app's own scripted input.
 - **Screen reader:** not checked by a person.
 - **Untested here:** physical radios.
 - **macOS builds come from GitHub's macOS runners** (the `yara-2-macos` workflow). Their tests pass there, but no person has opened the app on a Mac yet. The app is signed ad hoc, not with a developer ID, and is not notarized.
-- **Windows and Raspberry Pi builds are cross-compiled and not yet run on those systems.** They were checked by inspecting the binaries: on Linux arm64 they need glibc 2.35 at most, and on Windows they import only Windows system DLLs. The Windows build uses the GNU toolchain, where YARA 1.x uses MSVC.
+- **Raspberry Pi builds are cross-compiled and not yet run on a Pi.** They were checked by inspecting the binaries: on Linux arm64 they need glibc 2.35 at most. The Windows build has now been run by hand on Windows and works; it imports only Windows system DLLs. The Windows build uses the GNU toolchain, where YARA 1.x uses MSVC.
 
 The bundled daemon is LXMF-rs commit `1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45` with YARA's history-import, Backbone Client and contact-name patches, the same as YARA 1.0.0-beta.4.
 

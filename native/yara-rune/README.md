@@ -230,6 +230,7 @@ The Rune forks must sit in the root `[patch.crates-io]`, which is why this is it
 | Live daemon | **Shown.** Every screen loads from a real daemon, and two peers exchange a message with live updates and no duplicate. | `evidence/live-test.txt` |
 | The real window | **Shown with real input.** Under X11, injected mouse, keyboard and wheel events were used to open a conversation, type, send (delivered to the other peer), open Settings, the interface menu and the Add form, and scroll. | Run it yourself |
 | Performance (issue #5) | **All targets met on Linux.** Frontend memory −84% idle (PSS), startup to usable chat −88%, frontend distribution −88% compressed, 60 FPS held while scrolling 2,000 messages. Windows was not measured. | [`evidence/bench/README.md`](evidence/bench/README.md) |
+| Used by hand | **Shown on Linux and Windows** (2026-11-29). A person used the client on both and it works. | — |
 | Side by side | **Shown.** The packaged Electron YARA and the native client ran on one daemon; a rename in the native window appeared live in Electron. | `side-by-side.sh` |
 | Screen reader exposure | **Shown over AT-SPI** (what Orca reads) for the chat screen. Peers, messages, delivery states, actions and composer are all named. Upper-case REM labels keep their natural-case names. | `evidence/atspi-tree-chat.txt`, `tree-chat.json` |
 | No WebView, JavaScript runtime, GTK or Skia | **Shown** for Linux, Windows and macOS. The Linux binary links only libc and libm. | `evidence/dependencies.txt` |
@@ -242,7 +243,7 @@ The Rune forks must sit in the root `[patch.crates-io]`, which is why this is it
   - Side by side with the Electron window. Only the shared API was checked.
   - A radio (RNode) path, and the write actions (add, import, delete) against a live daemon. They are tested with recorded answers only.
   - A real screen reader with a person.
-  - Windows, macOS, Android and Raspberry Pi.
+  - macOS by a person, Android and Raspberry Pi. Windows has been used by hand; its performance was not measured.
 - **Audio:** received clips can be saved but don't play (no Codec2/Opus decoder). The web build doesn't record audio with the Rust daemon either.
 - **Image re-encoding:** Low/Medium/High images are re-encoded as JPEG. The web build uses lossy WebP, which the `image` crate can't encode. Peers accept either.
 - **Display name:** saved with `PATCH /api/v1/config`, not the WebSocket `config.set` the web build sends. The effect is the same.
