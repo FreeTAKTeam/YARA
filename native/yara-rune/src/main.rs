@@ -5,6 +5,8 @@
 //! `cargo run -- --daemon 127.0.0.1:9337` opens a window; `-- --scene NAME --snap out.png` renders headless.
 
 #![forbid(unsafe_code)]
+// A Windows release build is a window, not a console program (no console window behind it).
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod chat;
 mod controllers;

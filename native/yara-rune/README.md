@@ -186,17 +186,17 @@ The two live tests need the peers from `two-peers.sh`:
 
 This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) continues on `main`. The release notes are in `RELEASE-NOTES.md`.
 
-`package.sh` builds the Linux x64 bundle. It contains:
+`package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
-- the `yara-2` start script (`yara-2.sh`);
+- the start script (`yara-2.sh`; on Windows, `yara-2.cmd` with `yara-2.ps1`);
 - a `reticulumd` built from LXMF-rs `1e0e7ef1` with YARA's patches;
 - the web assets that daemon serves;
 - every license.
 
-The exact build commands are at the top of `package.sh`. The binaries need glibc 2.35 or newer (Debian 12, Ubuntu 22.04, and later).
+The exact build commands for each platform are at the top of `package.sh`. Linux binaries need glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, and later). Windows binaries import only Windows 10+ system DLLs.
 
 ```bash
-bash package.sh /path/to/reticulumd
+bash package.sh windows-x64 /path/to/reticulumd.exe
 ```
 
 The Electron release workflow (`.github/workflows/build.yml`) skips `v2.*` tags, so YARA 2 releases are published from this bundle.
