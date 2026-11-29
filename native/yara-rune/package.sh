@@ -5,6 +5,8 @@
 # PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
 # macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
 # RETICULUMD: LXMF-rs 1e0e7ef1 built with YARA's patches (docs/rust-poc.md, "Run from source"), for PLATFORM.
+#   Its meshchat-import (same build, --bin meshchat-import) must sit beside it: YARA 2's first start uses it
+#   to bring a MeshChat identity and history in.
 # NATIVE_BINARY: default this crate's `cargo zigbuild` output for PLATFORM (target/zig/<triple>/release).
 #
 # Every binary is cross-built with cargo zigbuild. Linux builds target glibc 2.36, so they run on
@@ -36,6 +38,8 @@ case "$platform" in
   *) echo "unknown platform $platform: linux-x64, linux-arm64, windows-x64, macos-arm64 or macos-x64" >&2; exit 1 ;;
 esac
 native=${3:-$here/target/${triple:+zig/$triple/}release/yara-rune$exe}
+importer="$(dirname "$daemon")/meshchat-import$exe"
+[ -x "$importer" ] || [ -f "$importer" ] || { echo "No meshchat-import beside $daemon: build it with the daemon (--bin meshchat-import)" >&2; exit 1; }
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 name="YARA-$version-$platform"
 [ -f "$repo/public/index.html" ] || { echo "Build the frontend first (npm run build-frontend): the daemon serves public/" >&2; exit 1; }
@@ -47,6 +51,7 @@ if [[ "$platform" == macos-* ]]; then
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   install -m 755 "$native" "$app/Contents/MacOS/yara-rune"
   install -m 755 "$daemon" "$app/Contents/MacOS/reticulumd"
+  install -m 755 "$importer" "$app/Contents/MacOS/meshchat-import"
   install -m 755 "$here/yara-2.sh" "$app/Contents/MacOS/yara-2"
   cp -r "$repo/public" "$app/Contents/Resources/public"
   iconset="$out/YARA.iconset"
@@ -86,6 +91,7 @@ PLIST
 fi
 install -m 755 "$native" "$out/$name/yara-rune$exe"
 install -m 755 "$daemon" "$out/$name/reticulumd$exe"
+install -m 755 "$importer" "$out/$name/meshchat-import$exe"
 if [ -n "$exe" ]; then
   cp "$here/yara-2.cmd" "$here/yara-2.ps1" "$out/$name/"
 else

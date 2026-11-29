@@ -6,7 +6,9 @@
 # - Otherwise this starts the bundled daemon on your profile exactly as YARA 1.x's launcher does,
 #   opens the native window, and stops the daemon when the window closes.
 #
-# Your profile must already exist: run YARA 1.x once to create it (or to import from MeshChat).
+# First start (no profile yet), as YARA 1.x's first launch does: if exactly one MeshChat profile is
+# found, its identity and message history are imported; otherwise a new identity is made. The new
+# profile connects to YARA's default R3AKT backbone server. An existing YARA profile is never changed.
 # RUST_POC_STATE_DIR and RUST_POC_BIND choose another profile folder and port, as for YARA 1.x.
 # On macOS this is the executable of "YARA 2.app" (Contents/MacOS), with the web assets in Contents/Resources.
 set -euo pipefail
@@ -49,9 +51,53 @@ fi
 [[ "$active" =~ ^(default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$ ]] || fail "YARA's identity profile list is invalid: $root/identity-profiles.json"
 profile=$root
 [ "$active" = default ] || profile="$root/profiles/$active"
-for f in identity managed-config.toml; do
-  [ -f "$profile/$f" ] || fail "No YARA profile in $profile (missing $f). Run YARA 1.x once to create it, then start YARA 2 again."
-done
+if [ "$active" != default ]; then
+  for f in identity managed-config.toml; do
+    [ -f "$profile/$f" ] || fail "The selected YARA profile in $profile is missing $f. Restore it, or choose another identity in YARA 1.x."
+  done
+fi
+
+say() {
+  echo "$1"
+  if [ ! -t 1 ] && command -v notify-send > /dev/null; then notify-send -i org.freetakteam.Yara2 "YARA 2" "$1" 2> /dev/null || true; fi
+}
+
+# First start: bring a MeshChat identity and its history in, as YARA 1.x offers to on its first launch.
+if [ ! -f "$profile/identity" ] && [ "${YARA_IMPORT_MESHCHAT:-1}" != 0 ]; then
+  sources=()
+  if [ -n "${YARA_MESHCHAT_IDENTITY:-}" ]; then
+    sources=("$YARA_MESHCHAT_IDENTITY")
+  else
+    for d in "$HOME/.reticulum-meshchat" "$HOME/storage" "$HOME/.reticulum" "$HOME/.reticulum/storage"; do
+      [ -f "$d/identity" ] && sources+=("$d/identity")
+    done
+  fi
+  if [ "${#sources[@]}" -gt 1 ]; then
+    fail "Several MeshChat profiles were found (${sources[*]}). Start YARA 2 with YARA_MESHCHAT_IDENTITY set to the identity file to import, or YARA_IMPORT_MESHCHAT=0 to start with a new identity."
+  fi
+  if [ "${#sources[@]}" -eq 1 ]; then
+    src=${sources[0]}
+    [ "$(wc -c < "$src" | tr -d ' ')" = 64 ] || fail "Invalid MeshChat identity: $src. Expected a 64-byte private identity file."
+    mkdir -p "$profile" && chmod 700 "$profile"
+    cp "$src" "$profile/identity" && chmod 600 "$profile/identity"
+    # Close MeshChat first: its files are only read, never changed; history already present is skipped.
+    if ! summary=$("$here/meshchat-import" --source-identity "$src" --identity "$profile/identity" --db "$profile/reticulum.db" 2>&1); then
+      rm -f "$profile/identity"
+      fail "Importing the MeshChat profile from $src failed: $summary"
+    fi
+    printf '{"status":"imported","source":"%s","summary":%s}\n' "$src" "$summary" > "$profile/meshchat-import.json"
+    imported=$(printf '%s' "$summary" | sed -n 's/.*"imported"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p')
+    say "Imported your MeshChat identity from $src with ${imported:-its} messages. MeshChat's files are unchanged."
+  fi
+fi
+
+# First start: the network settings YARA 1.x gives a new profile (its default R3AKT backbone server).
+if [ ! -f "$profile/managed-config.toml" ]; then
+  mkdir -p "$profile" && chmod 700 "$profile"
+  printf 'display_name = "YARA"\n\n[[interfaces]]\ntype = "BackboneClientInterface"\nenabled = true\nname = "R3AKT Server"\ntarget_host = "134.122.46.48"\ntarget_port = 37428\n' > "$profile/managed-config.toml"
+  chmod 600 "$profile/managed-config.toml"
+  [ -f "$profile/identity" ] || say "Created your YARA profile with a new identity in $profile."
+fi
 
 "$here/reticulumd" --db "$profile/reticulum.db" --identity "$profile/identity" --config "$profile/managed-config.toml" \
   --rpc-unix "$root/rpc.sock" --meshchat-bind "$bind" --meshchat-assets "$assets" &

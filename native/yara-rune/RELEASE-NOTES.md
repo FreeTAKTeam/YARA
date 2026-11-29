@@ -45,7 +45,14 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 
 **If YARA 1.x is running,** the native window opens on its daemon, so you can use both side by side on the same messages.
 
-**Otherwise** it starts the bundled daemon on your YARA profile (`~/.yara` on Linux and macOS, `%USERPROFILE%\.yara` on Windows, or the identity you selected in YARA 1.x) and stops it when the window closes. Your profile must already exist: run YARA 1.x once to create it or to import from MeshChat.
+**Otherwise** it starts the bundled daemon on your YARA profile (`~/.yara` on Linux and macOS, `%USERPROFILE%\.yara` on Windows, or the identity you selected in YARA 1.x) and stops it when the window closes. Your existing YARA profile is used as it is, with your identity and history.
+
+**First start without a YARA profile** (Linux and macOS), as YARA 1.x's first launch does:
+- If one MeshChat profile is found, its identity and message history are imported automatically. MeshChat's files are only read; close MeshChat first.
+- Otherwise YARA 2 starts with a new identity.
+- Either way, the new profile connects to YARA's default R3AKT backbone server.
+- With several MeshChat profiles, set `YARA_MESHCHAT_IDENTITY` to the identity file to import. `YARA_IMPORT_MESHCHAT=0` skips the import.
+- On Windows, run YARA 1.x once first to create the profile; the Windows start script does not import yet.
 
 `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
 

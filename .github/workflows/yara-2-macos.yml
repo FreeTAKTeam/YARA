@@ -53,7 +53,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Build reticulumd
         working-directory: lxmf-rs
-        run: cargo build --locked --release -p reticulumd --bin reticulumd
+        run: cargo build --locked --release -p reticulumd --bin reticulumd --bin meshchat-import
       - name: Stage the daemon's license
         run: |
           mkdir -p build/rust
