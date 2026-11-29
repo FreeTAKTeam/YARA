@@ -476,7 +476,19 @@ pub fn view(s: &Ui, k: &Kit, interfaces: bool) -> El {
         .child(rem::tab("Interfaces", interfaces, pick(&INTERFACES, "show_tab", "tab", "interfaces")))
         .child(rem::tab("Propagation", !interfaces, pick(&INTERFACES, "show_tab", "tab", "propagation")));
     let body = if interfaces { interfaces_view(s, k) } else { crate::screens::propagation::view(s, k) };
-    col().w_full().h_full().gap(12.0).child(tabs).child(col().w_full().grow(1.0).shrink().min_h(0.0).child(body))
+    col().w_full().h_full().gap(12.0).child(tabs).child(style_picker(s)).child(col().w_full().grow(1.0).shrink().min_h(0.0).child(body))
+}
+
+/// Settings › Style: Night ops, Outdoor, or following the system (light → Outdoor, dark → Night ops).
+fn style_picker(s: &Ui) -> El {
+    use rem::Style;
+    let seg = |name: &str, st: Style| rem::tab(name, s.style == st, pick(&SHELL, "style", "to", st.slug()));
+    let bar = rem::bar("style").w(420.0).padding(4.0).gap(4.0).role("tablist").label("Style")
+        .child(seg("Follow system", Style::System))
+        .child(seg("Night ops", Style::Night))
+        .child(seg("Outdoor", Style::Outdoor));
+    let note = if s.style == Style::System { "Outdoor while your system is light, Night ops while it is dark." } else { "" };
+    row().w_full().max_w(1200.0).self_center().gap(12.0).center_y().flex_wrap().child(rem::label("Style")).child(bar).child(rem::muted(note))
 }
 
 fn interfaces_view(s: &Ui, k: &Kit) -> El {
@@ -540,7 +552,7 @@ fn iface_card(s: &Ui, k: &Kit, name: &str, v: &Json, layer: &mut Vec<El>) -> El 
     if let Some(sig) = st["ifac_signature"].as_str() {
         let mut ifac = row().gap(6.0).center_y().child(icon(&SHIELD, 16.0).color(tone::ok())).child(text(format!("{}-bit IFAC", num(&st["ifac_size"]).unwrap_or(0.0) * 8.0)).font(rem::body(13.0)).color(tone::ok()));
         if !st["ifac_netname"].is_null() {
-            ifac = ifac.child(rem::muted(" • Network Name: ")).child(text(txt(&st["ifac_netname"])).font(rem::body(13.0)).color(rem::c("#c084fc")));
+            ifac = ifac.child(rem::muted(" • Network Name: ")).child(text(txt(&st["ifac_netname"])).font(rem::body(13.0)).color(rem::tone::network()));
         }
         let short = if sig.len() > 12 { format!("<{}...{}>", &sig[..6], &sig[sig.len() - 6..]) } else { format!("<{sig}>") };
         ifac = ifac.child(rem::muted(" • Signature ")).child(
@@ -604,7 +616,7 @@ fn iface_card(s: &Ui, k: &Kit, name: &str, v: &Json, layer: &mut Vec<El>) -> El 
             .px(10.0)
             .py(6.0)
             .radius(10.0)
-            .fill(rem::ca(6, 24, 54, 0.8))
+            .fill(rem::raised())
             .child(text(status).font(rem::body(13.0)).color(color))
             .children(parts.into_iter().map(|p| text(format!("• {p}")).font(rem::body(13.0)).color(tone::muted()))),
     )
@@ -746,7 +758,7 @@ fn import_dialog(k: &Kit, im: &Import, layer: &mut Vec<El>) {
                 .py(8.0)
                 .center_y()
                 .radius(10.0)
-                .hover_fill(rem::ca(16, 52, 98, 0.6))
+                .hover_fill(rem::hover())
                 .on_press(pick(&INTERFACES, "pick_import", "name", name.clone()))
                 .child(col().grow(1.0).shrink().gap(2.0).child(rem::strong(name.clone())).children(lines.into_iter().map(|l| text(l).font(rem::body(12.5)).color(tone::muted()))))
                 .child(Checkbox::new(im.picked.contains(&name)).label(format!("Import {name}")).hide_label().on_toggle(pick(&INTERFACES, "pick_import", "name", name.clone())).build(k))

@@ -140,7 +140,7 @@ fn intro() -> El {
 
 fn swatch(hex: &str, size: f32, name: String) -> El {
     let fill = rune::color::hex(hex).unwrap_or(rem::c("#000000"));
-    row().size(size, size).radius(8.0).border(1.0, rem::ca(74, 133, 207, 0.6)).fill(fill).role("button").label(name).focusable(true).press_on_return()
+    row().size(size, size).radius(8.0).border(1.0, rem::line()).fill(fill).role("button").label(name).focusable(true).press_on_return()
 }
 
 fn colour_row(s: &Ui, k: &Kit, which: Which) -> El {
@@ -187,9 +187,9 @@ fn icons(s: &Ui, k: &Kit) -> El {
             .focusable(true)
             .press_on_return()
             .on_press(on(&PROFILE, "choose_icon", name))
-            .child(row().gap(12.0).center_y().child(mdi::user_icon(Some(name), Some(fg), Some(bg))).child(text(name).font(rem::body(14.0)).color(tone::text())));
+            .child(row().gap(12.0).center_y().child(mdi::chosen_icon(Some(name), Some(fg), Some(bg))).child(text(name).font(rem::body(14.0)).color(tone::text())));
         if !here {
-            r = r.hover_fill(rem::ca(16, 52, 98, 0.6));
+            r = r.hover_fill(rem::hover());
         }
         r
     });

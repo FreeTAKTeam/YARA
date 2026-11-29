@@ -71,6 +71,8 @@ pub struct Ui {
     pub managed: bool,
     /// "Restart Now": the frame loop exits the process with `RESTART_CODE`.
     pub restart: bool,
+    /// Night ops, Outdoor, or following the system's light/dark setting (Settings › Style).
+    pub style: rem::Style,
     /// Seconds since start, from the frame clock; timers compare against it.
     pub now: f64,
 }
@@ -110,6 +112,7 @@ impl Ui {
             ids: Default::default(),
             managed: false,
             restart: false,
+            style: rem::Style::default(),
             now: 0.0,
         };
         s.load_start();
@@ -254,6 +257,11 @@ impl Ui {
     }
 }
 
+/// The style chosen in Settings, for every profile on this machine.
+pub fn style_file() -> std::path::PathBuf {
+    profiles::root().join("yara-2-style")
+}
+
 fn init() -> Ui {
     let args = rune::extra_args();
     let address = args.iter().position(|a| a == "--daemon").and_then(|i| args.get(i + 1)).map_or(DEFAULT_DAEMON, String::as_str);
@@ -261,6 +269,12 @@ fn init() -> Ui {
     let headless = std::env::args().any(|a| a == "--scene");
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(address))), address);
     s.managed = args.iter().any(|a| a == "--managed");
+    // YARA_STYLE (system, night, outdoor) overrides the saved choice; scenes default to Night ops.
+    s.style = match std::env::var("YARA_STYLE").ok().and_then(|v| rem::Style::parse(&v)) {
+        Some(st) => st,
+        None if headless => rem::Style::Night,
+        None => std::fs::read_to_string(style_file()).ok().and_then(|v| rem::Style::parse(&v)).unwrap_or_default(),
+    };
     s.ids.running = profiles::read(&profiles::root()).map_or_else(|_| "default".into(), |r| r.active);
     // `--open HASH`: open that conversation at start, as the web build's `/messages/HASH` route does.
     if let Some(h) = args.iter().position(|a| a == "--open").and_then(|i| args.get(i + 1)) {
@@ -343,7 +357,8 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
     Dialog::new("modal", title).open(true).fit().on_close(close).child(body).build(k, layer);
 }
 
-pub fn view(s: &Ui, _: &mut Cx<Ui>) -> El {
+pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
+    rem::set_outdoor(s.style.outdoor(cx.system_dark()));
     let k = &rem::kit();
     if shell::starting(s) {
         let mut layer = Vec::new();

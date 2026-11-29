@@ -32,6 +32,7 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 **Interfaces:**
 - **Layout:** the Interfaces / Propagation tab bar and the "Restart YARA to apply…" banner, with Restart Now when the start script runs the daemon.
+- **Style:** Night ops (REM), Outdoor (the R3AKT UAS HUD palette: black-green with phosphor green), or Follow system, which uses Outdoor while the system is light and Night ops while it is dark. The choice is saved in `yara-2-style` in the YARA folder, for every profile; `YARA_STYLE=night|outdoor|system` overrides it.
 - **List:** enabled interfaces, then disabled ones. Each has a status and traffic line, polled every second.
 - **Per interface:** enable/disable, plus a ⋮ menu with edit, export and delete.
 - **List actions:** Add, Import (preview, then choose which interfaces) and Export.

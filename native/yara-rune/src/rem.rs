@@ -12,32 +12,155 @@ pub fn ca(r: u8, g: u8, b: u8, a: f32) -> Color {
     c(&format!("#{r:02x}{g:02x}{b:02x}{:02x}", (a * 255.0).round() as u8))
 }
 
+/// The outdoor style: R3AKT UAS's HUD palette (`Hud` in r3akt-uas's Android app), black-green
+/// with phosphor green, amber and red, made to read in the field. Body text is at least 7:1 on every
+/// ground it sits on, red at least 4.5:1, and control borders at least 3:1.
+pub mod hud {
+    pub const SURFACE: &str = "#0A0F0B";
+    /// `Hud.PLATE`'s colour, opaque: panels and fields.
+    pub const RAISED: &str = "#040C08";
+    pub const TEXT: &str = "#FFFFFF";
+    /// White at about 75%: `Hud.DIM` (45%) is too faint for body text.
+    pub const MUTED: &str = "#C2C5C3";
+    pub const ACCENT: &str = "#3DFF7A";
+    /// `Hud.INK_GO`: text on the green.
+    pub const ON_ACCENT: &str = "#04140A";
+    /// `Hud.GREEN_DIM` on the surface: control frames.
+    pub const BORDER: &str = "#269348";
+    /// `Hud.GREEN_LINE` on the surface: panel edges and dividers.
+    pub const LINE: &str = "#1C6332";
+    /// The green at 15% and 10%: a selected row or own message, and hover.
+    pub const SELECTED: &str = "#12331C";
+    pub const HOVER: &str = "#0F2516";
+    /// The amber at 12%: behind a warning banner.
+    pub const BANNER: &str = "#27220E";
+    pub const SUCCESS: &str = "#3DFF7A";
+    pub const WARNING: &str = "#FFB020";
+    pub const FAILURE: &str = "#FF4A4A";
+}
+
+/// Which style the window draws: following the system, or one chosen in Settings.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum Style {
+    /// Outdoor while the system is light, Night ops while it is dark.
+    #[default]
+    System,
+    Night,
+    Outdoor,
+}
+
+impl Style {
+    pub fn parse(s: &str) -> Option<Style> {
+        match s.trim() {
+            "system" => Some(Style::System),
+            "night" => Some(Style::Night),
+            "outdoor" => Some(Style::Outdoor),
+            _ => None,
+        }
+    }
+
+    pub fn slug(self) -> &'static str {
+        match self {
+            Style::System => "system",
+            Style::Night => "night",
+            Style::Outdoor => "outdoor",
+        }
+    }
+
+    /// Whether this style draws Outdoor, given the system's light/dark setting.
+    pub fn outdoor(self, system_dark: bool) -> bool {
+        match self {
+            Style::System => !system_dark,
+            Style::Night => false,
+            Style::Outdoor => true,
+        }
+    }
+}
+
+static OUTDOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// True while the outdoor HUD style is in use instead of REM Night ops.
+pub fn outdoor() -> bool {
+    OUTDOOR.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_outdoor(on: bool) {
+    OUTDOOR.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The Night ops colour, or the HUD one outdoors.
+fn pick(night: &str, day: &str) -> Color {
+    c(if outdoor() { day } else { night })
+}
+
+/// Corner radius: REM's rounded panels, or the HUD's 3 px.
+fn round(night: f32) -> f32 {
+    if outdoor() { night.min(3.0) } else { night }
+}
+
 pub mod tone {
     use super::*;
-    pub fn text() -> Color { c("#def1ff") }
-    pub fn strong() -> Color { c("#f3fbff") }
-    pub fn muted() -> Color { c("#9cb3d6") }
-    pub fn label() -> Color { c("#8da7cd") }
-    pub fn tab() -> Color { c("#8ea5ca") }
-    pub fn accent() -> Color { c("#64beff") }
-    pub fn button() -> Color { c("#8fdbff") }
-    pub fn eyebrow() -> Color { c("#38bdf8") }
-    pub fn on_cta() -> Color { c("#032748") }
-    pub fn ok() -> Color { c("#8df3c1") }
-    pub fn granted() -> Color { c("#70f0a4") }
-    pub fn warning() -> Color { c("#ffd36e") }
-    pub fn alert() -> Color { c("#ff6475") }
-    pub fn running() -> Color { c("#6ac1ff") }
-    pub fn mono() -> Color { c("#afbed8") }
+    pub fn text() -> Color { pick("#def1ff", hud::TEXT) }
+    pub fn strong() -> Color { pick("#f3fbff", hud::TEXT) }
+    pub fn muted() -> Color { pick("#9cb3d6", hud::MUTED) }
+    pub fn label() -> Color { pick("#8da7cd", hud::MUTED) }
+    pub fn tab() -> Color { pick("#8ea5ca", hud::MUTED) }
+    pub fn accent() -> Color { pick("#64beff", hud::ACCENT) }
+    pub fn button() -> Color { pick("#8fdbff", hud::TEXT) }
+    pub fn eyebrow() -> Color { pick("#38bdf8", hud::ACCENT) }
+    pub fn on_cta() -> Color { pick("#032748", hud::ON_ACCENT) }
+    pub fn ok() -> Color { pick("#8df3c1", hud::SUCCESS) }
+    pub fn granted() -> Color { pick("#70f0a4", hud::SUCCESS) }
+    pub fn warning() -> Color { pick("#ffd36e", hud::WARNING) }
+    pub fn alert() -> Color { pick("#ff6475", hud::FAILURE) }
+    pub fn running() -> Color { pick("#6ac1ff", hud::SUCCESS) }
+    pub fn mono() -> Color { pick("#afbed8", hud::MUTED) }
+    /// A message on its way, the splash's "starting" dot.
+    pub fn pending() -> Color { pick("#ffcf7b", hud::WARNING) }
+    /// The IFAC network name in Settings.
+    /// Text on the current tab or rail item.
+    pub fn on_current() -> Color { pick("#03192f", hud::ON_ACCENT) }
+    pub fn network() -> Color { pick("#c084fc", hud::TEXT) }
+}
+
+/// A control's border.
+pub fn line() -> Color {
+    if outdoor() { c(hud::BORDER) } else { ca(74, 133, 207, 0.45) }
+}
+
+/// Fill under the pointer.
+pub fn hover() -> Color {
+    if outdoor() { c(hud::HOVER) } else { ca(16, 52, 98, 0.6) }
+}
+
+/// An opaque surface above the page: menus, placeholders.
+pub fn raised() -> Color {
+    if outdoor() { c(hud::RAISED) } else { c("#071a38") }
+}
+
+/// Track behind a progress bar or a pill.
+pub fn track() -> Color {
+    if outdoor() { c(hud::HOVER) } else { ca(9, 61, 108, 0.68) }
+}
+
+/// The primary-action fill: REM's cyan gradient, or the HUD's solid green.
+pub fn cta(e: El, angle: f32) -> El {
+    if outdoor() { e.fill(c(hud::ACCENT)) } else { e.linear_gradient(angle, [(0.0, c("#00a8ff")), (1.0, c("#14f0ff"))]) }
+}
+
+/// Border width: 1 px, or the HUD's 1.5 px frames.
+fn bw() -> f32 {
+    if outdoor() { 1.5 } else { 1.0 }
 }
 
 /// rune-kit's own controls (text inputs, selects) in the REM palette.
 pub fn kit() -> Kit {
-    let mut k = Kit::from_palette(PaletteSeed { bg: c("#06142F"), fg: tone::text(), accent: tone::accent() });
+    let bg = pick("#06142F", hud::SURFACE);
+    let mut k = Kit::from_palette(PaletteSeed { bg, fg: tone::text(), accent: tone::accent() });
     k.c.bg_contrast = tone::accent();
-    k.c.text_contrast = c("#06142F");
-    k.c.icon_contrast = c("#06142F");
-    k.c.border_base = ca(75, 118, 185, 0.44);
+    k.c.text_contrast = tone::on_cta();
+    k.c.icon_contrast = tone::on_cta();
+    k.c.border_base = if outdoor() { c(hud::BORDER) } else { ca(75, 118, 185, 0.44) };
     k
 }
 
@@ -64,17 +187,27 @@ fn caps(s: &str, size: f32, weight: f32, tracking: f32) -> El {
 
 /// The window backdrop: navy gradient with REM's 26 px grid feel.
 pub fn backdrop(child: El) -> El {
-    col().key("backdrop").w_full().h_full().linear_gradient(170.0, [(0.0, c("#030914")), (0.44, c("#091632")), (1.0, c("#06142f"))]).child(child)
+    let e = col().key("backdrop").w_full().h_full();
+    let e = if outdoor() { e.fill(c(hud::SURFACE)) } else { e.linear_gradient(170.0, [(0.0, c("#030914")), (0.44, c("#091632")), (1.0, c("#06142f"))]) };
+    e.child(child)
 }
 
 /// `.rem-panel`
 pub fn panel(key: &str) -> El {
-    col().key(key).radius(16.0).border(1.0, ca(74, 120, 193, 0.33)).padding(14.0).linear_gradient(150.0, [(0.0, ca(9, 25, 55, 0.9)), (1.0, ca(7, 16, 37, 0.92))])
+    let e = col().key(key).radius(round(16.0)).padding(14.0);
+    if outdoor() {
+        e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
+    } else {
+        e.border(1.0, ca(74, 120, 193, 0.33)).linear_gradient(150.0, [(0.0, ca(9, 25, 55, 0.9)), (1.0, ca(7, 16, 37, 0.92))])
+    }
 }
 
 /// `.rem-card`, or `.rem-card-active` when `active`.
 pub fn card(key: &str, active: bool) -> El {
-    let e = col().key(key).radius(14.0).padding(12.0);
+    let e = col().key(key).radius(round(14.0)).padding(12.0);
+    if outdoor() {
+        return e.border(1.0, c(if active { hud::BORDER } else { hud::LINE })).fill(c(if active { hud::SELECTED } else { hud::RAISED }));
+    }
     if active {
         e.border(1.0, ca(73, 173, 255, 0.48)).fill(ca(7, 47, 84, 0.74)).shadow(0.0, 18.0, ca(33, 153, 255, 0.14))
     } else {
@@ -84,7 +217,12 @@ pub fn card(key: &str, active: bool) -> El {
 
 /// `.rem-bar`
 pub fn bar(key: &str) -> El {
-    row().key(key).radius(15.0).border(1.0, ca(74, 137, 214, 0.28)).linear_gradient(135.0, [(0.0, ca(5, 21, 43, 0.88)), (1.0, ca(3, 13, 33, 0.88))]).shadow(18.0, 40.0, ca(1, 6, 19, 0.28))
+    let e = row().key(key).radius(round(15.0));
+    if outdoor() {
+        e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
+    } else {
+        e.border(1.0, ca(74, 137, 214, 0.28)).linear_gradient(135.0, [(0.0, ca(5, 21, 43, 0.88)), (1.0, ca(3, 13, 33, 0.88))]).shadow(18.0, 40.0, ca(1, 6, 19, 0.28))
+    }
 }
 
 pub fn eyebrow(s: &str) -> El {
@@ -109,7 +247,7 @@ pub fn strong(s: impl Into<String>) -> El {
 
 /// `.rem-pill`
 pub fn pill(s: &str, dot: Option<Color>, color: Color) -> El {
-    let mut p = row().gap(6.0).px(12.0).py(4.0).radius(999.0).center_y().fill(ca(9, 61, 108, 0.68));
+    let mut p = row().gap(6.0).px(12.0).py(4.0).radius(999.0).center_y().fill(track());
     if let Some(d) = dot {
         p = p.child(col().size(8.0, 8.0).radius(4.0).fill(d));
     }
@@ -139,28 +277,31 @@ pub fn btn<S: 'static>(label_text: &str, kind: Btn, enabled: bool, f: impl Fn(&m
         .gap(6.0)
         .center_y()
         .justify_center()
-        .radius(if kind == Btn::Cta { 11.0 } else { 12.0 })
+        .radius(round(if kind == Btn::Cta { 11.0 } else { 12.0 }))
         .role("button")
         .label(label_text)
         .focusable(enabled)
         .child(caps(label_text, 13.6, 700.0, 1.0).color(fg));
     b = match kind {
-        Btn::Cta => b.linear_gradient(110.0, [(0.0, c("#00a8ff")), (1.0, c("#14f0ff"))]),
-        _ => b.border(1.0, ca(74, 133, 207, 0.45)).linear_gradient(180.0, [(0.0, ca(10, 35, 72, 0.88)), (1.0, ca(6, 24, 54, 0.92))]).hover_fill(ca(16, 52, 98, 0.95)),
+        Btn::Cta => cta(b, 110.0),
+        Btn::Danger if outdoor() => b.border(1.5, c(hud::FAILURE)).fill(c(hud::RAISED)).hover_fill(hover()),
+        _ => plain(b),
     };
     if enabled { b.press_on_return().on_press(f) } else { b.opacity(0.55).disabled(true) }
 }
 
+/// A plain control's face: REM's navy gradient, or a HUD plate in a green frame.
+fn plain(e: El) -> El {
+    if outdoor() {
+        e.border(1.5, c(hud::BORDER)).fill(c(hud::RAISED)).hover_fill(hover())
+    } else {
+        e.border(1.0, ca(74, 133, 207, 0.45)).linear_gradient(180.0, [(0.0, ca(10, 35, 72, 0.88)), (1.0, ca(6, 24, 54, 0.92))]).hover_fill(ca(16, 52, 98, 0.95))
+    }
+}
+
 /// An icon-only REM button; `name` is what a screen reader says.
 pub fn icon_btn<S: 'static>(i: &'static Icon, name: &str, f: impl Fn(&mut S) + 'static) -> El {
-    row()
-        .size(36.0, 36.0)
-        .center_y()
-        .justify_center()
-        .radius(10.0)
-        .border(1.0, ca(74, 133, 207, 0.45))
-        .linear_gradient(180.0, [(0.0, ca(10, 35, 72, 0.88)), (1.0, ca(6, 24, 54, 0.92))])
-        .hover_fill(ca(16, 52, 98, 0.95))
+    plain(row().size(36.0, 36.0).center_y().justify_center().radius(round(10.0)))
         .role("button")
         .label(name)
         .focusable(true)
@@ -174,7 +315,7 @@ pub fn tab<S: 'static>(label_text: &str, current: bool, f: impl Fn(&mut S) + 'st
     let t = row()
         .grow(1.0)
         .h(40.0)
-        .radius(10.0)
+        .radius(round(10.0))
         .center_y()
         .justify_center()
         .role("tab")
@@ -182,8 +323,13 @@ pub fn tab<S: 'static>(label_text: &str, current: bool, f: impl Fn(&mut S) + 'st
         .focusable(true)
         .press_on_return()
         .on_press(f)
-        .child(caps(label_text, 13.6, 700.0, 1.0).color(if current { c("#03192f") } else { tone::tab() }));
-    if current { t.linear_gradient(180.0, [(0.0, c("#32baff")), (1.0, c("#1597ee"))]).shadow(0.0, 18.0, ca(50, 186, 255, 0.28)) } else { t.hover_fill(ca(16, 52, 98, 0.6)) }
+        .child(caps(label_text, 13.6, 700.0, 1.0).color(if current { tone::on_current() } else { tone::tab() }));
+    if current { current_face(t).shadow(0.0, 18.0, if outdoor() { ca(0, 0, 0, 0.0) } else { ca(50, 186, 255, 0.28) }) } else { t.hover_fill(hover()) }
+}
+
+/// The face of the current tab or rail item: REM's blue gradient, or the HUD's solid green.
+pub fn current_face(e: El) -> El {
+    if outdoor() { e.fill(c(hud::ACCENT)) } else { e.linear_gradient(180.0, [(0.0, c("#32baff")), (1.0, c("#1597ee"))]) }
 }
 
 /// `.rem-input`: a named single-line text field.
@@ -203,10 +349,10 @@ pub fn banner(s: &str) -> El {
         .gap(10.0)
         .px(14.0)
         .py(10.0)
-        .radius(12.0)
+        .radius(round(12.0))
         .center_y()
-        .border(1.0, ca(255, 211, 110, 0.45))
-        .fill(ca(66, 46, 9, 0.55))
+        .border(bw(), if outdoor() { c(hud::WARNING) } else { ca(255, 211, 110, 0.45) })
+        .fill(if outdoor() { c(hud::BANNER) } else { ca(66, 46, 9, 0.55) })
         .live_region(LiveRegion::Polite)
         .child(icon(&icons::INFO, 18.0).color(tone::warning()))
         .child(text(s).font(body(14.0)).color(tone::warning()).wrap())
@@ -218,7 +364,7 @@ pub fn field(name: &str, value: El) -> El {
 }
 
 pub fn divider() -> El {
-    col().w_full().h(1.0).fill(ca(74, 133, 207, 0.25))
+    col().w_full().h(1.0).fill(if outdoor() { c(hud::LINE) } else { ca(74, 133, 207, 0.25) })
 }
 
 /// Heroicons (MIT) and the YARA mark, as the Vue app draws them.
@@ -228,6 +374,11 @@ pub mod icons {
     pub static LOGO: Icon = Icon::svg(
         "yara",
         r##"<svg viewBox="0 0 24 24" fill="none" stroke="#14f0ff" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4H19M5 4 12 20.5M19 4 12 20.5" stroke-width="1" opacity="0.45"/><path d="M5 4 12 12.5 19 4M12 12.5V20.5" stroke-width="2.4"/><circle cx="5" cy="4" r="2" fill="#071936" stroke-width="1.6"/><circle cx="19" cy="4" r="2" fill="#071936" stroke-width="1.6"/><circle cx="12" cy="20.5" r="2" fill="#071936" stroke-width="1.6"/><circle cx="12" cy="12.5" r="1.7" fill="#14f0ff" stroke="none"/></svg>"##,
+    );
+    /// The mark in the HUD's green, on its black tile.
+    pub static LOGO_HUD: Icon = Icon::svg(
+        "yara-hud",
+        r##"<svg viewBox="0 0 24 24" fill="none" stroke="#3DFF7A" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4H19M5 4 12 20.5M19 4 12 20.5" stroke-width="1" opacity="0.45"/><path d="M5 4 12 12.5 19 4M12 12.5V20.5" stroke-width="2.4"/><circle cx="5" cy="4" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="19" cy="4" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="12" cy="20.5" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="12" cy="12.5" r="1.7" fill="#3DFF7A" stroke="none"/></svg>"##,
     );
     pub static MESSAGES: Icon = Icon::svg(
         "messages",
@@ -270,9 +421,53 @@ pub fn logo(size: f32) -> El {
         .radius(size / 4.0)
         .center_y()
         .justify_center()
-        .border(1.0, ca(73, 173, 255, 0.48))
-        .fill(ca(7, 25, 54, 0.84))
-        .shadow(0.0, 8.0, ca(20, 240, 255, 0.3))
+        .border(1.0, if outdoor() { c(hud::BORDER) } else { ca(73, 173, 255, 0.48) })
+        .fill(if outdoor() { c(hud::SURFACE) } else { ca(7, 25, 54, 0.84) })
+        .shadow(0.0, 8.0, if outdoor() { ca(0, 0, 0, 0.0) } else { ca(20, 240, 255, 0.3) })
         .label("YARA")
-        .child(icon(&icons::LOGO, size * 0.72))
+        .child(icon(if outdoor() { &icons::LOGO_HUD } else { &icons::LOGO }, size * 0.72))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hud::*;
+
+    fn lum(hex: &str) -> f64 {
+        let v = u32::from_str_radix(&hex[1..7], 16).unwrap();
+        let ch = |s: u32| {
+            let c = f64::from((v >> s) & 0xff) / 255.0;
+            if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        0.2126 * ch(16) + 0.7152 * ch(8) + 0.0722 * ch(0)
+    }
+
+    fn contrast(a: &str, b: &str) -> f64 {
+        let (x, y) = (lum(a), lum(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    #[test]
+    fn style_follows_the_system_only_when_asked() {
+        use super::Style;
+        assert!(Style::System.outdoor(false) && !Style::System.outdoor(true));
+        assert!(!Style::Night.outdoor(false) && Style::Outdoor.outdoor(true));
+        for st in [Style::System, Style::Night, Style::Outdoor] {
+            assert_eq!(Style::parse(st.slug()), Some(st));
+        }
+        assert_eq!(Style::parse("garbage"), None);
+    }
+
+    #[test]
+    fn outdoor_text_and_frames_meet_their_contrast_floors() {
+        for ground in [SURFACE, RAISED, HOVER, SELECTED, BANNER] {
+            for fg in [TEXT, MUTED, ACCENT, WARNING] {
+                assert!(contrast(fg, ground) >= 7.0, "{fg} on {ground}: {:.2}", contrast(fg, ground));
+            }
+        }
+        for ground in [SURFACE, RAISED, HOVER] {
+            assert!(contrast(FAILURE, ground) >= 4.5, "red on {ground}: {:.2}", contrast(FAILURE, ground));
+            assert!(contrast(BORDER, ground) >= 3.0, "frame on {ground}: {:.2}", contrast(BORDER, ground));
+        }
+        assert!(contrast(ON_ACCENT, ACCENT) >= 7.0, "text on the green");
+    }
 }

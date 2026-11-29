@@ -37,8 +37,19 @@ fn hex(h: &str) -> Option<Color> {
     rune::color::hex(h)
 }
 
-/// `LxmfUserIcon`: the coloured tile a peer chose, or the grey `account-outline` fallback.
+/// `LxmfUserIcon` as the current style draws it: the peer's own colours in Night ops; outdoors,
+/// the same glyph in the HUD's green on a dark tile, so no tile stays blue or bright.
 pub fn user_icon(name: Option<&str>, fg: Option<&str>, bg: Option<&str>) -> El {
+    if crate::rem::outdoor() {
+        let i = get(name.filter(|n| !n.is_empty()).unwrap_or("account-outline"));
+        return row().padding(8.0).radius(3.0).border(1.0, crate::rem::c(crate::rem::hud::BORDER)).fill(crate::rem::c(crate::rem::hud::SELECTED)).child(icon(i, 24.0).color(crate::rem::c(crate::rem::hud::ACCENT)));
+    }
+    chosen_icon(name, fg, bg)
+}
+
+/// The tile in the colours a peer chose (or the grey `account-outline` fallback), whatever the
+/// style: the profile icon editor previews these.
+pub fn chosen_icon(name: Option<&str>, fg: Option<&str>, bg: Option<&str>) -> El {
     let (i, fg, bg) = match name.filter(|n| !n.is_empty()) {
         Some(n) => (get(n), fg.and_then(hex).unwrap_or(rune::color::hex("#6b7280").unwrap()), bg.and_then(hex).unwrap_or(rune::color::hex("#e5e7eb").unwrap())),
         None => (get("account-outline"), rune::color::hex("#9ca3af").unwrap(), rune::color::hex("#1d3560").unwrap()),

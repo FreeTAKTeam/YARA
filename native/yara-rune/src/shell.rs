@@ -65,7 +65,7 @@ fn rail_link(s: &Ui, i: &'static Icon, name: &str, badge: Option<usize>, here: b
         Some(n) if n > 0 => format!("{name} · {n}"),
         _ => name.to_owned(),
     };
-    let fg = if here { rune::color::hex("#03192f").unwrap() } else { tone::tab() };
+    let fg = if here { tone::on_current() } else { tone::tab() };
     let mut e = col()
         .w_full()
         .py(10.0)
@@ -80,7 +80,7 @@ fn rail_link(s: &Ui, i: &'static Icon, name: &str, badge: Option<usize>, here: b
         .child(icon(i, 22.0).color(fg))
         .child(text(label).font(rem::ui(12.0, 600.0)).color(fg));
     let _ = s;
-    e = if here { e.linear_gradient(180.0, [(0.0, rune::color::hex("#32baff").unwrap()), (1.0, rune::color::hex("#1597ee").unwrap())]) } else { e.hover_fill(rune::color::hex("#10346199").unwrap()) };
+    e = if here { rem::current_face(e) } else { e.hover_fill(rem::hover()) };
     e
 }
 
@@ -164,9 +164,9 @@ pub fn splash(s: &Ui) -> El {
         .w(320.0)
         .h(4.0)
         .radius(2.0)
-        .fill(rem::ca(9, 61, 108, 0.68))
+        .fill(rem::track())
         .child(col().w(320.0 * t * 0.62))
-        .child(col().w(122.0).h(4.0).radius(2.0).linear_gradient(110.0, [(0.0, rem::c("#00a8ff")), (1.0, rem::c("#14f0ff"))]));
+        .child(rem::cta(col().w(122.0).h(4.0).radius(2.0), 110.0));
     rem::backdrop(
         col()
             .key("splash")
@@ -183,8 +183,8 @@ pub fn splash(s: &Ui) -> El {
                         .gap(8.0)
                         .center_y()
                         .live_region(LiveRegion::Polite)
-                        .child(col().size(8.0, 8.0).radius(4.0).fill(rem::c("#ffcf7b")))
-                        .child(text(status.to_uppercase()).label(status).font(rem::ui(14.7, 600.0)).color(rem::c("#6ac1ff"))),
+                        .child(col().size(8.0, 8.0).radius(4.0).fill(tone::pending()))
+                        .child(text(status.to_uppercase()).label(status).font(rem::ui(14.7, 600.0)).color(tone::running())),
                 ),
             )
             .child(text(format!("v{} · Lightweight Reticulum chat", env!("CARGO_PKG_VERSION"))).font(rem::mono(13.0)).color(tone::muted())),
@@ -206,6 +206,13 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "sync" => s.sync_messages(),
         "new_message" => s.compose_new(),
         "restart" => s.restart = true,
+        "style" => {
+            let Some(st) = rem::Style::parse(field(&a, "to")) else { return };
+            s.style = st;
+            if let Err(e) = std::fs::write(crate::style_file(), st.slug()) {
+                s.alert(format!("The style applies now but could not be saved for the next start: {e}"));
+            }
+        }
         "modal_cancel" => s.modal = None,
         "modal_ok" => match s.modal.take() {
             Some(Modal::Confirm(_, ok)) => ok(s),

@@ -914,7 +914,7 @@ fn status_line(m: &Json) -> El {
     let color = match state {
         "failed" | "cancelled" => tone::alert(),
         "delivered" => tone::ok(),
-        "outbound" | "sending" => rem::c("#ffcf7b"),
+        "outbound" | "sending" => tone::pending(),
         _ => tone::muted(),
     };
     let mut words = String::new();
@@ -969,7 +969,7 @@ fn attachment_lines(m: &Json) -> String {
 fn image_el(s: &Ui, bytes_: &[u8], w: f32, h: f32) -> El {
     match &s.msg.images {
         Some(cache) => col().size(w, h).radius(10.0).pixels(cache.load(bytes_.to_vec()).pixels()),
-        None => col().size(w, h).radius(10.0).fill(rem::ca(10, 35, 72, 0.88)).child(rem::muted(format!("Image, {}", bytes(bytes_.len())))),
+        None => col().size(w, h).radius(10.0).fill(rem::raised()).child(rem::muted(format!("Image, {}", bytes(bytes_.len())))),
     }
 }
 
@@ -1196,7 +1196,7 @@ fn menu_item(label: &str, danger: bool, f: impl Fn(&mut Ui) + 'static) -> El {
         .label(label)
         .focusable(true)
         .press_on_return()
-        .hover_fill(rem::ca(16, 52, 98, 0.95))
+        .hover_fill(rem::hover())
         .on_press(f)
         .child(text(label).font(rem::body(14.0)).color(if danger { tone::alert() } else { tone::text() }))
 }
@@ -1238,7 +1238,7 @@ pub fn overlays(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
                 ],
             ),
         };
-        let mut panel = rem::card("menu", false).fill(rem::c("#071a38")).shadow(12.0, 30.0, rem::ca(1, 6, 19, 0.6)).w(240.0).padding(4.0).gap(2.0).role("menu").anchored(anchor, side, Align::End, 6.0);
+        let mut panel = rem::card("menu", false).fill(rem::raised()).shadow(12.0, 30.0, rem::ca(1, 6, 19, 0.6)).w(240.0).padding(4.0).gap(2.0).role("menu").anchored(anchor, side, Align::End, 6.0);
         for i in items {
             panel = panel.child(i);
         }
