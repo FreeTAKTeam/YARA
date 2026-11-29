@@ -5,7 +5,10 @@
 # - Otherwise this starts the bundled daemon on your profile exactly as YARA 1.x's launcher does on
 #   Windows, opens the native window, and stops the daemon when the window closes.
 #
-# Your profile must already exist: run YARA 1.x once to create it (or to import from MeshChat).
+# First start (no profile yet), as YARA 1.x's first launch does: if exactly one MeshChat profile is
+# found, its identity and message history are imported; otherwise a new identity is made. The new
+# profile connects to YARA's default R3AKT backbone server. An existing YARA profile is never changed.
+# YARA_MESHCHAT_IDENTITY picks the MeshChat identity file to import; YARA_IMPORT_MESHCHAT=0 skips the import.
 # RUST_POC_STATE_DIR and RUST_POC_BIND choose another profile folder and port, as for YARA 1.x.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -32,11 +35,57 @@ $registry = Join-Path $root 'identity-profiles.json'
 if (Test-Path $registry) { $active = (Get-Content $registry -Raw | ConvertFrom-Json).active }
 if ($active -notmatch '^(default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$') { Fail "YARA's identity profile list is invalid: $registry" }
 $dir = if ($active -eq 'default') { $root } else { Join-Path $root "profiles\$active" }
-foreach ($f in 'identity', 'managed-config.toml') {
-    if (-not (Test-Path (Join-Path $dir $f))) { Fail "No YARA profile in $dir (missing $f). Run YARA 1.x once to create it, then start YARA 2 again." }
+if ($active -ne 'default') {
+    foreach ($f in 'identity', 'managed-config.toml') {
+        if (-not (Test-Path (Join-Path $dir $f))) { Fail "The selected YARA profile in $dir is missing $f. Restore it, or choose another identity in YARA 1.x." }
+    }
+}
+function Say($msg) { [System.Windows.Forms.MessageBox]::Show($msg, 'YARA 2') | Out-Null }
+# Without a BOM, which Windows PowerShell's Set-Content adds and the daemon's TOML reader rejects.
+function WriteText($path, $text) { [IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false)) }
+$identity = Join-Path $dir 'identity'
+
+# First start: bring a MeshChat identity and its history in, as YARA 1.x offers to on its first launch.
+if (-not (Test-Path $identity) -and $env:YARA_IMPORT_MESHCHAT -ne '0') {
+    $sources = @(if ($env:YARA_MESHCHAT_IDENTITY) { $env:YARA_MESHCHAT_IDENTITY } else {
+        foreach ($d in '.reticulum-meshchat', 'storage', '.reticulum', '.reticulum\storage') {
+            $f = Join-Path (Join-Path $HOME $d) 'identity'
+            if (Test-Path $f -PathType Leaf) { $f }
+        }
+    })
+    if ($sources.Count -gt 1) {
+        Fail "Several MeshChat profiles were found ($($sources -join ', ')). Start YARA 2 with YARA_MESHCHAT_IDENTITY set to the identity file to import, or YARA_IMPORT_MESHCHAT=0 to start with a new identity."
+    }
+    if ($sources.Count -eq 1) {
+        $src = $sources[0]
+        if (-not (Test-Path $src -PathType Leaf) -or (Get-Item $src).Length -ne 64) { Fail "Invalid MeshChat identity: $src. Expected a 64-byte private identity file." }
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Copy-Item $src $identity
+        # Close MeshChat first: its files are only read, never changed; history already present is skipped.
+        $ErrorActionPreference = 'Continue'
+        $summary = (& (Join-Path $here 'meshchat-import.exe') --source-identity $src --identity $identity --db (Join-Path $dir 'reticulum.db') 2>&1 | Out-String).Trim()
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($code -ne 0) {
+            Remove-Item $identity -Force
+            Fail "Importing the MeshChat profile from $src failed: $summary"
+        }
+        try { $parsed = $summary | ConvertFrom-Json } catch { $parsed = $summary }
+        WriteText (Join-Path $dir 'meshchat-import.json') (@{ status = 'imported'; source = $src; summary = $parsed } | ConvertTo-Json -Depth 10 -Compress)
+        $count = if ($parsed.imported -ne $null) { $parsed.imported } else { 'its' }
+        Say "Imported your MeshChat identity from $src with $count messages. MeshChat's files are unchanged."
+    }
 }
 
-$daemonArgs = @('--db', (Q (Join-Path $dir 'reticulum.db')), '--identity', (Q (Join-Path $dir 'identity')), '--config', (Q (Join-Path $dir 'managed-config.toml')),
+# First start: the network settings YARA 1.x gives a new profile (its default R3AKT backbone server).
+$config = Join-Path $dir 'managed-config.toml'
+if (-not (Test-Path $config)) {
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    WriteText $config "display_name = `"YARA`"`n`n[[interfaces]]`ntype = `"BackboneClientInterface`"`nenabled = true`nname = `"R3AKT Server`"`ntarget_host = `"134.122.46.48`"`ntarget_port = 37428`n"
+    if (-not (Test-Path $identity)) { Say "Created your YARA profile with a new identity in $dir." }
+}
+
+$daemonArgs = @('--db', (Q (Join-Path $dir 'reticulum.db')), '--identity', (Q $identity), '--config', (Q $config),
     '--rpc', '127.0.0.1:0', '--meshchat-bind', $bind, '--meshchat-assets', (Q (Join-Path $here 'public')))
 $daemon = Start-Process (Join-Path $here 'reticulumd.exe') -ArgumentList $daemonArgs -WindowStyle Hidden -PassThru
 try {
