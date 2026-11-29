@@ -1,0 +1,162 @@
+{
+ "electron": {
+  "usable_s": {
+   "median": 0.6721,
+   "min": 0.6651,
+   "max": 0.8083
+  },
+  "daemon_ready_s": {
+   "median": 0.3691,
+   "min": 0.3654,
+   "max": 0.4956
+  },
+  "frontend_startup_s": {
+   "median": 0.3066,
+   "min": 0.2912,
+   "max": 0.3127
+  },
+  "idle_pss_mib": {
+   "median": 308.9,
+   "min": 297.2,
+   "max": 309.0
+  },
+  "idle_rss_mib": {
+   "median": 774.4,
+   "min": 755.4,
+   "max": 775.5
+  },
+  "idle_cpu_pct": {
+   "median": 0.7,
+   "min": 0.7,
+   "max": 1.0
+  },
+  "daemon_pss_mib": {
+   "median": 76.9,
+   "min": 71.8,
+   "max": 79.6
+  },
+  "open_s": {
+   "median": 0.03,
+   "min": 0.0214,
+   "max": 0.0581
+  },
+  "scroll_cpu_s": {
+   "median": 0.97,
+   "min": 0.88,
+   "max": 1.0
+  },
+  "loaded_pss_mib": {
+   "median": 326.4,
+   "min": 316.4,
+   "max": 327.2
+  },
+  "loaded_rss_mib": {
+   "median": 793.9,
+   "min": 775.9,
+   "max": 794.9
+  },
+  "messages_loaded": {
+   "median": 120,
+   "min": 120,
+   "max": 120
+  },
+  "processes": {
+   "median": 10,
+   "min": 10,
+   "max": 10
+  },
+  "frame_interval_ms": {
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 16.8,
+   "max": 16.8,
+   "frames": 905,
+   "over_25ms": 0,
+   "over_50ms": 0
+  }
+ },
+ "native": {
+  "usable_s": {
+   "median": 0.0782,
+   "min": 0.0715,
+   "max": 0.1055
+  },
+  "daemon_ready_s": {
+   "median": 0.0239,
+   "min": 0.0184,
+   "max": 0.0244
+  },
+  "frontend_startup_s": {
+   "median": 0.0542,
+   "min": 0.0522,
+   "max": 0.0816
+  },
+  "idle_pss_mib": {
+   "median": 49.3,
+   "min": 49.1,
+   "max": 49.5
+  },
+  "idle_rss_mib": {
+   "median": 60.8,
+   "min": 60.5,
+   "max": 60.9
+  },
+  "idle_cpu_pct": {
+   "median": 0.2,
+   "min": 0.1,
+   "max": 0.2
+  },
+  "daemon_pss_mib": {
+   "median": 68.4,
+   "min": 67.2,
+   "max": 71.2
+  },
+  "open_s": {
+   "median": 0.033,
+   "min": 0.024,
+   "max": 0.035
+  },
+  "scroll_cpu_s": {
+   "median": 0.7,
+   "min": 0.68,
+   "max": 0.71
+  },
+  "loaded_pss_mib": {
+   "median": 67.7,
+   "min": 67.4,
+   "max": 68.6
+  },
+  "loaded_rss_mib": {
+   "median": 79.1,
+   "min": 78.6,
+   "max": 79.9
+  },
+  "messages_loaded": {
+   "median": 180,
+   "min": 180,
+   "max": 180
+  },
+  "processes": {
+   "median": 1,
+   "min": 1,
+   "max": 1
+  },
+  "frame_interval_ms": {
+   "p50": 28.223,
+   "p95": 33.319,
+   "p99": 34.124,
+   "max": 87.863,
+   "frames": 769,
+   "over_25ms": 402,
+   "over_50ms": 5
+  },
+  "frame_cpu_ms": {
+   "p50": 1.702,
+   "p95": 4.444,
+   "p99": 8.638,
+   "max": 11.687,
+   "frames": 784,
+   "over_16_7ms": 0
+  }
+ }
+}

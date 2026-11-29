@@ -41,6 +41,7 @@ data-url v0.3.2
 digest v0.10.7
 digitalrust-client-core v0.1.0 (https://github.com/FreeTAKTeam/DigitalRust?rev=dfbb7c32ccaba9c8128b7928c82be57c8f7abae4#dfbb7c32)
 digitalrust-core v0.1.0 (https://github.com/FreeTAKTeam/DigitalRust?rev=dfbb7c32ccaba9c8128b7928c82be57c8f7abae4#dfbb7c32)
+dispatch2 v0.3.1
 dispatch v0.2.0
 displaydoc v0.2.7
 document-features v0.2.12
@@ -149,6 +150,7 @@ raw-window-handle v0.6.2
 raw-window-metal v1.1.0
 read-fonts v0.41.0
 resvg v0.45.1
+rfd v0.17.2
 rgb v0.8.53
 roxmltree v0.20.0
 rune-core v0.0.1 (https://github.com/anomalyco/rune?rev=c8424ac797a2a7097a3530607c9ecadef37deec6#c8424ac7)

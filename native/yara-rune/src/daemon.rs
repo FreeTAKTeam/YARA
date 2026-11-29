@@ -37,7 +37,7 @@ impl Daemon {
         let entity = call.entity.as_ref().map(Id::as_str);
         let (status, body) = match (call.operation, entity) {
             (CONVERSATIONS, _) => self.get("/api/v1/lxmf/conversations")?,
-            (PEERS, _) => self.get("/api/v1/announces?aspect=lxmf.delivery&limit=200")?,
+            (PEERS, _) => self.get("/api/v1/announces?aspect=lxmf.delivery&limit=500")?,
             (HISTORY, Some(peer)) if is_hash(peer) => self.get(&format!("/api/v1/lxmf-messages/conversation/{peer}?count={HISTORY_COUNT}&order=desc"))?,
             (SEND, Some(peer)) if is_hash(peer) => {
                 let content = match call.input.get("content") {
@@ -118,11 +118,22 @@ fn text(v: &Json) -> Value {
 
 fn name(j: &Json) -> Value {
     let custom = j["custom_display_name"].as_str().filter(|s| !s.is_empty());
-    Value::text(custom.or(j["display_name"].as_str()).unwrap_or("Unknown peer"))
+    Value::text(custom.or(j["display_name"].as_str()).or(j["destination_hash"].as_str()).unwrap_or("Unknown Peer"))
 }
 
 fn int(v: &Json) -> Value {
     Value::Int(v.as_i64().or_else(|| v.as_f64().map(|f| f as i64)).or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0))
+}
+
+/// The fields a conversation or announce row shows besides its name.
+fn person(j: &Json, mut values: Fields) -> Fields {
+    let icon = &j["lxmf_user_icon"];
+    values.insert("display_name".into(), text(&j["display_name"]));
+    values.insert("custom_name".into(), text(&j["custom_display_name"]));
+    values.insert("icon".into(), text(&icon["icon_name"]));
+    values.insert("icon_fg".into(), text(&icon["foreground_colour"]));
+    values.insert("icon_bg".into(), text(&icon["background_colour"]));
+    values
 }
 
 fn conversation(j: &Json) -> Option<Record> {
@@ -132,11 +143,15 @@ fn conversation(j: &Json) -> Option<Record> {
         ("failed".into(), int(&j["failed_messages_count"])),
         ("updated".into(), int(&j["updated_at"])),
     ]);
-    record("Conversation", &j["destination_hash"], values)
+    record("Conversation", &j["destination_hash"], person(j, values))
 }
 
 fn peer(j: &Json) -> Option<Record> {
-    record("Peer", &j["destination_hash"], Fields::from([("name".into(), name(j)), ("heard".into(), int(&j["updated_at"]))]))
+    let mut values = Fields::from([("name".into(), name(j)), ("heard".into(), int(&j["updated_at"]))]);
+    if let Some(snr) = j["snr"].as_f64() {
+        values.insert("snr".into(), Value::text(format!("{snr}")));
+    }
+    record("Peer", &j["destination_hash"], person(j, values))
 }
 
 fn message(j: &Json) -> Option<Record> {
@@ -150,26 +165,113 @@ fn message(j: &Json) -> Option<Record> {
     record("Message", &j["hash"], values)
 }
 
+/// A plain request for screens whose data is not a list of records (settings, about, identity).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Req {
+    pub method: &'static str,
+    pub path: String,
+    pub body: Option<Json>,
+}
+
+impl Req {
+    pub fn get(path: impl Into<String>) -> Req {
+        Req { method: "GET", path: path.into(), body: None }
+    }
+    pub fn post(path: impl Into<String>, body: Json) -> Req {
+        Req { method: "POST", path: path.into(), body: Some(body) }
+    }
+    pub fn patch(path: impl Into<String>, body: Json) -> Req {
+        Req { method: "PATCH", path: path.into(), body: Some(body) }
+    }
+    pub fn delete(path: impl Into<String>) -> Req {
+        Req { method: "DELETE", path: path.into(), body: None }
+    }
+}
+
+/// How a plain request ended: the same distinct endings as DUK's `Outcome`, with the JSON kept whole.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Reply {
+    Ok(Json),
+    NotFound,
+    /// The daemon refused it, with its message.
+    Refused(String),
+    NotAllowed,
+    /// This daemon does not offer the operation (404/405/501 on a route it lacks).
+    Unsupported,
+    Failed,
+    /// No answer: the daemon may or may not have acted.
+    Unreachable,
+}
+
+impl Reply {
+    pub fn json(&self) -> Option<&Json> {
+        match self {
+            Reply::Ok(j) => Some(j),
+            _ => None,
+        }
+    }
+}
+
+pub fn reply(status: u16, body: &str) -> Reply {
+    // Some routes (interface export) answer plain text: keep it as a JSON string.
+    let json: Json = serde_json::from_str(body).unwrap_or_else(|_| if body.is_empty() { Json::Null } else { Json::String(body.to_owned()) });
+    let message = || json["message"].as_str().or(json["error"].as_str()).unwrap_or("The daemon refused the request").to_owned();
+    match status {
+        200..=299 => Reply::Ok(json),
+        401 | 403 => Reply::NotAllowed,
+        404 => Reply::NotFound,
+        405 | 501 => Reply::Unsupported,
+        400..=499 => Reply::Refused(message()),
+        // A failure the daemon explains (503 "Start reticulumd with --config…") keeps its words.
+        _ if json["message"].is_string() || json["error"].is_string() => Reply::Refused(message()),
+        _ => Reply::Failed,
+    }
+}
+
+impl Daemon {
+    pub fn request(&self, r: &Req) -> Reply {
+        let url = format!("{}{}", self.base, r.path);
+        let resp = match (r.method, &r.body) {
+            ("GET", _) => self.agent.get(&url).call(),
+            ("DELETE", _) => self.agent.delete(&url).call(),
+            ("PATCH", b) => self.agent.patch(&url).header("content-type", "application/json").send(b.clone().unwrap_or(Json::Null).to_string()),
+            (_, b) => self.agent.post(&url).header("content-type", "application/json").send(b.clone().unwrap_or(Json::Null).to_string()),
+        };
+        match read(resp) {
+            Ok((status, body)) => reply(status, &body),
+            Err(Unreachable) => Reply::Unreachable,
+        }
+    }
+}
+
 /// What reaches the UI thread.
 #[derive(Debug)]
 pub enum Event {
     Answer(u64, Result<Outcome, Unreachable>),
+    Reply(u64, Reply),
     /// The WebSocket opened (true) or closed (false).
     Link(bool),
     /// The daemon says a message was created, changed state or was deleted: reread, never patch.
     Changed,
+    /// Any other WebSocket event, by its `type` (announces, config, propagation).
+    Ws(String),
 }
 
-/// The adapter's two threads: one runs calls in order, one listens to the daemon's WebSocket.
+enum Job {
+    Call(u64, Call),
+    Req(u64, Req),
+}
+
+/// The adapter's two threads: one runs requests in order, one listens to the daemon's WebSocket.
 pub struct Link {
-    calls: Sender<(u64, Call)>,
+    jobs: Sender<Job>,
     pub events: Receiver<Event>,
     wake: Arc<Mutex<Option<rune::Waker>>>,
 }
 
 impl Link {
     pub fn start(address: &str) -> Link {
-        let (calls, queued) = channel::<(u64, Call)>();
+        let (jobs, queued) = channel::<Job>();
         let (tx, events) = channel();
         let wake: Arc<Mutex<Option<rune::Waker>>> = Arc::default();
         let notify = {
@@ -182,15 +284,19 @@ impl Link {
             }
         };
         let daemon = Daemon::new(address);
-        let (tx_calls, notify_calls) = (tx.clone(), notify.clone());
+        let (tx_jobs, notify_jobs) = (tx.clone(), notify.clone());
         std::thread::spawn(move || {
-            for (id, call) in queued {
-                notify_calls(&tx_calls, Event::Answer(id, daemon.call_blocking(&call)));
+            for job in queued {
+                let e = match job {
+                    Job::Call(id, call) => Event::Answer(id, daemon.call_blocking(&call)),
+                    Job::Req(id, r) => Event::Reply(id, daemon.request(&r)),
+                };
+                notify_jobs(&tx_jobs, e);
             }
         });
         let url = format!("ws://{address}/ws");
         std::thread::spawn(move || listen(&url, &tx, &notify));
-        Link { calls, events, wake }
+        Link { jobs, events, wake }
     }
 
     pub fn set_wake(&self, w: rune::Waker) {
@@ -198,7 +304,11 @@ impl Link {
     }
 
     pub fn send(&self, id: u64, call: Call) {
-        let _ = self.calls.send((id, call));
+        let _ = self.jobs.send(Job::Call(id, call));
+    }
+
+    pub fn request(&self, id: u64, r: Req) {
+        let _ = self.jobs.send(Job::Req(id, r));
     }
 }
 
@@ -208,10 +318,12 @@ fn listen(url: &str, tx: &Sender<Event>, notify: &impl Fn(&Sender<Event>, Event)
         if let Ok((mut ws, _)) = tungstenite::connect(url) {
             notify(tx, Event::Link(true));
             while let Ok(msg) = ws.read() {
-                if let tungstenite::Message::Text(t) = msg
-                    && changes_messages(t.as_str())
-                {
-                    notify(tx, Event::Changed);
+                if let tungstenite::Message::Text(t) = msg {
+                    if changes_messages(t.as_str()) {
+                        notify(tx, Event::Changed);
+                    } else if let Some(kind) = serde_json::from_str::<Json>(t.as_str()).ok().and_then(|j| j["type"].as_str().map(str::to_owned)) {
+                        notify(tx, Event::Ws(kind));
+                    }
                 }
             }
             notify(tx, Event::Link(false));

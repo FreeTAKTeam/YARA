@@ -1,39 +1,138 @@
-# YARA native client prototype (experimental)
+# YARA native client (experimental)
 
-This is an opt-in native Rust frontend for YARA, built on [Rune](https://github.com/anomalyco/rune) through the Dionysus UI Kit (DUK) client contracts from DigitalRust. It covers the trial in issues [#2](https://github.com/FreeTAKTeam/YARA/issues/2) (shell), [#3](https://github.com/FreeTAKTeam/YARA/issues/3) (daemon adapter) and the core of [#4](https://github.com/FreeTAKTeam/YARA/issues/4) (chat screen). It is not a commitment to Rune and not a replacement for the app.
+This is an opt-in native Rust frontend for YARA, built on [Rune](https://github.com/anomalyco/rune) and the Dionysus UI Kit (DUK) client contracts from DigitalRust. It rebuilds every screen the Vue app shows with the Rust daemon, in the same REM "Night ops" look, against the same daemon and the same loopback REST/WebSocket API. It covers the trial in issues [#2](https://github.com/FreeTAKTeam/YARA/issues/2) to [#4](https://github.com/FreeTAKTeam/YARA/issues/4). It is not a commitment to Rune and not a replacement for the app.
 
 The Electron/Vue app is still the YARA you install and use. This folder is not packaged and changes nothing outside itself.
 
-It is one chat-first window, in the Yara theme (DUK §5, on REM Night ops), that connects to the same daemon and the same loopback REST/WebSocket API the Electron app uses. The window has:
+## Screens
 
-- **Conversations**, with a search over the peers already loaded, and a "Heard nearby" section listing announced peers you haven't talked to yet.
-- **The message history** of the open conversation, with a delivery state on every message.
-- **A composer** for sending text.
-- **The daemon's status:** connecting, connected, or out of reach since a given time.
+Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sources are in `src/frontend/components/`; the Rust ones are in `src/`.
+
+| Screen | Vue | Rust | What it has |
+|---|---|---|---|
+| Frame | `App.vue` | `shell.rs` | Masthead with logo, page title, Node, Sync, New message and the daemon pill. Rail with Messages (and the unread count), Settings and About. |
+| Messages | `messages/*`, `IdentityCard.vue` | `screens/messages.rs` | See below. |
+| Settings → Interfaces | `settings/NetworkSettingsPage.vue`, `interfaces/InterfacesPage.vue`, `Interface.vue`, `TransportPanel.vue`, `ImportInterfacesModal.vue` | `screens/settings.rs` | See below. |
+| Settings → Propagation | `propagation-nodes/PropagationNodesPage.vue` | `screens/propagation.rs` | The selected node, with Sync now and Stop using. Manual address entry. The node list with search, Use / In use, and sync status. |
+| Add / Edit interface | `interfaces/AddInterfacePage.vue`, `RNodePresetSelect.vue` | `screens/interface_form.rs` | See below. |
+| About | `about/AboutPage.vue` | `screens/about.rs` | Brand panel, App info (version, config path with Show in Folder, database rows when present), Reticulum status, My addresses, and Credits with links. |
+| Profile icon | `profile/ProfileIconPage.vue`, `ColourPickerDropdown.vue` | `screens/profile.rs` | Background and icon colours (swatches and hex), search over all 7,447 Material Design Icons, the current icon highlighted, and remove icon. |
+
+**Messages:**
+- **Sidebar:** Conversations and Announces tabs with search, unread / failed / new marks, and empty states.
+- **My identity card:** announce, edit display name, identity hash and address.
+- **Conversation:**
+  - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (custom display name, delete history).
+  - The paged history has delivery states with Cancel and Retry, and per-message Delete.
+  - Attachments are files, images, audio and telemetry.
+  - The composer takes files and an image at Low/Medium/High/Original quality, has a delivery-method menu, and asks before sending anything over 900 KB.
+- **Compose by LXMF address:** from New message or "Enter an LXMF address".
+
+**Interfaces:**
+- **Layout:** the Interfaces / Propagation tab bar and the "Restart YARA to apply…" banner.
+- **List:** enabled interfaces, then disabled ones. Each has a status and traffic line, polled every second.
+- **Per interface:** enable/disable, plus a ⋮ menu with edit, export and delete.
+- **List actions:** Add, Import (preview, then choose which interfaces) and Export.
+- **Transport panel:** forwarding on or off, and discovered replication nodes with Connect.
+
+**Add / Edit interface:**
+- **Community Interfaces:** the card with all 23 servers.
+- **Types:** all 12 interface types, each with every field.
+- **RNode:** radio presets, frequency in GHz/MHz/kHz, the link budget, and RNodeMulti sub-interfaces.
+- **Shared sections:** I2P peers, KISS/AX.25, IFAC, and mode/bitrate.
+
+**Dialogs:** alert, confirm and prompt, with the same texts as the web build (`main.rs`).
+
+**Not rebuilt, on purpose:**
+- **Hidden when YARA runs the Rust daemon:** Nomad Network, Network visualiser, Tools/Ping, the Python-only Settings page and Calls. Their daemon routes don't exist there.
+- **"Manage identities":** this is native Electron dialogs owned by the launcher, not a screen, and makes no daemon calls. It stays with the launcher.
+- **"Restart Now":** needs a launcher to restart, which the native client doesn't have yet.
+
+## Fixed instead of copied
+
+The specs of the Vue screens found some web bugs. The native screens do the intended thing:
+- **Dismissing Community Interfaces:** sends `{"config":{…}}`. The web build's flat body always fails on the Rust daemon.
+- **TCP servers saved with `host`/`port`:** they show their address and live status.
+- **Profile icon names:** names round-trip. In the web build, 255 icons save names that peers can't resolve.
+- **Times:** the "Received" time shows a real date, not "Invalid date".
+- **Duplicates:** a message that arrives over the WebSocket can't be shown twice. History is reread from the daemon instead.
+- **Restart messages:** they always say "Restart YARA" (not "MeshChat").
+
+## Dionysus controllers
+
+Every view emits a typed `Gesture` to the one client controller that governs it (`src/controllers.rs`):
+- **Raise:** the controller checks the gesture's syntax and raises an `Action`.
+  - A missing target is refused before anything is sent.
+  - So is empty required text: a message, an interface name, a node address.
+- **Dispatch:** the screen's `dispatch` carries the action out. That is UI flow, or one request to the daemon.
+- **Views stay thin:** they never call the daemon, an action function or a file dialog. Actions ask for dialogs, and the frame loop opens them.
+- **Enforced by tests:** `views_only_emit_gestures_to_their_controller` fails on any hand-written handler. `a_click_raises_the_governing_controllers_action` clicks real buttons and checks which action they raised.
+
+| Controller | Screen | Actions |
+|---|---|---|
+| `ShellClient` | Masthead, rail, dialogs | `go`, `sync`, `new_message`, `modal_ok`, `modal_cancel` |
+| `MessagesClient` | Messages | See below |
+| `InterfacesClient` | Settings hub and Interfaces | See below |
+| `InterfaceFormClient` | Add / Edit interface | `set_option`, `toggle_select`, `close_select`, `toggle_check`, `toggle_section`, `reload_ports`, `add_peer`, `remove_peer`, `add_sub`, `remove_sub`, `use_community`, `hide_community`, `save_interface` |
+| `PropagationClient` | Propagation | `use_node`, `stop_node`, `use_address`, `sync_now`, `reload_nodes` |
+| `AboutClient` | About | `check_updates`, `show_in_folder`, `open_link` |
+| `ProfileClient` | Profile icon | `toggle_swatches`, `pick_colour`, `choose_icon`, `remove_icon` |
+
+**`MessagesClient` actions:**
+- Lists and identity: `open`, `set_tab`, `toggle_identity`, `announce`, `save_display_name`, `compose`.
+- Conversation: `custom_name`, `delete_history`, `close`, `open_menu`, `explain`.
+- Messages: `cancel_message`, `retry_message`, `delete_message`, `toggle_actions`, `view_image`, `close_viewer`, `save_attachment`, `load_previous`.
+- Composer: `send_message`, `set_method`, `remove_image`, `remove_file`, `add_files`, `add_image`.
+
+**`InterfacesClient` actions:**
+- Hub and list: `show_tab`, `add_interface`, `export_all`, `toggle_interface_menu`, `close_menu`.
+- Per interface: `enable_interface`, `disable_interface`, `edit_interface`, `export_interface`, `delete_interface`, `show_signature`.
+- Transport and discovery: `enable_transport`, `disable_transport`, `toggle_discovered`, `reload_discovery`, `enable_discovery`, `connect_node`.
+- Import: `open_import`, `close_import`, `choose_file`, `pick_import`, `select_all`, `deselect_all`, `import_selected`.
+
+Three rune-kit callbacks also hand over a `Tx`: `Select::on_choose`, `TextInput::on_submit` and `on_link`. Each has a one-line adapter that only fires the matching gesture.
+
+## Side by side with the Electron app
+
+Both frontends run on **one daemon and one profile**, so anything you do in one appears in the other. This was checked by renaming the identity in the native window: Electron showed the new name live.
+
+```bash
+bash side-by-side.sh
+```
+
+This starts the packaged Electron YARA (`dist/linux-unpacked/yara-reticulum`) with a **disposable** profile in `/tmp`, its own daemon and its own Electron user-data folder. Then it opens the native client on the same daemon. Your `~/.yara` is not touched. Ctrl+C closes both.
+
+To compare against the YARA you already run (it must be on `127.0.0.1:9337`), open only the native client next to it:
+
+```bash
+bash side-by-side.sh --mine
+```
+
+Note that `dist/linux-unpacked` holds whatever `npm run dist` last built; here that was v1.0.0-beta.2. Use `--mine` to compare against your installed version.
 
 ## How it is built
 
 | Part | File | What it does |
 |---|---|---|
-| View | `src/main.rs` | Draws the window. Every press becomes a `Gesture` on `ChatClient`. The view never calls an endpoint or decides what an answer means. |
-| Controller and state | `src/chat.rs` | Turns each gesture into one call. It keeps each answer apart: data, empty, refused, failed, or out of reach. |
-| Adapter | `src/daemon.rs` | Implements DUK's `Transport` for the daemon's API on a worker thread (blocking HTTP). A second thread listens on `/ws`. |
+| Frame and app state | `main.rs`, `shell.rs` | Routes screens. Keeps one request registry (`Ui::fetch`), the dialogs and the timers. |
+| Screens | `screens/*.rs` | Each owns its state, its actions (the requests) and its view. Views never call the daemon; they call actions. |
+| Lists | `chat.rs` | Conversations and announces through DUK's `Transport` and `ChatClient` (DUK `Controller`), reread whole and never patched. |
+| Adapter | `daemon.rs` | DUK `Transport` for the lists, plain JSON requests for everything else, and the `/ws` listener. All run on worker threads. |
+| Look | `rem.rs`, `mdi.rs`, `fonts/`, `assets/` | REM tokens and surfaces, the Rajdhani and Chakra Petch fonts, Heroicons, and Material Design Icons. |
 
 The rules the client follows:
-
-- **The daemon owns all message state.** A WebSocket event (`lxmf.delivery` or `lxmf_message_*`) only triggers a fresh read. The client never patches messages itself, so it can't show a duplicate.
-- **After a reconnect, everything is read again.**
-- **A late answer never replaces a newer one.**
-- **Delivery wording follows the daemon's state.** A successful local POST shows as *Queued*. *Sent*, *Delivered* and *Failed* appear only when the daemon reports them.
-- **No automatic retries of a send.** If a send is refused, fails, or gets no answer, the draft stays. A missing answer says the message may or may not be queued.
-- **Earlier data stays visible while the daemon is out of reach**, marked with the time it was received. A failure is never shown as an empty list.
+- **The daemon owns the data.** A WebSocket event only triggers a fresh read.
+- **No automatic retries:** a send, or any change, is never sent again on its own.
+- **Drafts stay until the daemon takes them.**
+- **States stay distinct:** a failure never shows as an empty list, and loading, empty, refused, failed and out of reach each look different.
+- **Late answers are dropped:** a late answer never replaces a newer one.
 
 ## Build and run
 
 You need:
 
-- Rust 1.99.1. `rust-toolchain.toml` selects it, and rustup installs it on first use.
-- Read access to the private `FreeTAKTeam/DigitalRust` repository through your git credentials. `.cargo/config.toml` makes cargo fetch with the git CLI.
+- Rust 1.99.1. `rust-toolchain.toml` selects it.
+- Read access to the private `FreeTAKTeam/DigitalRust` repository. `.cargo/config.toml` makes cargo fetch with the git CLI.
 - A Vulkan driver. Mesa's lavapipe is enough for headless runs.
 
 ```bash
@@ -52,32 +151,22 @@ Against another daemon:
 cargo run -- --daemon 127.0.0.1:9441
 ```
 
-Only one writer should use a profile at a time. The native client and the Electron UI can both talk to the same daemon, as two browser tabs would. Don't start a second daemon on the same profile.
+The native client and the Electron UI can use the same daemon at the same time, as two browser tabs would. Don't start a second daemon on the same profile.
 
 ### Two disposable peers
 
-To try it without your real profile, `two-peers.sh` starts two throwaway daemons in a folder you name, joined over loopback TCP. It uses the `reticulumd` from the Electron build (`dist/linux-unpacked`), or the binary named by `RETICULUMD`. It also needs the built frontend in `public/`, which the daemon serves. It prints both addresses and the exact commands for the window and the live test.
+`two-peers.sh` starts two throwaway daemons joined over loopback TCP. It uses the `reticulumd` from the Electron build, or the binary named by `RETICULUMD`. It prints both addresses and the exact commands for the window and the live tests.
 
 ```bash
 bash two-peers.sh /tmp/yara-peers
 ```
 
-Then open one window per peer:
-
-```bash
-cargo run -- --daemon 127.0.0.1:9441
-```
-
-```bash
-cargo run -- --daemon 127.0.0.1:9442
-```
-
 ### Headless renders and tests
 
-Render a scene without a window, to a PNG and an AccessKit tree. The scenes are `list`, `chat`, `empty`, `loading`, `out-of-reach` and `failed-send`; each feeds the client recorded daemon answers and touches no daemon.
+Each screen and state has a scene that feeds recorded daemon answers and touches no daemon. `evidence.sh` renders all of them into `evidence/`.
 
 ```bash
-cargo run -- --scene chat --snap /tmp/chat.png --tree /tmp/tree.json --settle
+cargo run -- --scene chat --snap /tmp/chat.png --settle
 ```
 
 ```bash
@@ -88,60 +177,60 @@ cargo test
 bash evidence.sh
 ```
 
-The live test needs the two peers running, and takes its addresses from the line `two-peers.sh` prints. It sends from A to B through the native client. It checks that A reaches *Delivered*, and that B's open conversation shows the message exactly once, brought in by the WebSocket event alone.
+The two live tests need the peers from `two-peers.sh`:
+
+- **Every screen loads:** every screen loads its data from a real daemon with no error.
+- **Live exchange:** A sends to B through the native client. A reaches *Delivered*, and B's open conversation shows the message exactly once, brought in by the WebSocket event.
 
 ## Fallback
 
-Use the app as before: a release build, or from source as in [Run from source](../../docs/rust-poc.md#run-from-source) (`./scripts/run-rust-poc.sh` or `npm run electron:rust-poc`). Nothing in this folder is involved, and deleting it removes the experiment completely.
+Use the app as before: a release build, or from source as in [Run from source](../../docs/rust-poc.md#run-from-source). Nothing in this folder is involved, and deleting it removes the experiment.
 
-## Pins
+## Pins and licenses
 
-| What | Revision |
+| What | Revision or source |
 |---|---|
-| Rune, rune-kit and the 8 patched forks | `c8424ac797a2a7097a3530607c9ecadef37deec6`, the revision DigitalRust qualified in `clients/dionysus-rune-spike/PHASE0.md` |
-| DigitalRust (`digitalrust-core`, `digitalrust-client-core`) | `dfbb7c32ccaba9c8128b7928c82be57c8f7abae4` (main) |
-| Adapter | `ureq` 3 (HTTP, no TLS), `tungstenite` 0.29 (WebSocket, no TLS), `serde_json` |
-| Daemon | The `reticulumd` bundled with the Electron build. Its API is unchanged and untouched. |
+| Rune, rune-kit and the 8 patched forks | `c8424ac797a2a7097a3530607c9ecadef37deec6`, the revision DigitalRust qualified. `rune` is built with `native-file-dialog`: rfd over the XDG portal, no GTK. |
+| DigitalRust (`digitalrust-core`, `digitalrust-client-core`) | `dfbb7c32ccaba9c8128b7928c82be57c8f7abae4` |
+| Adapter | `ureq` 3 and `tungstenite` 0.29, both without TLS, plus `serde_json` |
+| Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
+| Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
+| Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
+| Daemon | The `reticulumd` bundled with the Electron build, unchanged. |
 | Rust | 1.99.1 |
 
-The forks are winit, sctk-adwaita, parley_engine, wgpu-hal, naga, accesskit_windows, accesskit_macos and accesskit_atspi_common. They must sit in the root `[patch.crates-io]`, which is why this is a separate Cargo workspace with its own `Cargo.lock`. Bump all ten pins together.
-
-Features: rune-kit and the adapter crates are built with `default-features = false`, so there is no TLS stack. Rune is built with its defaults.
-
-Licenses: Rune is MIT or Apache-2.0, and DigitalRust is EPL-2.0. It is used as a dependency here, and no code is copied from it.
+The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.
 
 ## Evidence (Linux x86_64, 2026-11-28)
 
 | Check | Result | Where |
 |---|---|---|
-| Builds and runs | **Shown.** `cargo build --locked`. The window ran against a live daemon, both under Xvfb and on Wayland. | `evidence/live-before.png`, `live-after.png` |
-| Two peers exchange text through the native client | **Shown.** A sends, A shows *Delivered*, and B's open conversation gets the message from the WebSocket event, once. Run against fresh profiles made by `two-peers.sh`. | `evidence/live-test.txt`, test `two_daemons_exchange_text_with_live_updates` |
-| Works alongside the Electron app | **Shown at the API level.** Messages sent with curl, in the same request shape the Vue UI uses, appeared in the native window. Both clients are served by the same daemon. | `live-after.png` (conversation marked unread by B's message) |
-| Distinct states | **Shown.** Loading, empty, a failure that is not an empty list, out of reach with earlier data and its time, a lost send that keeps the draft and isn't retried, a refused send that keeps the draft, and a late answer ignored. | `evidence/*.png`, `tests.txt` |
-| Separation of view, controller and adapter | **Shown.** The view raises gestures only. `ChatClient` implements DUK's `Controller`, and the adapter implements DUK's `Transport`. | `src/`, test `the_controller_raises_send_message_for_the_selected_peer` |
-| No WebView, JavaScript runtime, GTK or Skia | **Shown** for Linux x86_64, Windows MSVC and macOS arm64, using `cargo tree`. The Linux binary links only libc and libm. | `evidence/dependencies.txt`, `crates-*.txt` |
-| C compiled at build time | **Found.** `cc` is a build dependency of blake3, psm and stacker, and on Linux also wayland-backend. This contradicts PHASE0's "no `cc` crate anywhere". It is not a rendering engine. | `evidence/dependencies.txt` |
-| Keyboard | **Shown.** Tab goes Search, then each conversation and nearby peer, then Message, then Send. Return opens a peer. An empty draft disables Send. | `evidence/tests.txt` |
-| Screen reader exposure | **Shown over AT-SPI** (the interface Orca uses), on a private bus. You get the connection status, every peer and its unread state, each message with its time and delivery state, and the composer. Status lines are polite live regions. | `evidence/atspi-tree-chat.txt`, `tree-chat.json` |
-| Electron app and daemon unchanged | **Shown.** No file outside `native/` changed except a pointer in `docs/rust-poc.md`. | `git diff --stat` |
-
-The AT-SPI tree came from DigitalRust's probe, run on an isolated D-Bus and Xvfb, with a two-line wrapper that runs `target/debug/yara-rune --scene chat`:
-
-```bash
-dbus-run-session -- bash ../DigitalRust/clients/dionysus-rune-spike/a11y_probe.sh WRAPPER
-```
+| Every screen renders | **Shown.** 21 scenes, from Messages through Profile icon. | `evidence/*.png` |
+| Tests | **Shown.** 51 pass. They cover the adapter's mapping, every screen's flows through its controller, request bodies, mouse clicks raising the right action, controller refusals, keyboard paths and screen-reader names. | `evidence/tests.txt` |
+| Live daemon | **Shown.** Every screen loads from a real daemon, and two peers exchange a message with live updates and no duplicate. | `evidence/live-test.txt` |
+| The real window | **Shown with real input.** Under X11, injected mouse, keyboard and wheel events were used to open a conversation, type, send (delivered to the other peer), open Settings, the interface menu and the Add form, and scroll. | Run it yourself |
+| Performance (issue #5) | **All targets met on Linux.** Frontend memory −84% idle (PSS), startup to usable chat −88%, frontend distribution −88% compressed, 60 FPS held while scrolling 2,000 messages. Windows was not measured. | [`evidence/bench/README.md`](evidence/bench/README.md) |
+| Side by side | **Shown.** The packaged Electron YARA and the native client ran on one daemon; a rename in the native window appeared live in Electron. | `side-by-side.sh` |
+| Screen reader exposure | **Shown over AT-SPI** (what Orca reads) for the chat screen. Peers, messages, delivery states, actions and composer are all named. Upper-case REM labels keep their natural-case names. | `evidence/atspi-tree-chat.txt`, `tree-chat.json` |
+| No WebView, JavaScript runtime, GTK or Skia | **Shown** for Linux, Windows and macOS. The Linux binary links only libc and libm. | `evidence/dependencies.txt` |
+| C compiled at build time | **Found.** `cc` is used by blake3, psm, stacker and, on Linux, wayland-backend. It is not a rendering engine. | `evidence/dependencies.txt` |
+| Electron app and daemon unchanged | **Shown.** Nothing outside `native/` changed, except one pointer line in `docs/rust-poc.md`. | `git diff --stat` |
 
 ## Gaps
 
-- **Not tested yet:**
-  - The interoperability check with the real Electron window side by side. It was only checked through the same API calls.
-  - A radio (RNode) path, and a real screen reader with a person: Orca, NVDA/Narrator or VoiceOver.
-  - Windows, macOS, Android and Raspberry Pi. Only their dependency trees were resolved. Windows comes first, for the benchmark in [issue #5](https://github.com/FreeTAKTeam/YARA/issues/5).
-- **History:** the newest 100 messages only, no paging and no virtualized list (marked `shortcut:` in `daemon.rs`).
-- **Not in this prototype from #4:** peer details, spring transitions, reduced-motion mode, responsive panels, attachments, and marking a conversation as read.
-- **Messages are sent "direct" only.** There is no propagation-node fallback.
-- **Theme**
-  - The REM fonts (Rajdhani, Chakra Petch) are not loaded. YARA ships them only as `.woff2`, and Rune takes font files in `AppSpec::fonts`, so the window uses Rune's Inter.
-  - The primary action's cyan gradient is a solid accent.
-- **Times are shown in UTC.** The local time zone isn't read.
-- **The adapter maps the MeshChat API onto `Transport`'s CRUD shape.** Live events arrive outside `Transport`, because `digitalrust-client-core` has no event-stream contract. That gap, the Yara theme and the chat widgets should go upstream to DigitalRust rather than becoming a YARA-only kit.
+- **Not tested:**
+  - Side by side with the Electron window. Only the shared API was checked.
+  - A radio (RNode) path, and the write actions (add, import, delete) against a live daemon. They are tested with recorded answers only.
+  - A real screen reader with a person.
+  - Windows, macOS, Android and Raspberry Pi.
+- **Audio:** received clips can be saved but don't play (no Codec2/Opus decoder). The web build doesn't record audio with the Rust daemon either.
+- **Image re-encoding:** Low/Medium/High images are re-encoded as JPEG. The web build uses lossy WebP, which the `image` crate can't encode. Peers accept either.
+- **Display name:** saved with `PATCH /api/v1/config`, not the WebSocket `config.set` the web build sends. The effect is the same.
+- **Times:** shown in UTC; the local time zone isn't read.
+- **History:** pages of 30 messages with "Load Previous" (`after_id`), not a virtualized list.
+- **Sync button:** it doesn't spin while a sync started elsewhere is running.
+- **Dialogs and menus:** Settings menus and the Import dialog draw over the content area, not the whole window. Number fields are text inputs.
+- **Upstream to DigitalRust:**
+  - `Transport` records can't carry nested fields (attachments), so message bodies go through plain requests.
+  - There is no event-stream contract.
+  - The REM theme and these widgets belong in a shared DUK Rune crate.

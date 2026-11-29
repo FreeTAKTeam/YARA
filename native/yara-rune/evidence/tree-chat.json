@@ -3,325 +3,315 @@
     "bounds": [
       0.0,
       0.0,
-      1040.0,
-      700.0
+      1280.0,
+      800.0
     ],
     "children": [
       {
         "bounds": [
           0.0,
           0.0,
-          1040.0,
-          700.0
+          1280.0,
+          800.0
         ],
         "children": [
           {
             "bounds": [
               0.0,
               0.0,
-              1040.0,
-              700.0
+              1280.0,
+              800.0
             ],
             "children": [
               {
                 "bounds": [
-                  0.0,
-                  0.0,
-                  1040.0,
-                  46.5
+                  12.0,
+                  12.0,
+                  1256.0,
+                  90.3
                 ],
                 "children": [
                   {
                     "bounds": [
-                      12.0,
-                      12.0,
-                      49.4,
-                      22.5
+                      24.0,
+                      35.1,
+                      44.0,
+                      44.0
                     ],
                     "name": "YARA",
-                    "role": "heading"
-                  },
-                  {
-                    "bounds": [
-                      73.4,
-                      17.3,
-                      192.0,
-                      12.0
-                    ],
-                    "name": "Daemon at 127.0.0.1:9337: connected",
-                    "role": "label",
-                    "states": [
-                      "live-polite"
-                    ]
-                  }
-                ],
-                "key": "header",
-                "role": "group"
-              },
-              {
-                "bounds": [
-                  0.0,
-                  46.5,
-                  1040.0,
-                  653.5
-                ],
-                "children": [
-                  {
-                    "bounds": [
-                      0.0,
-                      46.5,
-                      300.0,
-                      653.5
-                    ],
-                    "children": [
-                      {
-                        "bounds": [
-                          14.0,
-                          60.5,
-                          272.0,
-                          18.8
-                        ],
-                        "name": "Conversations",
-                        "role": "heading"
-                      },
-                      {
-                        "bounds": [
-                          14.0,
-                          87.3,
-                          264.0,
-                          28.0
-                        ],
-                        "children": [
-                          {
-                            "actions": [
-                              "click",
-                              "focus",
-                              "set-value",
-                              "replace-selected-text",
-                              "set-text-selection"
-                            ],
-                            "bounds": [
-                              22.0,
-                              93.3,
-                              256.0,
-                              16.0
-                            ],
-                            "key": "input",
-                            "name": "Search conversations",
-                            "placeholder": "Search loaded peers",
-                            "role": "text-input",
-                            "value": ""
-                          }
-                        ],
-                        "key": "value",
-                        "role": "group"
-                      },
-                      {
-                        "actions": [
-                          "scroll-up",
-                          "scroll-down",
-                          "set-scroll-offset"
-                        ],
-                        "bounds": [
-                          14.0,
-                          123.3,
-                          272.0,
-                          562.8
-                        ],
-                        "children": [
-                          {
-                            "actions": [
-                              "click",
-                              "focus",
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              14.0,
-                              123.3,
-                              272.0,
-                              24.0
-                            ],
-                            "name": "Peer B, unread",
-                            "role": "button"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              14.0,
-                              149.3,
-                              272.0,
-                              24.0
-                            ],
-                            "name": "Heard nearby",
-                            "role": "heading"
-                          },
-                          {
-                            "actions": [
-                              "click",
-                              "focus",
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              14.0,
-                              175.3,
-                              272.0,
-                              24.0
-                            ],
-                            "name": "Field Station 7",
-                            "role": "button"
-                          }
-                        ],
-                        "key": "list",
-                        "role": "scroll-view",
-                        "scroll": [
-                          0.0,
-                          0.0,
-                          0.0
-                        ],
-                        "states": [
-                          "clips"
-                        ]
-                      }
-                    ],
-                    "key": "conversations",
                     "role": "group"
                   },
                   {
                     "bounds": [
-                      300.0,
-                      46.5,
-                      740.0,
-                      653.5
+                      78.0,
+                      44.9,
+                      54.5,
+                      24.4
+                    ],
+                    "name": "YARA",
+                    "role": "label"
+                  },
+                  {
+                    "bounds": [
+                      583.1,
+                      39.6,
+                      113.8,
+                      35.0
+                    ],
+                    "name": "Messages",
+                    "role": "heading"
+                  },
+                  {
+                    "actions": [
+                      "click",
+                      "focus"
+                    ],
+                    "bounds": [
+                      1000.9,
+                      20.0,
+                      57.5,
+                      44.0
                     ],
                     "children": [
                       {
                         "bounds": [
-                          314.0,
-                          60.5,
-                          712.0,
-                          18.8
+                          1012.9,
+                          33.5,
+                          33.5,
+                          17.0
                         ],
-                        "name": "Peer B",
-                        "role": "heading"
+                        "name": "Node",
+                        "role": "label"
+                      }
+                    ],
+                    "name": "Node",
+                    "role": "button"
+                  },
+                  {
+                    "actions": [
+                      "click",
+                      "focus"
+                    ],
+                    "bounds": [
+                      1066.4,
+                      20.0,
+                      57.7,
+                      44.0
+                    ],
+                    "children": [
+                      {
+                        "bounds": [
+                          1078.4,
+                          33.5,
+                          33.7,
+                          17.0
+                        ],
+                        "name": "Sync",
+                        "role": "label"
+                      }
+                    ],
+                    "name": "Sync",
+                    "role": "button"
+                  },
+                  {
+                    "actions": [
+                      "click",
+                      "focus"
+                    ],
+                    "bounds": [
+                      1132.0,
+                      20.0,
+                      124.0,
+                      44.0
+                    ],
+                    "children": [
+                      {
+                        "bounds": [
+                          1148.0,
+                          33.5,
+                          92.0,
+                          17.0
+                        ],
+                        "name": "New message",
+                        "role": "label"
+                      }
+                    ],
+                    "name": "New message",
+                    "role": "button"
+                  },
+                  {
+                    "bounds": [
+                      1158.1,
+                      74.0,
+                      85.9,
+                      16.3
+                    ],
+                    "name": "Rust daemon",
+                    "role": "label"
+                  }
+                ],
+                "key": "masthead",
+                "role": "group"
+              },
+              {
+                "bounds": [
+                  12.0,
+                  114.3,
+                  1256.0,
+                  673.8
+                ],
+                "children": [
+                  {
+                    "bounds": [
+                      12.0,
+                      114.3,
+                      92.0,
+                      673.8
+                    ],
+                    "children": [
+                      {
+                        "actions": [
+                          "click",
+                          "focus"
+                        ],
+                        "bounds": [
+                          18.0,
+                          120.3,
+                          80.0,
+                          61.0
+                        ],
+                        "name": "Messages · 1",
+                        "role": "link"
                       },
                       {
                         "actions": [
-                          "scroll-up",
-                          "scroll-down",
-                          "set-scroll-offset"
+                          "click",
+                          "focus"
                         ],
                         "bounds": [
-                          314.0,
-                          89.3,
-                          712.0,
-                          558.8
+                          18.0,
+                          187.3,
+                          80.0,
+                          61.0
                         ],
-                        "children": [
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              901.3,
-                              99.3,
-                              114.7,
-                              16.3
-                            ],
-                            "name": "hello from A",
-                            "role": "label"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              901.3,
-                              119.5,
-                              114.7,
-                              12.0
-                            ],
-                            "name": "22:32 UTC · Delivered",
-                            "role": "label"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              749.3,
-                              159.5,
-                              266.7,
-                              16.3
-                            ],
-                            "name": "Can you confirm the river crossing is clear?",
-                            "role": "label"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              749.3,
-                              179.8,
-                              266.7,
-                              12.0
-                            ],
-                            "name": "22:33 UTC · Delivered",
-                            "role": "label"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              324.0,
-                              219.8,
-                              266.0,
-                              16.3
-                            ],
-                            "name": "Copy that. Holding at the bridge until 18:00.",
-                            "role": "label"
-                          },
-                          {
-                            "actions": [
-                              "scroll-into-view"
-                            ],
-                            "bounds": [
-                              324.0,
-                              240.0,
-                              266.0,
-                              12.0
-                            ],
-                            "name": "22:35 UTC · Received",
-                            "role": "label"
-                          }
-                        ],
-                        "key": "messages",
-                        "role": "scroll-view",
-                        "scroll": [
-                          0.0,
-                          0.0,
-                          0.0
-                        ],
-                        "states": [
-                          "clips"
-                        ]
+                        "name": "Settings",
+                        "role": "link"
                       },
                       {
+                        "actions": [
+                          "click",
+                          "focus"
+                        ],
                         "bounds": [
-                          314.0,
-                          658.0,
-                          712.0,
-                          28.0
+                          18.0,
+                          254.3,
+                          80.0,
+                          61.0
+                        ],
+                        "name": "About",
+                        "role": "link"
+                      }
+                    ],
+                    "key": "rail",
+                    "name": "Main",
+                    "role": "navigation"
+                  },
+                  {
+                    "bounds": [
+                      116.0,
+                      114.3,
+                      1152.0,
+                      673.8
+                    ],
+                    "children": [
+                      {
+                        "bounds": [
+                          116.0,
+                          114.3,
+                          320.0,
+                          673.8
                         ],
                         "children": [
                           {
                             "bounds": [
-                              314.0,
-                              658.0,
-                              640.1,
+                              130.0,
+                              128.3,
+                              292.0,
+                              48.0
+                            ],
+                            "children": [
+                              {
+                                "bounds": [
+                                  134.0,
+                                  132.3,
+                                  284.0,
+                                  40.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      134.0,
+                                      132.3,
+                                      140.0,
+                                      40.0
+                                    ],
+                                    "children": [
+                                      {
+                                        "bounds": [
+                                          151.9,
+                                          143.8,
+                                          104.2,
+                                          17.0
+                                        ],
+                                        "name": "Conversations",
+                                        "role": "label"
+                                      }
+                                    ],
+                                    "name": "Conversations",
+                                    "role": "tab"
+                                  },
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      278.0,
+                                      132.3,
+                                      140.0,
+                                      40.0
+                                    ],
+                                    "children": [
+                                      {
+                                        "bounds": [
+                                          303.8,
+                                          143.8,
+                                          88.4,
+                                          17.0
+                                        ],
+                                        "name": "Announces 2",
+                                        "role": "label"
+                                      }
+                                    ],
+                                    "name": "Announces 2",
+                                    "role": "tab"
+                                  }
+                                ],
+                                "role": "tab-list"
+                              }
+                            ],
+                            "key": "tabs",
+                            "role": "group"
+                          },
+                          {
+                            "bounds": [
+                              130.0,
+                              188.3,
+                              284.0,
                               28.0
                             ],
                             "children": [
@@ -334,14 +324,14 @@
                                   "set-text-selection"
                                 ],
                                 "bounds": [
-                                  322.0,
-                                  664.0,
-                                  632.1,
+                                  138.0,
+                                  194.3,
+                                  276.0,
                                   16.0
                                 ],
                                 "key": "input",
-                                "name": "Message",
-                                "placeholder": "Write a message",
+                                "name": "Search",
+                                "placeholder": "Search 2 Conversations...",
                                 "role": "text-input",
                                 "value": ""
                               }
@@ -350,32 +340,925 @@
                             "role": "group"
                           },
                           {
-                            "bounds": [
-                              970.1,
-                              660.0,
-                              55.9,
-                              24.0
+                            "actions": [
+                              "scroll-up",
+                              "scroll-down",
+                              "set-scroll-offset"
                             ],
-                            "name": "Send",
-                            "role": "button",
+                            "bounds": [
+                              130.0,
+                              228.3,
+                              292.0,
+                              392.0
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  130.0,
+                                  228.3,
+                                  292.0,
+                                  64.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      192.0,
+                                      263.4,
+                                      156.7,
+                                      15.6
+                                    ],
+                                    "name": "2 mins ago",
+                                    "role": "label"
+                                  },
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      370.7,
+                                      252.1,
+                                      27.3,
+                                      16.3
+                                    ],
+                                    "name": "New",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "c-cda6e1b32bb865ec4524ec4c278cee23",
+                                "name": "Peer B, new",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  130.0,
+                                  300.3,
+                                  292.0,
+                                  64.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      192.0,
+                                      335.4,
+                                      174.9,
+                                      15.6
+                                    ],
+                                    "name": "2 hours ago",
+                                    "role": "label"
+                                  },
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      376.9,
+                                      324.8,
+                                      33.1,
+                                      15.0
+                                    ],
+                                    "name": "FAILED",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60",
+                                "name": "Bridge post, failed",
+                                "role": "button"
+                              }
+                            ],
+                            "key": "peer-list",
+                            "role": "scroll-view",
+                            "scroll": [
+                              0.0,
+                              0.0,
+                              0.0
+                            ],
                             "states": [
-                              "disabled"
+                              "clips"
                             ]
+                          },
+                          {
+                            "bounds": [
+                              130.0,
+                              632.3,
+                              292.0,
+                              141.8
+                            ],
+                            "children": [
+                              {
+                                "bounds": [
+                                  142.0,
+                                  644.3,
+                                  268.0,
+                                  13.1
+                                ],
+                                "name": "My identity",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  142.0,
+                                  669.4,
+                                  40.0,
+                                  40.0
+                                ],
+                                "name": "Change profile icon",
+                                "role": "link"
+                              },
+                              {
+                                "bounds": [
+                                  192.0,
+                                  670.7,
+                                  115.6,
+                                  21.0
+                                ],
+                                "name": "Field Team 1",
+                                "role": "label"
+                              },
+                              {
+                                "bounds": [
+                                  192.0,
+                                  693.7,
+                                  115.6,
+                                  14.4
+                                ],
+                                "description": "39686bdd0514684e2505f3faa83cf4f7",
+                                "name": "<39686bdd0514684e2505f3faa83cf4f7>",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  317.6,
+                                  667.4,
+                                  92.4,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "bounds": [
+                                      329.6,
+                                      680.9,
+                                      68.4,
+                                      17.0
+                                    ],
+                                    "name": "Announce",
+                                    "role": "label"
+                                  }
+                                ],
+                                "name": "Announce",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  142.0,
+                                  721.4,
+                                  268.0,
+                                  16.3
+                                ],
+                                "name": "Last announced 3 mins ago",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  142.0,
+                                  747.6,
+                                  268.0,
+                                  14.4
+                                ],
+                                "children": [
+                                  {
+                                    "bounds": [
+                                      142.0,
+                                      747.6,
+                                      91.3,
+                                      14.4
+                                    ],
+                                    "name": "▸ Edit identity",
+                                    "role": "label"
+                                  }
+                                ],
+                                "name": "Edit identity",
+                                "role": "button"
+                              }
+                            ],
+                            "key": "identity",
+                            "role": "group"
                           }
                         ],
-                        "key": "composer",
+                        "key": "sidebar",
+                        "role": "group"
+                      },
+                      {
+                        "bounds": [
+                          448.0,
+                          114.3,
+                          820.0,
+                          673.8
+                        ],
+                        "children": [
+                          {
+                            "bounds": [
+                              448.0,
+                              114.3,
+                              820.0,
+                              72.3
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  512.0,
+                                  128.3,
+                                  650.0,
+                                  26.0
+                                ],
+                                "name": "Peer B, set a custom display name",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  512.0,
+                                  156.9,
+                                  245.7,
+                                  15.0
+                                ],
+                                "name": "<cda6e1b32bb865ec4524ec4c278cee23>",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  765.7,
+                                  156.3,
+                                  35.8,
+                                  16.3
+                                ],
+                                "name": "Direct",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  809.4,
+                                  156.3,
+                                  4.3,
+                                  16.3
+                                ],
+                                "name": "•",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  821.8,
+                                  156.3,
+                                  46.1,
+                                  16.3
+                                ],
+                                "name": "SNR 9.5",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  875.8,
+                                  156.3,
+                                  4.3,
+                                  16.3
+                                ],
+                                "name": "•",
+                                "role": "label"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  888.2,
+                                  156.3,
+                                  80.2,
+                                  16.3
+                                ],
+                                "name": "Stamp Cost 8",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  1172.0,
+                                  132.4,
+                                  36.0,
+                                  36.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      1172.0,
+                                      132.4,
+                                      36.0,
+                                      36.0
+                                    ],
+                                    "name": "Conversation menu",
+                                    "role": "button"
+                                  }
+                                ],
+                                "key": "peer-menu-btn",
+                                "role": "group"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  1218.0,
+                                  132.4,
+                                  36.0,
+                                  36.0
+                                ],
+                                "name": "Close conversation",
+                                "role": "button"
+                              }
+                            ],
+                            "key": "chat-header",
+                            "role": "group"
+                          },
+                          {
+                            "actions": [
+                              "scroll-up",
+                              "scroll-down",
+                              "set-scroll-offset"
+                            ],
+                            "bounds": [
+                              448.0,
+                              187.5,
+                              820.0,
+                              439.5
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1153.5,
+                                  102.1,
+                                  102.5,
+                                  42.1
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      1165.5,
+                                      114.1,
+                                      78.5,
+                                      18.1
+                                    ],
+                                    "name": "hello from A",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "m-h1",
+                                "name": "hello from A",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1179.0,
+                                  148.4,
+                                  53.0,
+                                  15.6
+                                ],
+                                "name": "Message state: Delivered",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  947.3,
+                                  176.3,
+                                  308.8,
+                                  42.1
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      959.3,
+                                      188.3,
+                                      284.8,
+                                      18.1
+                                    ],
+                                    "name": "Can you confirm the river crossing is clear?",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "m-h2",
+                                "name": "Can you confirm the river crossing is clear?",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1179.0,
+                                  222.6,
+                                  53.0,
+                                  15.6
+                                ],
+                                "name": "Message state: Delivered",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  460.0,
+                                  250.4,
+                                  308.2,
+                                  42.1
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      472.0,
+                                      262.4,
+                                      284.2,
+                                      18.1
+                                    ],
+                                    "name": "Copy that. Holding at the bridge until 18:00.",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "m-h3",
+                                "name": "Copy that. Holding at the bridge until 18:00.",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  460.0,
+                                  296.5,
+                                  308.2,
+                                  15.6
+                                ],
+                                "name": "Received 56 mins ago",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  460.0,
+                                  324.1,
+                                  162.6,
+                                  67.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      472.0,
+                                      336.1,
+                                      138.6,
+                                      18.1
+                                    ],
+                                    "name": "Route card attached.",
+                                    "role": "label"
+                                  },
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus",
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      472.0,
+                                      362.3,
+                                      138.6,
+                                      16.9
+                                    ],
+                                    "name": "Save route-card.txt",
+                                    "role": "button"
+                                  }
+                                ],
+                                "key": "m-h5",
+                                "name": "Route card attached.",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  460.0,
+                                  395.1,
+                                  162.6,
+                                  15.6
+                                ],
+                                "name": "Received 55 mins ago",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1048.3,
+                                  422.8,
+                                  207.7,
+                                  42.1
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      1060.3,
+                                      434.8,
+                                      183.7,
+                                      18.1
+                                    ],
+                                    "name": "Sending the route card now.",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "m-h4",
+                                "name": "Sending the route card now.",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1071.3,
+                                  483.1,
+                                  79.9,
+                                  15.6
+                                ],
+                                "name": "Message state: Sending 100%",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1159.2,
+                                  468.9,
+                                  72.8,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      1171.2,
+                                      482.4,
+                                      48.8,
+                                      17.0
+                                    ],
+                                    "name": "Cancel",
+                                    "role": "label"
+                                  }
+                                ],
+                                "name": "Cancel",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1097.0,
+                                  524.9,
+                                  159.0,
+                                  42.1
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      1109.0,
+                                      536.9,
+                                      135.0,
+                                      18.1
+                                    ],
+                                    "name": "Moving to grid 4 now",
+                                    "role": "label"
+                                  }
+                                ],
+                                "key": "m-h6",
+                                "name": "Moving to grid 4 now",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1126.8,
+                                  585.2,
+                                  33.7,
+                                  15.6
+                                ],
+                                "name": "Message state: Failed",
+                                "role": "button"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "scroll-into-view"
+                                ],
+                                "bounds": [
+                                  1168.6,
+                                  571.0,
+                                  63.5,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "scroll-into-view"
+                                    ],
+                                    "bounds": [
+                                      1180.6,
+                                      584.5,
+                                      39.5,
+                                      17.0
+                                    ],
+                                    "name": "Retry",
+                                    "role": "label"
+                                  }
+                                ],
+                                "name": "Retry",
+                                "role": "button"
+                              }
+                            ],
+                            "key": "messages",
+                            "role": "scroll-view",
+                            "scroll": [
+                              0.0,
+                              97.4,
+                              97.4
+                            ],
+                            "states": [
+                              "clips"
+                            ]
+                          },
+                          {
+                            "bounds": [
+                              448.0,
+                              628.0,
+                              820.0,
+                              160.0
+                            ],
+                            "children": [
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus",
+                                  "set-value",
+                                  "replace-selected-text",
+                                  "set-text-selection"
+                                ],
+                                "bounds": [
+                                  470.0,
+                                  650.0,
+                                  776.0,
+                                  17.5
+                                ],
+                                "key": "input",
+                                "name": "Message",
+                                "placeholder": "Send a message...",
+                                "role": "multiline-text-input",
+                                "selection": [
+                                  1,
+                                  23,
+                                  1,
+                                  23
+                                ],
+                                "value": "On my way to the bridge"
+                              },
+                              {
+                                "actions": [
+                                  "click",
+                                  "focus"
+                                ],
+                                "bounds": [
+                                  462.0,
+                                  730.0,
+                                  88.3,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "bounds": [
+                                      474.0,
+                                      743.5,
+                                      64.3,
+                                      17.0
+                                    ],
+                                    "name": "Add Files",
+                                    "role": "label"
+                                  }
+                                ],
+                                "name": "Add Files",
+                                "role": "button"
+                              },
+                              {
+                                "bounds": [
+                                  558.3,
+                                  730.0,
+                                  93.6,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      558.3,
+                                      730.0,
+                                      93.6,
+                                      44.0
+                                    ],
+                                    "children": [
+                                      {
+                                        "bounds": [
+                                          570.3,
+                                          743.5,
+                                          69.6,
+                                          17.0
+                                        ],
+                                        "name": "Add Image",
+                                        "role": "label"
+                                      }
+                                    ],
+                                    "name": "Add Image",
+                                    "role": "button"
+                                  }
+                                ],
+                                "key": "image-btn",
+                                "role": "group"
+                              },
+                              {
+                                "bounds": [
+                                  1142.7,
+                                  730.0,
+                                  111.3,
+                                  44.0
+                                ],
+                                "children": [
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      1142.7,
+                                      730.0,
+                                      65.3,
+                                      44.0
+                                    ],
+                                    "children": [
+                                      {
+                                        "bounds": [
+                                          1158.7,
+                                          743.5,
+                                          33.3,
+                                          17.0
+                                        ],
+                                        "name": "Send",
+                                        "role": "label"
+                                      }
+                                    ],
+                                    "name": "Send",
+                                    "role": "button"
+                                  },
+                                  {
+                                    "actions": [
+                                      "click",
+                                      "focus"
+                                    ],
+                                    "bounds": [
+                                      1210.0,
+                                      730.0,
+                                      44.0,
+                                      44.0
+                                    ],
+                                    "name": "Delivery method",
+                                    "role": "button"
+                                  }
+                                ],
+                                "key": "send-btn",
+                                "role": "group"
+                              }
+                            ],
+                            "key": "composer",
+                            "role": "group"
+                          }
+                        ],
+                        "key": "chat",
                         "role": "group"
                       }
                     ],
-                    "key": "thread",
+                    "key": "content",
                     "role": "group"
                   }
                 ],
-                "key": "main",
+                "key": "body",
                 "role": "group"
               }
             ],
-            "key": "shell",
+            "key": "backdrop",
             "role": "group"
           }
         ],
@@ -419,8 +1302,8 @@
       "rect": [
         0.0,
         0.0,
-        1040.0,
-        700.0
+        1280.0,
+        800.0
       ],
       "role": "group",
       "scale": 1.0
@@ -428,22 +1311,22 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#06142fff",
+      "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "shell",
+      "key": "backdrop",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell",
+      "path": "kit-root/backdrop",
       "radius": 0.0,
       "rect": [
         0.0,
         0.0,
-        1040.0,
-        700.0
+        1280.0,
+        800.0
       ],
       "role": "group",
       "scale": 1.0
@@ -451,30 +1334,6 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#0e1e3aff",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "key": "header",
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/header",
-      "radius": 0.0,
-      "rect": [
-        0.0,
-        0.0,
-        1040.0,
-        46.5
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -483,22 +1342,190 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/header/#0",
+      "path": "kit-root/backdrop/#0",
       "radius": 0.0,
+      "rect": [
+        0.0,
+        0.0,
+        1280.0,
+        800.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a89d647",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "masthead",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead",
+      "radius": 15.0,
       "rect": [
         12.0,
         12.0,
-        49.39,
-        22.5
+        1256.0,
+        90.25
       ],
-      "role": "heading",
+      "role": "group",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 40.0,
+          "color": "#01061347",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 18.0
+        }
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#0",
+      "radius": 0.0,
+      "rect": [
+        24.0,
+        35.13,
+        549.09,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#49adff7a",
+      "fill": "#071936d6",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "YARA",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#0/#0",
+      "radius": 11.0,
+      "rect": [
+        24.0,
+        35.13,
+        44.0,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 8.0,
+          "color": "#14f0ff4d",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ffffffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        30.16,
+        41.28,
+        31.68,
+        31.68
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#f3fbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        78.0,
+        44.94,
+        54.48,
+        24.38
+      ],
+      "role": "text",
       "scale": 1.0,
       "text": "YARA",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 22.5,
-        "size": 18.0,
+        "lineHeight": 24.38,
+        "size": 19.5,
+        "tracking": 3.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#f3fbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#1",
+      "radius": 0.0,
+      "rect": [
+        583.09,
+        39.63,
+        113.82,
+        35.0
+      ],
+      "role": "heading",
+      "scale": 1.0,
+      "text": "Messages",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 35.0,
+        "size": 28.0,
         "tracking": 0.0,
         "weight": 700.0
       }
@@ -506,7 +1533,6 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#7ce8b5ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -515,24 +1541,284 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/header/#1",
+      "path": "kit-root/backdrop/#0/masthead/#2",
       "radius": 0.0,
       "rect": [
-        73.39,
-        17.25,
-        191.96,
-        12.0
+        706.91,
+        20.0,
+        549.09,
+        74.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        1000.87,
+        20.0,
+        255.13,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Node",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#0",
+      "radius": 12.0,
+      "rect": [
+        1000.87,
+        20.0,
+        57.5,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Node",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        1012.87,
+        33.5,
+        33.5,
+        17.0
       ],
       "role": "text",
       "scale": 1.0,
-      "text": "Daemon at 127.0.0.1:9337: connected",
+      "text": "NODE",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 12.0,
-        "size": 11.0,
-        "tracking": 0.0,
-        "weight": 400.0
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Sync",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#1",
+      "radius": 12.0,
+      "rect": [
+        1066.37,
+        20.0,
+        57.64,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Sync",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1078.37,
+        33.5,
+        33.64,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "SYNC",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "New message",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#2",
+      "radius": 11.0,
+      "rect": [
+        1132.01,
+        20.0,
+        123.99,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#032748ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "New message",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#0/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        1148.01,
+        33.5,
+        91.99,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "NEW MESSAGE",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#093d6cad",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#1",
+      "radius": 999.0,
+      "rect": [
+        1132.1,
+        70.0,
+        123.9,
+        24.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#70f0a4ff",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#1/#0",
+      "radius": 4.0,
+      "rect": [
+        1144.1,
+        78.13,
+        8.0,
+        8.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#6ac1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Rust daemon",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/masthead/#2/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        1158.1,
+        74.0,
+        85.9,
+        16.25
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "RUST DAEMON",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 1.0,
+        "weight": 600.0
       }
     },
     {
@@ -543,17 +1829,17 @@
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "main",
+      "key": "body",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main",
+      "path": "kit-root/backdrop/#0/body",
       "radius": 0.0,
       "rect": [
-        0.0,
-        46.5,
-        1040.0,
-        653.5
+        12.0,
+        114.25,
+        1256.0,
+        673.75
       ],
       "role": "group",
       "scale": 1.0
@@ -561,30 +1847,41 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#0e1e3aff",
+      "borderColor": "#4a89d647",
+      "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "conversations",
+      "key": "rail",
+      "label": "Main",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations",
-      "radius": 0.0,
+      "path": "kit-root/backdrop/#0/body/rail",
+      "radius": 15.0,
       "rect": [
-        0.0,
-        46.5,
-        300.0,
-        653.5
+        12.0,
+        114.25,
+        92.0,
+        673.75
       ],
-      "role": "group",
-      "scale": 1.0
+      "role": "navigation",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 40.0,
+          "color": "#01061347",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 18.0
+        }
+      ]
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -593,24 +1890,486 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/#0",
+      "path": "kit-root/backdrop/#0/body/rail/#0",
       "radius": 0.0,
       "rect": [
-        14.0,
-        60.5,
-        272.0,
-        18.75
+        18.0,
+        120.25,
+        80.0,
+        661.75
       ],
-      "role": "heading",
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Messages · 1",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#0",
+      "radius": 12.0,
+      "rect": [
+        18.0,
+        120.25,
+        80.0,
+        61.0
+      ],
+      "role": "link",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#03192fff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        47.0,
+        130.25,
+        22.0,
+        22.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#03192fff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        27.73,
+        156.25,
+        60.55,
+        15.0
+      ],
+      "role": "text",
       "scale": 1.0,
-      "text": "Conversations",
+      "text": "Messages · 1",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 18.75,
-        "size": 15.0,
+        "lineHeight": 15.0,
+        "size": 12.0,
         "tracking": 0.0,
         "weight": 600.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Settings",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#1",
+      "radius": 12.0,
+      "rect": [
+        18.0,
+        187.25,
+        80.0,
+        61.0
+      ],
+      "role": "link",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8ea5caff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        47.0,
+        197.25,
+        22.0,
+        22.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8ea5caff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        37.2,
+        223.25,
+        41.59,
+        15.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "Settings",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 15.0,
+        "size": 12.0,
+        "tracking": 0.0,
+        "weight": 600.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "About",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#2",
+      "radius": 12.0,
+      "rect": [
+        18.0,
+        254.25,
+        80.0,
+        61.0
+      ],
+      "role": "link",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8ea5caff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        47.0,
+        264.25,
+        22.0,
+        22.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8ea5caff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/rail/#0/#2/#1",
+      "radius": 0.0,
+      "rect": [
+        43.2,
+        290.25,
+        29.62,
+        15.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "About",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 15.0,
+        "size": 12.0,
+        "tracking": 0.0,
+        "weight": 600.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "content",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content",
+      "radius": 0.0,
+      "rect": [
+        116.0,
+        114.25,
+        1152.0,
+        673.75
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0",
+      "radius": 0.0,
+      "rect": [
+        116.0,
+        114.25,
+        1152.0,
+        673.75
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a78c154",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "sidebar",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar",
+      "radius": 16.0,
+      "rect": [
+        116.0,
+        114.25,
+        320.0,
+        673.75
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf61",
+      "fill": "#05142cb8",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "tabs",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs",
+      "radius": 14.0,
+      "rect": [
+        130.0,
+        128.25,
+        292.0,
+        48.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs/#0",
+      "radius": 0.0,
+      "rect": [
+        134.0,
+        132.25,
+        284.0,
+        40.0
+      ],
+      "role": "tablist",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Conversations",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs/#0/#0",
+      "radius": 10.0,
+      "rect": [
+        134.0,
+        132.25,
+        140.0,
+        40.0
+      ],
+      "role": "tab",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 18.0,
+          "color": "#32baff47",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#03192fff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Conversations",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        151.91,
+        143.75,
+        104.18,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "CONVERSATIONS",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Announces 2",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs/#0/#1",
+      "radius": 10.0,
+      "rect": [
+        278.0,
+        132.25,
+        140.0,
+        40.0
+      ],
+      "role": "tab",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8ea5caff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Announces 2",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/tabs/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        303.79,
+        143.75,
+        88.43,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "ANNOUNCES 2",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
       }
     },
     {
@@ -624,12 +2383,12 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/#1",
       "radius": 6.0,
       "rect": [
-        14.0,
-        87.25,
-        272.0,
+        130.0,
+        188.25,
+        292.0,
         28.0
       ],
       "role": "textbox",
@@ -637,7 +2396,7 @@
       "shadows": [
         {
           "blur": 0.0,
-          "color": "#4f78b5ff",
+          "color": "#4b76b970",
           "inset": false,
           "spread": 0.5,
           "x": 0.0,
@@ -665,12 +2424,12 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/#1/value",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/#1/value",
       "radius": 0.0,
       "rect": [
-        14.0,
-        87.25,
-        264.0,
+        130.0,
+        188.25,
+        284.0,
         28.0
       ],
       "role": "group",
@@ -687,11 +2446,11 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/#1/value/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/#1/value/#0",
       "radius": 0.0,
       "rect": [
-        14.0,
-        101.25,
+        130.0,
+        202.25,
         2.0,
         0.0
       ],
@@ -701,30 +2460,30 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#e6f1ffff",
+      "color": "#def1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": true,
       "focused": false,
       "inert": false,
       "key": "input",
-      "label": "Search conversations",
+      "label": "Search",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/#1/value/input",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/#1/value/input",
       "radius": 0.0,
       "rect": [
-        22.0,
-        93.25,
-        256.0,
+        138.0,
+        194.25,
+        276.0,
         16.0
       ],
       "role": "textbox",
       "scale": 1.0,
       "text": "",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
         "lineHeight": 16.0,
         "size": 13.0,
@@ -740,17 +2499,17 @@
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "list",
+      "key": "peer-list",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list",
       "radius": 0.0,
       "rect": [
-        14.0,
-        123.25,
-        272.0,
-        562.75
+        130.0,
+        228.25,
+        292.0,
+        392.0
       ],
       "role": "group",
       "scale": 1.0
@@ -758,81 +2517,185 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#0e1e3aff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0",
+      "radius": 0.0,
+      "rect": [
+        130.0,
+        228.25,
+        292.0,
+        136.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#49adff7a",
+      "fill": "#072f54bd",
       "focusVisible": false,
       "focusable": true,
       "focused": false,
       "inert": false,
-      "label": "Peer B, unread",
+      "key": "c-cda6e1b32bb865ec4524ec4c278cee23",
+      "label": "Peer B, new",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list/#0",
-      "radius": 6.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23",
+      "radius": 14.0,
       "rect": [
-        14.0,
-        123.25,
-        272.0,
-        24.0
+        130.0,
+        228.25,
+        292.0,
+        64.0
       ],
       "role": "button",
       "scale": 1.0,
       "shadows": [
         {
-          "blur": 0.0,
-          "color": "#4f78b5ff",
-          "inset": false,
-          "spread": 0.5,
-          "x": 0.0,
-          "y": 0.0
-        },
-        {
-          "blur": 1.5,
-          "color": "#0000004d",
+          "blur": 18.0,
+          "color": "#2199ff24",
           "inset": false,
           "spread": 0.0,
           "x": 0.0,
-          "y": 1.0
+          "y": 0.0
         }
       ]
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "label",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list/#0/label",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0",
       "radius": 0.0,
       "rect": [
-        104.28,
-        125.25,
-        91.44,
+        142.0,
+        240.25,
+        268.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#1597eeff",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#0",
+      "radius": 6.0,
+      "rect": [
+        142.0,
+        240.25,
+        40.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ffffffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        150.0,
+        248.25,
+        24.0,
+        24.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        241.44,
+        156.67,
+        37.63
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#64beffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        241.44,
+        156.67,
         20.0
       ],
       "role": "text",
       "scale": 1.0,
-      "text": "Peer B, unread",
+      "text": "Peer B",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
         "lineHeight": 20.0,
-        "size": 13.0,
+        "size": 16.0,
         "tracking": 0.0,
-        "weight": 500.0
+        "weight": 700.0
       }
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#97acd1ff",
+      "color": "#9cb3d6ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -841,22 +2704,610 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#1/#1",
       "radius": 0.0,
       "rect": [
-        14.0,
-        149.25,
-        272.0,
+        192.0,
+        263.44,
+        156.67,
+        15.63
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "2 mins ago",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#093d6cad",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#2",
+      "radius": 999.0,
+      "rect": [
+        358.67,
+        248.13,
+        51.33,
+        24.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#64beffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "New",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-cda6e1b32bb865ec4524ec4c278cee23/#0/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        370.67,
+        252.13,
+        27.33,
+        16.25
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "NEW",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 1.0,
+        "weight": 600.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf61",
+      "fill": "#05142cb8",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "key": "c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60",
+      "label": "Bridge post, failed",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60",
+      "radius": 14.0,
+      "rect": [
+        130.0,
+        300.25,
+        292.0,
+        64.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0",
+      "radius": 0.0,
+      "rect": [
+        142.0,
+        312.25,
+        268.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#1d3560ff",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#0",
+      "radius": 6.0,
+      "rect": [
+        142.0,
+        312.25,
+        40.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9ca3afff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        150.0,
+        320.25,
+        24.0,
         24.0
       ],
-      "role": "heading",
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        313.44,
+        174.94,
+        37.63
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#64beffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        313.44,
+        174.94,
+        20.0
+      ],
+      "role": "text",
       "scale": 1.0,
-      "text": "Heard nearby",
+      "text": "Bridge post",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 12.0,
-        "size": 11.0,
+        "lineHeight": 20.0,
+        "size": 16.0,
+        "tracking": 0.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        335.44,
+        174.94,
+        15.63
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "2 hours ago",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ff6475ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/peer-list/#0/c-5f1c0e2b9a7d4c3e8f6a1b2c3d4e5f60/#0/#2",
+      "radius": 0.0,
+      "rect": [
+        376.94,
+        324.75,
+        33.06,
+        15.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "FAILED",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 15.0,
+        "size": 12.0,
+        "tracking": 0.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf61",
+      "fill": "#05142cb8",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "identity",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity",
+      "radius": 14.0,
+      "rect": [
+        130.0,
+        632.25,
+        292.0,
+        141.75
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#38bdf8ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "My identity",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#0",
+      "radius": 0.0,
+      "rect": [
+        142.0,
+        644.25,
+        268.0,
+        13.13
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "MY IDENTITY",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 13.13,
+        "size": 10.5,
+        "tracking": 1.4,
+        "weight": 800.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1",
+      "radius": 0.0,
+      "rect": [
+        142.0,
+        667.38,
+        268.0,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Change profile icon",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        142.0,
+        669.38,
+        40.0,
+        40.0
+      ],
+      "role": "link",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#64beffff",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#0/#0",
+      "radius": 6.0,
+      "rect": [
+        142.0,
+        669.38,
+        40.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#032748ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        150.0,
+        677.38,
+        24.0,
+        24.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        670.69,
+        115.6,
+        37.38
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#f3fbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        670.69,
+        115.6,
+        21.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "Field Team 1",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 21.0,
+        "size": 16.8,
+        "tracking": 0.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "help": "39686bdd0514684e2505f3faa83cf4f7",
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        192.0,
+        693.69,
+        115.6,
+        14.38
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "<39686bdd0514684e2505f3faa83cf4f7>",
+      "textStyle": {
+        "family": "DejaVu Sans Mono",
+        "italic": false,
+        "lineHeight": 14.38,
+        "size": 11.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Announce",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#2",
+      "radius": 12.0,
+      "rect": [
+        317.6,
+        667.38,
+        92.4,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Announce",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#1/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        329.6,
+        680.88,
+        68.4,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "ANNOUNCE",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#2",
+      "radius": 0.0,
+      "rect": [
+        142.0,
+        721.38,
+        268.0,
+        16.25
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "Last announced 3 mins ago",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -869,17 +3320,17 @@
       "focusable": true,
       "focused": false,
       "inert": false,
-      "label": "Field Station 7",
+      "label": "Edit identity",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list/#2",
-      "radius": 6.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#3",
+      "radius": 0.0,
       "rect": [
-        14.0,
-        175.25,
-        272.0,
-        24.0
+        142.0,
+        747.63,
+        268.0,
+        14.38
       ],
       "role": "button",
       "scale": 1.0
@@ -887,55 +3338,56 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#e6f1ffff",
+      "color": "#8da7cdff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "label",
+      "label": "▸ Edit identity",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/conversations/list/#2/label",
+      "path": "kit-root/backdrop/#0/body/content/#0/sidebar/identity/#3/#0",
       "radius": 0.0,
       "rect": [
-        106.06,
-        177.25,
-        87.88,
-        20.0
+        142.0,
+        747.63,
+        91.24,
+        14.38
       ],
       "role": "text",
       "scale": 1.0,
-      "text": "Field Station 7",
+      "text": "▸ EDIT IDENTITY",
       "textStyle": {
-        "family": "Inter",
+        "family": "DejaVu Sans",
         "italic": false,
-        "lineHeight": 20.0,
-        "size": 13.0,
-        "tracking": 0.0,
-        "weight": 500.0
+        "lineHeight": 14.38,
+        "size": 11.5,
+        "tracking": 1.3,
+        "weight": 700.0
       }
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
+      "borderColor": "#4a78c154",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "thread",
+      "key": "chat",
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread",
-      "radius": 0.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat",
+      "radius": 16.0,
       "rect": [
-        300.0,
-        46.5,
-        740.0,
-        653.5
+        448.0,
+        114.25,
+        820.0,
+        673.75
       ],
       "role": "group",
       "scale": 1.0
@@ -943,7 +3395,52 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#e6f1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "chat-header",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header",
+      "radius": 0.0,
+      "rect": [
+        448.0,
+        114.25,
+        820.0,
+        72.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#1597eeff",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#0",
+      "radius": 6.0,
+      "rect": [
+        462.0,
+        130.38,
+        40.0,
+        40.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ffffffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -952,25 +3449,471 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#0/#0",
       "radius": 0.0,
       "rect": [
-        314.0,
-        60.5,
-        712.0,
-        18.75
+        470.0,
+        138.38,
+        24.0,
+        24.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1",
+      "radius": 0.0,
+      "rect": [
+        512.0,
+        128.25,
+        650.0,
+        44.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Peer B, set a custom display name",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        512.0,
+        128.25,
+        650.0,
+        26.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        512.0,
+        141.25,
+        0.0,
+        0.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#f3fbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        518.0,
+        128.25,
+        54.95,
+        26.0
       ],
       "role": "heading",
       "scale": 1.0,
       "text": "Peer B",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 18.75,
-        "size": 15.0,
+        "lineHeight": 26.0,
+        "size": 20.8,
         "tracking": 0.0,
-        "weight": 600.0
+        "weight": 700.0
       }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        512.0,
+        156.25,
+        650.0,
+        16.25
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        512.0,
+        156.88,
+        245.64,
+        15.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "<cda6e1b32bb865ec4524ec4c278cee23>",
+      "textStyle": {
+        "family": "DejaVu Sans Mono",
+        "italic": false,
+        "lineHeight": 15.0,
+        "size": 12.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Direct",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        765.64,
+        156.25,
+        35.79,
+        16.25
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "text": "Direct",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#2",
+      "radius": 0.0,
+      "rect": [
+        809.43,
+        156.25,
+        4.34,
+        16.25
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "•",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "SNR 9.5",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#3",
+      "radius": 0.0,
+      "rect": [
+        821.77,
+        156.25,
+        46.05,
+        16.25
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "text": "SNR 9.5",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#4",
+      "radius": 0.0,
+      "rect": [
+        875.82,
+        156.25,
+        4.34,
+        16.25
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "•",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Stamp Cost 8",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#1/#1/#5",
+      "radius": 0.0,
+      "rect": [
+        888.16,
+        156.25,
+        80.16,
+        16.25
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "text": "Stamp Cost 8",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.25,
+        "size": 13.0,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "peer-menu-btn",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/peer-menu-btn",
+      "radius": 0.0,
+      "rect": [
+        1172.0,
+        132.38,
+        36.0,
+        36.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Conversation menu",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/peer-menu-btn/#0",
+      "radius": 10.0,
+      "rect": [
+        1172.0,
+        132.38,
+        36.0,
+        36.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/peer-menu-btn/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        1181.0,
+        141.38,
+        18.0,
+        18.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Close conversation",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#3",
+      "radius": 10.0,
+      "rect": [
+        1218.0,
+        132.38,
+        36.0,
+        36.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/chat-header/#3/#0",
+      "radius": 0.0,
+      "rect": [
+        1227.0,
+        141.38,
+        18.0,
+        18.0
+      ],
+      "role": "icon",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#4a85cf40",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/#1",
+      "radius": 0.0,
+      "rect": [
+        448.0,
+        186.5,
+        820.0,
+        1.0
+      ],
+      "role": "group",
+      "scale": 1.0
     },
     {
       "backdropBlur": 0.0,
@@ -984,13 +3927,13 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages",
       "radius": 0.0,
       "rect": [
-        314.0,
-        89.25,
-        712.0,
-        558.75
+        448.0,
+        187.5,
+        820.0,
+        439.5
       ],
       "role": "group",
       "scale": 1.0
@@ -1006,43 +3949,26 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0",
       "radius": 0.0,
       "rect": [
-        314.0,
-        89.25,
-        712.0,
-        52.25
+        448.0,
+        90.13,
+        820.0,
+        536.88
       ],
       "role": "group",
-      "scale": 1.0
+      "scale": 1.0,
+      "target": [
+        448.0,
+        187.5,
+        820.0,
+        536.88
+      ]
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#0e2c5cff",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#0/#0",
-      "radius": 10.0,
-      "rect": [
-        891.3,
-        89.25,
-        134.7,
-        52.25
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1051,22 +3977,125 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#0/#0/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0",
       "radius": 0.0,
       "rect": [
-        901.3,
-        99.25,
-        114.7,
-        16.25
+        460.0,
+        90.13,
+        796.0,
+        74.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        187.5,
+        796.0,
+        74.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        1153.48,
+        102.13,
+        102.52,
+        62.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        1153.48,
+        199.5,
+        102.52,
+        62.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#49adff7a",
+      "fill": "#072f54bd",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h1",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0/m-h1",
+      "radius": 14.0,
+      "rect": [
+        1153.48,
+        102.13,
+        102.52,
+        42.13
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 18.0,
+          "color": "#2199ff24",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ],
+      "target": [
+        1153.48,
+        199.5,
+        102.52,
+        42.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0/m-h1/#0",
+      "radius": 0.0,
+      "rect": [
+        1165.48,
+        114.13,
+        78.52,
+        18.13
       ],
       "role": "text",
       "scale": 1.0,
+      "target": [
+        1165.48,
+        211.5,
+        78.52,
+        18.13
+      ],
       "text": "hello from A",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 16.25,
-        "size": 13.0,
+        "lineHeight": 18.13,
+        "size": 14.5,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -1074,7 +4103,6 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#7ce8b5ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1083,22 +4111,58 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#0/#0/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0/#1",
       "radius": 0.0,
       "rect": [
-        901.3,
-        119.5,
-        114.7,
-        12.0
+        1179.03,
+        148.25,
+        76.97,
+        16.0
       ],
-      "role": "text",
+      "role": "group",
       "scale": 1.0,
-      "text": "22:32 UTC · Delivered",
+      "target": [
+        1179.03,
+        245.63,
+        76.97,
+        16.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8df3c1ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Message state: Delivered",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1179.03,
+        148.44,
+        52.97,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1179.03,
+        245.81,
+        52.97,
+        15.63
+      ],
+      "text": "Delivered",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 12.0,
-        "size": 11.0,
+        "lineHeight": 15.63,
+        "size": 12.5,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -1106,6 +4170,7 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
+      "color": "#8df3c1ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1114,43 +4179,26 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#0/#0/#1/#1",
       "radius": 0.0,
       "rect": [
-        314.0,
-        149.5,
-        712.0,
-        52.25
+        1240.0,
+        148.25,
+        16.0,
+        16.0
       ],
-      "role": "group",
-      "scale": 1.0
+      "role": "icon",
+      "scale": 1.0,
+      "target": [
+        1240.0,
+        245.63,
+        16.0,
+        16.0
+      ]
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#0e2c5cff",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#1/#0",
-      "radius": 10.0,
-      "rect": [
-        739.27,
-        149.5,
-        286.73,
-        52.25
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1159,22 +4207,125 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#1/#0/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1",
       "radius": 0.0,
       "rect": [
-        749.27,
-        159.5,
-        266.73,
-        16.25
+        460.0,
+        164.25,
+        796.0,
+        74.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        261.63,
+        796.0,
+        74.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        947.23,
+        176.25,
+        308.77,
+        62.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        947.23,
+        273.63,
+        308.77,
+        62.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#49adff7a",
+      "fill": "#072f54bd",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h2",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0/m-h2",
+      "radius": 14.0,
+      "rect": [
+        947.23,
+        176.25,
+        308.77,
+        42.13
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 18.0,
+          "color": "#2199ff24",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ],
+      "target": [
+        947.23,
+        273.63,
+        308.77,
+        42.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0/m-h2/#0",
+      "radius": 0.0,
+      "rect": [
+        959.23,
+        188.25,
+        284.77,
+        18.13
       ],
       "role": "text",
       "scale": 1.0,
+      "target": [
+        959.23,
+        285.63,
+        284.77,
+        18.13
+      ],
       "text": "Can you confirm the river crossing is clear?",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 16.25,
-        "size": 13.0,
+        "lineHeight": 18.13,
+        "size": 14.5,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -1182,7 +4333,6 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#7ce8b5ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1191,22 +4341,58 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#1/#0/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0/#1",
       "radius": 0.0,
       "rect": [
-        749.27,
-        179.75,
-        266.73,
-        12.0
+        1179.03,
+        222.38,
+        76.97,
+        16.0
       ],
-      "role": "text",
+      "role": "group",
       "scale": 1.0,
-      "text": "22:33 UTC · Delivered",
+      "target": [
+        1179.03,
+        319.75,
+        76.97,
+        16.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8df3c1ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Message state: Delivered",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1179.03,
+        222.56,
+        52.97,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1179.03,
+        319.94,
+        52.97,
+        15.63
+      ],
+      "text": "Delivered",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 12.0,
-        "size": 11.0,
+        "lineHeight": 15.63,
+        "size": 12.5,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -1214,6 +4400,7 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
+      "color": "#8df3c1ff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1222,43 +4409,26 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#2",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#1/#0/#1/#1",
       "radius": 0.0,
       "rect": [
-        314.0,
-        209.75,
-        712.0,
-        52.25
+        1240.0,
+        222.38,
+        16.0,
+        16.0
       ],
-      "role": "group",
-      "scale": 1.0
+      "role": "icon",
+      "scale": 1.0,
+      "target": [
+        1240.0,
+        319.75,
+        16.0,
+        16.0
+      ]
     },
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#152542ff",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#2/#0",
-      "radius": 10.0,
-      "rect": [
-        314.0,
-        209.75,
-        286.02,
-        52.25
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#e6f1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1267,22 +4437,115 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#2/#0/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#2",
       "radius": 0.0,
       "rect": [
-        324.0,
-        219.75,
-        266.02,
-        16.25
+        460.0,
+        238.38,
+        796.0,
+        73.75
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        335.75,
+        796.0,
+        73.75
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#2/#0",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        250.38,
+        308.17,
+        61.75
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        347.75,
+        308.17,
+        61.75
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf61",
+      "fill": "#05142cb8",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h3",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#2/#0/m-h3",
+      "radius": 14.0,
+      "rect": [
+        460.0,
+        250.38,
+        308.17,
+        42.13
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        347.75,
+        308.17,
+        42.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#2/#0/m-h3/#0",
+      "radius": 0.0,
+      "rect": [
+        472.0,
+        262.38,
+        284.17,
+        18.13
       ],
       "role": "text",
       "scale": 1.0,
+      "target": [
+        472.0,
+        359.75,
+        284.17,
+        18.13
+      ],
       "text": "Copy that. Holding at the bridge until 18:00.",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 16.25,
-        "size": 13.0,
+        "lineHeight": 18.13,
+        "size": 14.5,
         "tracking": 0.0,
         "weight": 400.0
       }
@@ -1290,7 +4553,45 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "color": "#97acd1ff",
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Received 56 mins ago",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#2/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        296.5,
+        308.17,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        393.88,
+        308.17,
+        15.63
+      ],
+      "text": "56 mins ago",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
@@ -1299,25 +4600,873 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/messages/#2/#0/#1",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3",
       "radius": 0.0,
       "rect": [
-        324.0,
-        240.0,
-        266.02,
-        12.0
+        460.0,
+        312.13,
+        796.0,
+        98.63
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        409.5,
+        796.0,
+        98.63
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        324.13,
+        162.63,
+        86.63
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        421.5,
+        162.63,
+        86.63
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf61",
+      "fill": "#05142cb8",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h5",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/m-h5",
+      "radius": 14.0,
+      "rect": [
+        460.0,
+        324.13,
+        162.63,
+        67.0
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        421.5,
+        162.63,
+        67.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/m-h5/#0",
+      "radius": 0.0,
+      "rect": [
+        472.0,
+        336.13,
+        138.63,
+        18.13
       ],
       "role": "text",
       "scale": 1.0,
-      "text": "22:35 UTC · Received",
+      "target": [
+        472.0,
+        433.5,
+        138.63,
+        18.13
+      ],
+      "text": "Route card attached.",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 12.0,
-        "size": 11.0,
+        "lineHeight": 18.13,
+        "size": 14.5,
         "tracking": 0.0,
         "weight": 400.0
       }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Save route-card.txt",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/m-h5/#1",
+      "radius": 0.0,
+      "rect": [
+        472.0,
+        362.25,
+        138.63,
+        16.88
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        472.0,
+        459.63,
+        138.63,
+        16.88
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#64beffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/m-h5/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        472.0,
+        362.69,
+        16.0,
+        16.0
+      ],
+      "role": "icon",
+      "scale": 1.0,
+      "target": [
+        472.0,
+        460.06,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#64beffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/m-h5/#1/#1",
+      "radius": 0.0,
+      "rect": [
+        496.0,
+        362.25,
+        84.7,
+        16.88
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "target": [
+        496.0,
+        459.63,
+        84.7,
+        16.88
+      ],
+      "text": "route-card.txt",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 16.88,
+        "size": 13.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#9cb3d6ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Received 55 mins ago",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#3/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        395.13,
+        162.63,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        492.5,
+        162.63,
+        15.63
+      ],
+      "text": "55 mins ago",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        410.75,
+        796.0,
+        102.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        508.13,
+        796.0,
+        102.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0",
+      "radius": 0.0,
+      "rect": [
+        1048.35,
+        422.75,
+        207.65,
+        90.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        1048.35,
+        520.13,
+        207.65,
+        90.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#49adff7a",
+      "fill": "#072f54bd",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h4",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/m-h4",
+      "radius": 14.0,
+      "rect": [
+        1048.35,
+        422.75,
+        207.65,
+        42.13
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 18.0,
+          "color": "#2199ff24",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ],
+      "target": [
+        1048.35,
+        520.13,
+        207.65,
+        42.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/m-h4/#0",
+      "radius": 0.0,
+      "rect": [
+        1060.35,
+        434.75,
+        183.65,
+        18.13
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "target": [
+        1060.35,
+        532.13,
+        183.65,
+        18.13
+      ],
+      "text": "Sending the route card now.",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 18.13,
+        "size": 14.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        1071.3,
+        468.88,
+        184.7,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        1071.3,
+        566.25,
+        184.7,
+        44.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ffcf7bff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Message state: Sending 100%",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1071.3,
+        483.06,
+        79.91,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1071.3,
+        580.44,
+        79.91,
+        15.63
+      ],
+      "text": "Sending 100%",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Cancel",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/#1/#1",
+      "radius": 12.0,
+      "rect": [
+        1159.21,
+        468.88,
+        72.79,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1159.21,
+        566.25,
+        72.79,
+        44.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Cancel",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/#1/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1171.21,
+        482.38,
+        48.79,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "target": [
+        1171.21,
+        579.75,
+        48.79,
+        17.0
+      ],
+      "text": "CANCEL",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ffcf7bff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#4/#0/#1/#2",
+      "radius": 0.0,
+      "rect": [
+        1240.0,
+        482.88,
+        16.0,
+        16.0
+      ],
+      "role": "icon",
+      "scale": 1.0,
+      "target": [
+        1240.0,
+        580.25,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5",
+      "radius": 0.0,
+      "rect": [
+        460.0,
+        512.88,
+        796.0,
+        102.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        460.0,
+        610.25,
+        796.0,
+        102.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0",
+      "radius": 0.0,
+      "rect": [
+        1096.98,
+        524.88,
+        159.02,
+        90.13
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        1096.98,
+        622.25,
+        159.02,
+        90.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#ff6475ff",
+      "fill": "#072f54bd",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "m-h6",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/m-h6",
+      "radius": 14.0,
+      "rect": [
+        1096.98,
+        524.88,
+        159.02,
+        42.13
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "shadows": [
+        {
+          "blur": 18.0,
+          "color": "#2199ff24",
+          "inset": false,
+          "spread": 0.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ],
+      "target": [
+        1096.98,
+        622.25,
+        159.02,
+        42.13
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#def1ffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/m-h6/#0",
+      "radius": 0.0,
+      "rect": [
+        1108.98,
+        536.88,
+        135.02,
+        18.13
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "target": [
+        1108.98,
+        634.25,
+        135.02,
+        18.13
+      ],
+      "text": "Moving to grid 4 now",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 18.13,
+        "size": 14.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/#1",
+      "radius": 0.0,
+      "rect": [
+        1126.83,
+        571.0,
+        129.17,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0,
+      "target": [
+        1126.83,
+        668.38,
+        129.17,
+        44.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ff6475ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Message state: Failed",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1126.83,
+        585.19,
+        33.72,
+        15.63
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1126.83,
+        682.56,
+        33.72,
+        15.63
+      ],
+      "text": "Failed",
+      "textStyle": {
+        "family": "Chakra Petch",
+        "italic": false,
+        "lineHeight": 15.63,
+        "size": 12.5,
+        "tracking": 0.0,
+        "weight": 400.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Retry",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/#1/#1",
+      "radius": 12.0,
+      "rect": [
+        1168.55,
+        571.0,
+        63.45,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0,
+      "target": [
+        1168.55,
+        668.38,
+        63.45,
+        44.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Retry",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/#1/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1180.55,
+        584.5,
+        39.45,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "target": [
+        1180.55,
+        681.88,
+        39.45,
+        17.0
+      ],
+      "text": "RETRY",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#ff6475ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/messages/#0/#5/#0/#1/#2",
+      "radius": 0.0,
+      "rect": [
+        1240.0,
+        585.0,
+        16.0,
+        16.0
+      ],
+      "role": "icon",
+      "scale": 1.0,
+      "target": [
+        1240.0,
+        682.38,
+        16.0,
+        16.0
+      ]
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#4a85cf40",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/#3",
+      "radius": 0.0,
+      "rect": [
+        448.0,
+        627.0,
+        820.0,
+        1.0
+      ],
+      "role": "group",
+      "scale": 1.0
     },
     {
       "backdropBlur": 0.0,
@@ -1331,13 +5480,13 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer",
       "radius": 0.0,
       "rect": [
-        314.0,
-        658.0,
-        712.0,
-        28.0
+        448.0,
+        628.0,
+        820.0,
+        160.0
       ],
       "role": "group",
       "scale": 1.0
@@ -1353,20 +5502,20 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#0",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#0",
       "radius": 6.0,
       "rect": [
-        314.0,
-        658.0,
-        648.11,
-        28.0
+        462.0,
+        642.0,
+        792.0,
+        80.0
       ],
       "role": "textbox",
       "scale": 1.0,
       "shadows": [
         {
           "blur": 0.0,
-          "color": "#4f78b5ff",
+          "color": "#4b76b970",
           "inset": false,
           "spread": 0.5,
           "x": 0.0,
@@ -1385,52 +5534,7 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#00000000",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "key": "value",
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#0/value",
-      "radius": 0.0,
-      "rect": [
-        314.0,
-        658.0,
-        640.11,
-        28.0
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "fill": "#00000000",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "layerOpacity": 1.0,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#0/value/#0",
-      "radius": 0.0,
-      "rect": [
-        314.0,
-        672.0,
-        2.0,
-        0.0
-      ],
-      "role": "group",
-      "scale": 1.0
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#e6f1ffff",
+      "color": "#def1ffff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": true,
@@ -1441,21 +5545,21 @@
       "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#0/value/input",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#0/input",
       "radius": 0.0,
       "rect": [
-        322.0,
-        664.0,
-        632.11,
-        16.0
+        470.0,
+        650.0,
+        776.0,
+        17.5
       ],
       "role": "textbox",
       "scale": 1.0,
-      "text": "",
+      "text": "On my way to the bridge",
       "textStyle": {
-        "family": "Inter",
+        "family": "Chakra Petch",
         "italic": false,
-        "lineHeight": 16.0,
+        "lineHeight": 17.5,
         "size": 13.0,
         "tracking": 0.0,
         "weight": 400.0
@@ -1464,68 +5568,309 @@
     {
       "backdropBlur": 0.0,
       "blur": 0.0,
-      "fill": "#64beffff",
-      "focusVisible": false,
-      "focusable": false,
-      "focused": false,
-      "inert": false,
-      "label": "Send",
-      "layerOpacity": 0.4,
-      "loopPhase": null,
-      "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#1",
-      "radius": 6.0,
-      "rect": [
-        970.11,
-        660.0,
-        55.89,
-        24.0
-      ],
-      "role": "button",
-      "scale": 1.0,
-      "shadows": [
-        {
-          "blur": 1.5,
-          "color": "#0000004d",
-          "inset": false,
-          "spread": 0.0,
-          "x": 0.0,
-          "y": 1.0
-        }
-      ]
-    },
-    {
-      "backdropBlur": 0.0,
-      "blur": 0.0,
-      "color": "#06142fff",
       "fill": "#00000000",
       "focusVisible": false,
       "focusable": false,
       "focused": false,
       "inert": false,
-      "key": "label",
-      "layerOpacity": 0.4,
+      "layerOpacity": 1.0,
       "loopPhase": null,
       "opacity": 1.0,
-      "path": "kit-root/shell/main/thread/composer/#1/label",
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1",
       "radius": 0.0,
       "rect": [
-        982.11,
-        662.0,
-        31.89,
-        20.0
+        462.0,
+        730.0,
+        792.0,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Add Files",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/#0",
+      "radius": 12.0,
+      "rect": [
+        462.0,
+        730.0,
+        88.31,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Add Files",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        474.0,
+        743.5,
+        64.31,
+        17.0
       ],
       "role": "text",
       "scale": 1.0,
-      "text": "Send",
+      "text": "ADD FILES",
       "textStyle": {
-        "family": "Inter",
+        "family": "Rajdhani",
         "italic": false,
-        "lineHeight": 20.0,
-        "size": 13.0,
-        "tracking": 0.0,
-        "weight": 500.0
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
       }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "image-btn",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/image-btn",
+      "radius": 0.0,
+      "rect": [
+        558.31,
+        730.0,
+        93.62,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Add Image",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/image-btn/#0",
+      "radius": 12.0,
+      "rect": [
+        558.31,
+        730.0,
+        93.62,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Add Image",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/image-btn/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        570.31,
+        743.5,
+        69.62,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "ADD IMAGE",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/#2",
+      "radius": 0.0,
+      "rect": [
+        659.93,
+        752.0,
+        474.74,
+        0.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "key": "send-btn",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/send-btn",
+      "radius": 0.0,
+      "rect": [
+        1142.67,
+        730.0,
+        111.33,
+        44.0
+      ],
+      "role": "group",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Send",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/send-btn/#0",
+      "radius": 11.0,
+      "rect": [
+        1142.67,
+        730.0,
+        65.33,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#032748ff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "label": "Send",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/send-btn/#0/#0",
+      "radius": 0.0,
+      "rect": [
+        1158.67,
+        743.5,
+        33.33,
+        17.0
+      ],
+      "role": "text",
+      "scale": 1.0,
+      "text": "SEND",
+      "textStyle": {
+        "family": "Rajdhani",
+        "italic": false,
+        "lineHeight": 17.0,
+        "size": 13.6,
+        "tracking": 1.0,
+        "weight": 700.0
+      }
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "borderColor": "#4a85cf73",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": true,
+      "focused": false,
+      "inert": false,
+      "label": "Delivery method",
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/send-btn/#1",
+      "radius": 10.0,
+      "rect": [
+        1210.0,
+        730.0,
+        44.0,
+        44.0
+      ],
+      "role": "button",
+      "scale": 1.0
+    },
+    {
+      "backdropBlur": 0.0,
+      "blur": 0.0,
+      "color": "#8fdbffff",
+      "fill": "#00000000",
+      "focusVisible": false,
+      "focusable": false,
+      "focused": false,
+      "inert": false,
+      "layerOpacity": 1.0,
+      "loopPhase": null,
+      "opacity": 1.0,
+      "path": "kit-root/backdrop/#0/body/content/#0/chat/composer/#1/send-btn/#1/#0",
+      "radius": 0.0,
+      "rect": [
+        1223.0,
+        743.0,
+        18.0,
+        18.0
+      ],
+      "role": "icon",
+      "scale": 1.0
     }
   ],
   "reduced_motion": false,
@@ -1534,8 +5879,8 @@
   "time_scale": 1.0,
   "title": "YARA",
   "viewport": [
-    1040.0,
-    700.0
+    1280.0,
+    800.0
   ],
   "warnings": []
 }

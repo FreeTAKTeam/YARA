@@ -1,13 +1,12 @@
-//! Chat client state: UI flow only (Dionysus 3.4). Views raise gestures on `ChatClient`; this turns the
-//! action into one call to the daemon and keeps each answer apart (empty, refused, failed, out of reach).
-//! Message state is always the daemon's last answer, reread on every change event.
+//! The conversation and announce lists, through DUK's `Transport` (records), and whether the daemon is
+//! in reach. Views raise gestures on `ChatClient`; each list is reread whole, never patched.
 
-use crate::daemon::{CONVERSATIONS, Event, HISTORY, Link, PEERS, SEND};
+use crate::daemon::{CONVERSATIONS, Event, Link, PEERS};
 use digitalrust_client_core::controller::{Action, Controller, Gesture};
-use digitalrust_client_core::transport::{Answer, Call, Outcome, Record, Refused, Unreachable};
+use digitalrust_client_core::transport::{Answer, Call, Outcome, Record, Unreachable};
 use digitalrust_core::concept::{Fields, Value};
-use digitalrust_core::id::Id;
 use digitalrust_core::validation::Refusal;
+use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct ChatClient;
@@ -64,156 +63,115 @@ pub enum Reach {
 }
 
 pub struct Chat {
-    pub link: Option<Link>,
+    pub link: Option<Rc<Link>>,
     next: u64,
     pub conversations: Slot,
     pub peers: Slot,
-    pub history: Slot,
-    pub send: Slot,
-    pub selected: Option<(Id, String)>,
     pub reach: Reach,
-    /// What the last send ended in, shown next to the composer; None while nothing to say.
-    pub note: Option<String>,
 }
 
 pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+pub fn text_of<'a>(r: &'a Record, k: &str) -> &'a str {
+    match r.values.get(k) {
+        Some(Value::Text(t)) => t,
+        _ => "",
+    }
+}
+
+pub fn flag(r: &Record, k: &str) -> bool {
+    matches!(r.values.get(k), Some(Value::Bool(true)))
+}
+
+pub fn int_of(r: &Record, k: &str) -> i64 {
+    match r.values.get(k) {
+        Some(Value::Int(n)) => *n,
+        _ => 0,
+    }
+}
+
 impl Chat {
-    pub fn new(link: Option<Link>) -> Self {
-        let mut c = Chat { link, next: 0, conversations: Slot::default(), peers: Slot::default(), history: Slot::default(), send: Slot::default(), selected: None, reach: Reach::Unknown, note: None };
+    pub fn new(link: Option<Rc<Link>>) -> Self {
+        let mut c = Chat { link, next: 0, conversations: Slot::default(), peers: Slot::default(), reach: Reach::Unknown };
         c.gesture(Gesture::Choose { action: "list_conversations", entity: None });
         c
     }
 
-    /// A view's gesture, raised on the one governing controller and dispatched as one call.
+    /// A view's gesture, raised on the one governing controller and dispatched as calls.
     pub fn gesture(&mut self, g: Gesture) {
         let Ok(a) = ChatClient.raise(g) else { return };
-        match a.name {
-            "list_conversations" => {
-                self.request(CONVERSATIONS, None, Fields::new());
-                self.request(PEERS, None, Fields::new());
-                if let Some((id, _)) = self.selected.clone() {
-                    self.request(HISTORY, Some(id), Fields::new());
-                }
-            }
-            "open" => {
-                let Some(id) = a.entity else { return };
-                if self.selected.as_ref().is_some_and(|(s, _)| *s == id) {
-                    return;
-                }
-                let name = self.name_of(&id);
-                self.selected = Some((id.clone(), name));
-                self.history = Slot::default();
-                self.note = None;
-                self.request(HISTORY, Some(id), Fields::new());
-            }
-            "send_message" => {
-                if self.send.waiting.is_some() {
-                    return;
-                }
-                self.note = None;
-                self.request(SEND, a.entity, a.input);
-            }
-            _ => {}
+        if a.name == "list_conversations" {
+            self.request(true);
+            self.request(false);
         }
     }
 
-    fn name_of(&self, id: &Id) -> String {
-        let all = self.conversations.records().into_iter().chain(self.peers.records()).flatten();
-        all.filter(|r| r.id == *id).find_map(|r| match r.values.get("name") {
-            Some(Value::Text(t)) => Some(t.clone()),
-            _ => None,
-        })
-        .unwrap_or_else(|| id.as_str().to_owned())
-    }
-
-    fn request(&mut self, op: digitalrust_client_core::transport::OperationRef, entity: Option<Id>, input: Fields) {
+    fn request(&mut self, conversations: bool) {
         self.next += 1;
         let id = self.next;
-        let slot = match op {
-            CONVERSATIONS => &mut self.conversations,
-            PEERS => &mut self.peers,
-            HISTORY => &mut self.history,
-            _ => &mut self.send,
-        };
+        let (slot, op) = if conversations { (&mut self.conversations, CONVERSATIONS) } else { (&mut self.peers, PEERS) };
         slot.waiting = Some(id);
         if let Some(l) = &self.link {
-            l.send(id, Call { operation: op, entity, input });
+            l.send(id, Call { operation: op, entity: None, input: Fields::new() });
         }
     }
 
-    /// Applies one event; returns true when the composer's draft should be cleared (the daemon took it).
-    pub fn apply(&mut self, e: Event) -> bool {
+    /// Conversations the daemon marks unread: the count beside "Messages" in the rail.
+    pub fn unread_count(&self) -> usize {
+        self.conversations.records().map_or(0, |rs| rs.iter().filter(|r| flag(r, "unread")).count())
+    }
+
+    /// Applies a list answer or a reachability change; true when something shown changed.
+    pub fn apply(&mut self, e: &Event) -> bool {
         match e {
             Event::Link(true) => {
                 let was_down = self.reach != Reach::Up;
                 self.reach = Reach::Up;
-                // Back in reach: reread everything the daemon owns.
                 if was_down {
                     self.gesture(Gesture::Choose { action: "list_conversations", entity: None });
                 }
-                false
+                true
             }
             Event::Link(false) => {
                 if !matches!(self.reach, Reach::Down { .. }) {
                     self.reach = Reach::Down { since: now() };
                 }
-                false
+                true
             }
             Event::Changed => {
                 self.gesture(Gesture::Choose { action: "list_conversations", entity: None });
                 false
             }
-            Event::Answer(id, r) => self.answer(id, r),
-        }
-    }
-
-    fn answer(&mut self, id: u64, r: Result<Outcome, Unreachable>) -> bool {
-        match &r {
-            Err(Unreachable) if !matches!(self.reach, Reach::Down { .. }) => self.reach = Reach::Down { since: now() },
-            Ok(_) => self.reach = Reach::Up,
-            _ => {}
-        }
-        // A late answer to a superseded request never overwrites a newer one.
-        if self.conversations.waiting == Some(id) {
-            self.conversations.take(r);
-        } else if self.peers.waiting == Some(id) {
-            self.peers.take(r);
-        } else if self.history.waiting == Some(id) {
-            self.history.take(r);
-        } else if self.send.waiting == Some(id) {
-            let taken = matches!(r, Ok(Outcome::Found(_)));
-            self.note = match &r {
-                Ok(Outcome::Found(_)) => None,
-                Ok(Outcome::Refused(Refused::InvalidInput(i))) => Some(format!("Not sent: {}. Your draft is kept.", i.message)),
-                Ok(Outcome::Refused(Refused::NotAllowed)) => Some("Not sent: the daemon does not allow it. Your draft is kept.".into()),
-                Ok(Outcome::Refused(Refused::UnknownOperation)) => Some("Not sent: this daemon cannot send messages. Your draft is kept.".into()),
-                Ok(Outcome::NotFound) => Some("Not sent: the daemon does not know this peer. Your draft is kept.".into()),
-                Ok(Outcome::Failed) => Some("Not sent: the daemon failed. Your draft is kept.".into()),
-                Err(Unreachable) => Some("No answer from the daemon: the message may or may not be queued, and it is not sent again. Your draft is kept.".into()),
-            };
-            self.send.take(r);
-            if taken {
-                self.gesture(Gesture::Choose { action: "list_conversations", entity: None });
+            Event::Ws(kind) if kind == "announce" => {
+                self.request(false);
+                false
             }
-            return taken;
+            Event::Answer(id, r) => {
+                self.saw(r.is_ok());
+                // A late answer to a superseded request never overwrites a newer one.
+                if self.conversations.waiting == Some(*id) {
+                    self.conversations.take(r.clone());
+                } else if self.peers.waiting == Some(*id) {
+                    self.peers.take(r.clone());
+                }
+                true
+            }
+            Event::Reply(_, r) => {
+                self.saw(*r != crate::daemon::Reply::Unreachable);
+                false
+            }
+            _ => false,
         }
-        false
     }
 
-    /// Delivery wording follows the daemon's state: a local HTTP success is only "Queued".
-    pub fn state_label(state: &str, incoming: bool) -> &'static str {
-        match (incoming, state) {
-            (true, _) => "Received",
-            (_, "outbound") => "Queued",
-            (_, "sending") => "Sending",
-            (_, "sent") => "Sent",
-            (_, "delivered") => "Delivered",
-            (_, "failed") => "Failed",
-            (_, "cancelled") => "Cancelled",
-            _ => "Unknown state",
+    /// Any answer at all proves the daemon is in reach; a missing one proves it is not.
+    fn saw(&mut self, answered: bool) {
+        if answered {
+            self.reach = Reach::Up;
+        } else if !matches!(self.reach, Reach::Down { .. }) {
+            self.reach = Reach::Down { since: now() };
         }
     }
 }

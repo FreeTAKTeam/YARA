@@ -7,7 +7,9 @@ e=evidence
 cargo build --locked
 app=target/debug/yara-rune
 snap() { env -u DISPLAY -u WAYLAND_DISPLAY "$app" "$@" --settle > /dev/null; }
-for sc in list empty loading out-of-reach failed-send; do snap --scene $sc --snap $e/$sc.png; done
+rm -f $e/*.png $e/tree-*.json
+# Every scene the app registers (`--scene NAME`), one PNG each; the chat also as an AccessKit tree.
+for sc in $(grep -oE '^    \("[a-z0-9-]+"' src/scenes.rs | tr -d ' ("'); do snap --scene "$sc" --snap "$e/$sc.png"; done
 snap --scene chat --snap $e/chat.png --tree $e/tree-chat.json
 cargo test --locked 2>&1 | grep -E '^test |test result' > $e/tests.txt
 
