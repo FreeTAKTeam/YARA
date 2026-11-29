@@ -642,6 +642,9 @@ fn announces(s: &Ui) -> El {
         return list.child(empty_state(&SEARCH, "No Search Results", "Your search didn't match any Peers!"));
     }
     shown.sort_by_key(|r| -int_of(r, "heard"));
+    // The daemon can return several announces for one peer; show each peer once, by its newest (as the web build's peers map does).
+    let mut seen = std::collections::HashSet::new();
+    shown.retain(|r| seen.insert(r.id.as_str()));
     for r in shown {
         let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
         let name = text_of(r, "name").to_owned();

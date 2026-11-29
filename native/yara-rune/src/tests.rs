@@ -429,3 +429,21 @@ fn file_dialogs_are_asked_by_actions_not_views() {
     u.gesture(&MESSAGES, Gesture::Submit { action: "save_attachment", entity: Some(digitalrust_core::id::Id::from_text("h5")), draft: [("which".to_owned(), digitalrust_core::concept::Value::text("0"))].into() });
     assert!(matches!(&u.file_ask, Some(FileAsk::Save { file_name, .. }) if file_name == "route-card.txt"));
 }
+
+#[test]
+fn announces_show_each_peer_once() {
+    let rt = runtime(|s| {
+        s.apply(Event::Link(true));
+        let now = crate::chat::now();
+        let dup = json!({"announces": [
+            {"destination_hash": B, "display_name": "Peer B", "updated_at": (now - 10).to_string()},
+            {"destination_hash": B, "display_name": "Peer B (old)", "updated_at": (now - 900).to_string()}
+        ]}).to_string();
+        if let Some(id) = s.chat.peers.waiting {
+            s.apply(Event::Answer(id, Ok(outcome(crate::daemon::PEERS, 200, &dup))));
+        }
+        s.msg.tab = messages::Tab::Announces;
+    });
+    let peers: Vec<String> = names(&rt).into_iter().filter(|n| n.contains("Peer B")).collect();
+    assert!(peers.iter().any(|n| n.ends_with("Peer B")) && !peers.iter().any(|n| n.contains("(old)")), "{peers:#?}");
+}
