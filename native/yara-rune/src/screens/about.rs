@@ -9,10 +9,78 @@ use serde_json::Value as Json;
 
 pub const RELEASES: &str = "https://github.com/FreeTAKTeam/YARA/releases";
 
+/// GitHub's list of YARA releases ("Check for Updates" asks it only when pressed).
+const RELEASES_API: &str = "https://api.github.com/repos/FreeTAKTeam/YARA/releases?per_page=50";
+
+/// The newest YARA 2 release on GitHub: its version, page, and whether it is a pre-release.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Release {
+    pub version: String,
+    pub url: String,
+    pub prerelease: bool,
+}
+
 #[derive(Default)]
 pub struct State {
     /// The last URL or folder handed to the system opener (tests read it instead of spawning).
     pub opened: Option<String>,
+    /// The update check in flight, answered on its own thread.
+    pub checking: Option<std::sync::mpsc::Receiver<Result<Option<Release>, String>>>,
+    pub update: Option<Result<Option<Release>, String>>,
+}
+
+/// A version's order (SemVer): numbers, then a release above its pre-releases, then each
+/// pre-release part (numbers below words), so 2.0.0-alpha.1 < 2.0.0-alpha.2 < 2.0.0-beta.1 < 2.0.0.
+type Order = (Vec<u64>, bool, Vec<(bool, u64, String)>);
+
+fn order(v: &str) -> Option<Order> {
+    let v = v.trim_start_matches('v');
+    let (core, pre) = v.split_once('-').map_or((v, None), |(c, p)| (c, Some(p)));
+    let nums = core.split('.').map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
+    let parts = pre.map_or(vec![], |p| p.split('.').map(|x| x.parse::<u64>().map_or((true, 0, x.to_owned()), |n| (false, n, String::new()))).collect());
+    Some((nums, pre.is_none(), parts))
+}
+
+/// The newest YARA 2 release in GitHub's answer (drafts left out).
+fn newest(list: &Json) -> Option<Release> {
+    list.as_array()?
+        .iter()
+        .filter(|r| r["draft"] != true && r["tag_name"].as_str().is_some_and(|t| t.starts_with("v2.")))
+        .filter_map(|r| {
+            let tag = r["tag_name"].as_str()?;
+            Some((order(tag)?, Release { version: tag.trim_start_matches('v').to_owned(), url: r["html_url"].as_str().unwrap_or(RELEASES).to_owned(), prerelease: r["prerelease"] == true }))
+        })
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, r)| r)
+}
+
+/// Asks GitHub on a thread; the frame loop picks the answer up (`poll`).
+fn check_updates(s: &mut Ui) {
+    if s.about.checking.is_some() {
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    s.about.checking = Some(rx);
+    s.about.update = None;
+    std::thread::spawn(move || {
+        let got = ureq::get(RELEASES_API)
+            .header("User-Agent", concat!("YARA/", env!("CARGO_PKG_VERSION")))
+            .header("Accept", "application/vnd.github+json")
+            .call()
+            .and_then(|mut r| r.body_mut().read_json::<Json>())
+            .map(|j| newest(&j))
+            .map_err(|e| format!("GitHub could not be reached: {e}"));
+        let _ = tx.send(got);
+    });
+}
+
+pub fn poll(s: &mut Ui) {
+    if let Some(rx) = &s.about.checking
+        && let Ok(r) = rx.try_recv()
+    {
+        s.about.checking = None;
+        s.about.update = Some(r);
+    }
 }
 
 /// Loads app info and config once per visit; failures leave their panels hidden.
@@ -129,11 +197,50 @@ fn brand() -> El {
     )
 }
 
+fn platform() -> String {
+    let os = match std::env::consts::OS {
+        "linux" => "Linux",
+        "windows" => "Windows",
+        "macos" => "macOS",
+        o => o,
+    };
+    format!("{os} {}", std::env::consts::ARCH)
+}
+
+/// This YARA: its version, what it is, and how it compares with GitHub's newest YARA 2.
+fn version(s: &Ui) -> El {
+    let v = env!("CARGO_PKG_VERSION");
+    let daemon = s.app_info.as_ref().map(|i| str_of(&i["lxmf_version"])).filter(|x| !x.is_empty()).map_or(String::new(), |x| format!(", LXMF-rs v{x}"));
+    let what = format!(
+        "YARA 2 {}: the native YARA window (Rust, drawn with Rune) on YARA's Rust Reticulum daemon{daemon}. YARA 1.x remains the supported release; YARA 2 is developed beside it on the yara-2 branch.",
+        if v.contains('-') { "pre-release" } else { "release" }
+    );
+    let (status, download): (Option<(String, rune::Color)>, Option<String>) = match &s.about.update {
+        _ if s.about.checking.is_some() => (Some(("Checking GitHub…".into(), tone::muted())), None),
+        None => (None, None),
+        Some(Err(e)) => (Some((e.clone(), tone::alert())), None),
+        Some(Ok(None)) => (Some(("GitHub lists no YARA 2 release yet.".into(), tone::muted())), None),
+        Some(Ok(Some(r))) if order(&r.version) > order(v) => {
+            (Some((format!("YARA {} is available{}.", r.version, if r.prerelease { " (pre-release)" } else { "" }), tone::ok())), Some(r.url.clone()))
+        }
+        Some(Ok(Some(r))) => (Some((format!("You have the newest YARA 2 release (GitHub's newest is {}).", r.version), tone::ok())), None),
+    };
+    let mut c = col().w_full().gap(4.0).padding(14.0).child(rem::label("Version")).child(text(format!("YARA {v}")).font(rem::ui(22.0, 700.0)).color(tone::strong())).child(value(what)).child(value(format!("Built for {}.", platform())));
+    if let Some((t, colour)) = status {
+        c = c.child(rem::note(t, colour));
+    }
+    let mut buttons = row().gap(8.0).pt(6.0).child(rem::btn("Check for Updates", Btn::Plain, s.about.checking.is_none(), choose(&ABOUT, "check_updates", None)));
+    if let Some(url) = download {
+        buttons = buttons.child(rem::btn("Download", Btn::Cta, true, pick(&ABOUT, "open_link", "url", url)));
+    }
+    rem::panel("about-version").w_full().child(c.child(buttons))
+}
+
 fn app_info(info: &Json) -> El {
     let config = str_of(&info["reticulum_config_path"]);
     let db = str_of(&info["database_path"]);
     let mut rows = vec![
-        line("Versions", value(format!("LXMF-rs v{}", str_of(&info["lxmf_version"]))), Some(rem::btn("Check for Updates", Btn::Plain, true, choose(&ABOUT, "check_updates", None)))),
+        line("Daemon", value(format!("LXMF-rs v{}", str_of(&info["lxmf_version"]))), None),
         line("Reticulum Config Path", mono(config.clone()), (!config.is_empty()).then(|| rem::btn("Show in Folder", Btn::Plain, true, pick(&ABOUT, "show_in_folder", "path", config.clone())))),
     ];
     if !db.is_empty() {
@@ -192,7 +299,7 @@ fn credits() -> El {
 }
 
 pub fn view(s: &Ui, _k: &Kit) -> El {
-    let mut page = col().w_full().max_w(820.0).self_center().gap(16.0).child(brand());
+    let mut page = col().w_full().max_w(820.0).self_center().gap(16.0).child(brand()).child(version(s));
     if let Some(info) = &s.app_info {
         page = page.child(app_info(info)).child(status(info));
     }
@@ -217,7 +324,7 @@ pub fn scene_about(s: &mut Ui) {
 /// AboutClient's actions: hand a URL or folder to the system opener.
 pub fn dispatch(s: &mut Ui, a: digitalrust_client_core::controller::Action) {
     match a.name {
-        "check_updates" => open(s, RELEASES),
+        "check_updates" => check_updates(s),
         "show_in_folder" => show_in_folder(s, field(&a, "path")),
         "open_link" => open(s, field(&a, "url")),
         _ => {}
@@ -304,6 +411,21 @@ mod tests {
         rt.pointer_up(cx, cy);
         rt.frame(1.0 / 60.0);
         assert_eq!(rt.state.last_action, Some(("AboutClient", "check_updates")));
-        assert_eq!(rt.state.about.opened.as_deref(), Some(RELEASES));
+        assert!(rt.state.about.checking.is_some(), "asks GitHub");
+    }
+
+    #[test]
+    fn newest_yara_2_release_wins_and_versions_order_as_semver() {
+        assert!(order("2.0.0-alpha.1") < order("2.0.0-alpha.2"));
+        assert!(order("2.0.0-alpha.10") > order("2.0.0-alpha.2"));
+        assert!(order("2.0.0-beta.1") > order("2.0.0-alpha.9"));
+        assert!(order("2.0.0") > order("2.0.0-rc.1"));
+        let list = json!([
+            {"tag_name": "v1.0.0-beta.3", "html_url": "u1", "prerelease": false},
+            {"tag_name": "v2.0.0-alpha.2", "html_url": "u2", "prerelease": true},
+            {"tag_name": "v2.0.0-beta.1", "html_url": "u3", "prerelease": true, "draft": true},
+            {"tag_name": "v2.0.0-alpha.1", "html_url": "u4", "prerelease": true}
+        ]);
+        assert_eq!(newest(&list), Some(Release { version: "2.0.0-alpha.2".into(), url: "u2".into(), prerelease: true }));
     }
 }

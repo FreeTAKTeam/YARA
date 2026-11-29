@@ -1,0 +1,9 @@
+YARA 2 decodes and encodes Codec2 voice messages with the Rust crate `codec2` 0.3.1
+(https://github.com/scriptjunkie/codec2), a port of David Rowe's Codec 2
+(https://github.com/drowe67/codec2). Its license is "LGPL-2.1-only AND MIT";
+the LGPL 2.1 text is in LGPL-2.1.txt beside this file.
+
+The crate is linked statically into yara-rune. YARA's complete source, including the
+exact dependency versions in native/yara-rune/Cargo.lock, is published at
+https://github.com/FreeTAKTeam/YARA (branch yara-2), so the program can be rebuilt
+and relinked with a modified version of the library, as LGPL 2.1 section 6 requires.

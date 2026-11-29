@@ -46,7 +46,7 @@ pub static SHELL: Client = Client { name: "ShellClient", required: &[], on_entit
 pub static MESSAGES: Client = Client {
     name: "MessagesClient",
     required: &[("send_message", "content"), ("save_display_name", "display_name")],
-    on_entity: &["open", "send_message", "cancel_message", "retry_message", "delete_message", "mark_read", "save_attachment", "view_image"],
+    on_entity: &["open", "send_message", "cancel_message", "retry_message", "delete_message", "mark_read", "save_attachment", "view_image", "play_audio"],
 };
 pub static INTERFACES: Client = Client {
     name: "InterfacesClient",
@@ -56,6 +56,7 @@ pub static INTERFACES: Client = Client {
 pub static INTERFACE_FORM: Client = Client { name: "InterfaceFormClient", required: &[("save_interface", "name")], on_entity: &["use_community"] };
 pub static PROPAGATION: Client = Client { name: "PropagationClient", required: &[("use_address", "address")], on_entity: &["use_node"] };
 pub static ABOUT: Client = Client { name: "AboutClient", required: &[("show_in_folder", "path"), ("open_link", "url")], on_entity: &[] };
+pub static IDENTITIES: Client = Client { name: "IdentitiesClient", required: &[], on_entity: &["use_profile"] };
 pub static PROFILE: Client = Client {
     name: "ProfileClient",
     required: &[("toggle_swatches", "which"), ("pick_colour", "which"), ("pick_colour", "hex")],
@@ -105,6 +106,7 @@ type OnPath = Box<dyn FnOnce(&mut Ui, std::path::PathBuf)>;
 pub enum FileAsk {
     Open { title: String, filters: Vec<(String, Vec<String>)>, then: OnPaths, many: bool },
     Save { title: String, file_name: String, then: OnPath },
+    Folder { title: String, then: OnPath },
 }
 
 impl Ui {
@@ -122,6 +124,10 @@ impl Ui {
     pub fn ask_open(&mut self, title: &str, filters: &[(&str, &[&str])], many: bool, then: impl FnOnce(&mut Ui, Vec<std::path::PathBuf>) + 'static) {
         let filters = filters.iter().map(|(n, e)| ((*n).to_owned(), e.iter().map(|x| (*x).to_owned()).collect())).collect();
         self.file_ask = Some(FileAsk::Open { title: title.into(), filters, then: Box::new(then), many });
+    }
+
+    pub fn ask_folder(&mut self, title: &str, then: impl FnOnce(&mut Ui, std::path::PathBuf) + 'static) {
+        self.file_ask = Some(FileAsk::Folder { title: title.into(), then: Box::new(then) });
     }
 
     pub fn ask_save(&mut self, title: &str, file_name: &str, then: impl FnOnce(&mut Ui, std::path::PathBuf) + 'static) {
@@ -155,6 +161,14 @@ pub fn run_file_ask(s: &mut Ui, tx: &mut rune::Tx) {
                     Err(e) => s.alert(format!("No file dialog is available: {e}")),
                 });
             }
+        }
+        FileAsk::Folder { title, then } => {
+            let options = rune::FileDialogOptions { title, ..Default::default() };
+            tx.open_folder(options, move |s: &mut Ui, r, _| match r {
+                Ok(Some(p)) => then(s, p),
+                Ok(None) => {}
+                Err(e) => s.alert(format!("No file dialog is available: {e}")),
+            });
         }
         FileAsk::Save { title, file_name, then } => {
             let options = rune::FileDialogOptions { title, file_name: Some(file_name), ..Default::default() };

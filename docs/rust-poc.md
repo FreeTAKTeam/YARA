@@ -177,6 +177,7 @@ git -C ../LXMF-rs-yara checkout 1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-meshchat-import.patch"
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-backbone-client.patch"
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-peer-names.patch"
+git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-audio-send.patch"
 (cd ../LXMF-rs-yara && cargo build --locked -p reticulumd --bin reticulumd --bin meshchat-import)
 npm ci
 npm run build-frontend
@@ -205,9 +206,10 @@ actual device and network. TCP defaults can be changed on first launch with
 ## Scope and testing
 
 This is an interoperability trial, not full Python MeshChat API parity. Voice
-calls, NomadNet, outbound audio recording, automatic propagation sync, and
-propagation-fetch cancellation are outside the trial. File and image transfer,
-inbound audio, and manual propagation fetch are included, but delivery depends
+calls, NomadNet, automatic propagation sync, and propagation-fetch cancellation
+are outside the trial. File, image and voice-message (LXMF audio field) transfer
+and manual propagation fetch are included; the web UI plays voice messages but
+only YARA 2 records them. Delivery depends
 on the peer, its limits, and the path. For each interface, check an announce,
 exchange messages in both directions, inspect delivery states, and restart to
 check that history reloads. Do not infer radio or cross-platform delivery from a

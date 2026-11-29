@@ -11,11 +11,14 @@
 mod chat;
 mod controllers;
 mod daemon;
+mod profiles;
+mod localtime;
 mod mdi;
 mod rem;
 mod scenes;
 mod screens;
 mod shell;
+mod voice;
 #[cfg(test)]
 mod tests;
 
@@ -63,11 +66,27 @@ pub struct Ui {
     pub prop: screens::propagation::State,
     pub about: screens::about::State,
     pub profile: screens::profile::State,
+    pub ids: screens::identities::State,
+    /// The start script runs the daemon for this window (`--managed`), so it can restart both.
+    pub managed: bool,
+    /// "Restart Now": the frame loop exits the process with `RESTART_CODE`.
+    pub restart: bool,
     /// Seconds since start, from the frame clock; timers compare against it.
     pub now: f64,
 }
 
 impl Ui {
+    /// The first answers a window needs; asked again when a starting daemon first comes up.
+    fn load_start(&mut self) {
+        self.load_config();
+        self.fetch(Req::get("/api/v1/app/info"), |s, r| {
+            if let Some(j) = r.json() {
+                s.app_info = Some(j["app_info"].clone());
+            }
+        });
+        screens::messages::enter(self);
+    }
+
     pub fn new(link: Option<Rc<Link>>, address: &str) -> Self {
         let mut s = Ui {
             screen: Screen::Messages,
@@ -88,15 +107,12 @@ impl Ui {
             prop: Default::default(),
             about: Default::default(),
             profile: Default::default(),
+            ids: Default::default(),
+            managed: false,
+            restart: false,
             now: 0.0,
         };
-        s.load_config();
-        s.fetch(Req::get("/api/v1/app/info"), |s, r| {
-            if let Some(j) = r.json() {
-                s.app_info = Some(j["app_info"].clone());
-            }
-        });
-        screens::messages::enter(&mut s);
+        s.load_start();
         s
     }
 
@@ -219,6 +235,7 @@ impl Ui {
                 screens::messages::on_ws(self, &kind);
             }
             Event::Changed => screens::messages::on_change(self),
+            Event::Link(true) if self.config.is_none() => self.load_start(),
             Event::Link(true) => screens::messages::on_change(self),
             _ => {}
         }
@@ -227,6 +244,7 @@ impl Ui {
     /// Timers: status polling and the 5 s list refresh, run from the frame clock.
     pub fn tick(&mut self, now: f64) {
         self.now = now;
+        screens::about::poll(self);
         screens::messages::tick(self);
         match self.screen {
             Screen::Interfaces => screens::settings::tick(self),
@@ -242,6 +260,8 @@ fn init() -> Ui {
     // Headless evidence scenes feed their own answers; they never touch a daemon.
     let headless = std::env::args().any(|a| a == "--scene");
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(address))), address);
+    s.managed = args.iter().any(|a| a == "--managed");
+    s.ids.running = profiles::read(&profiles::root()).map_or_else(|_| "default".into(), |r| r.active);
     // `--open HASH`: open that conversation at start, as the web build's `/messages/HASH` route does.
     if let Some(h) = args.iter().position(|a| a == "--open").and_then(|i| args.get(i + 1)) {
         screens::messages::compose(&mut s, Some(h.clone()));
@@ -275,7 +295,9 @@ fn bench(s: &Ui) {
 
 fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     let events: Vec<Event> = s.link.as_ref().map(|l| l.events.try_iter().collect()).unwrap_or_default();
-    let changed = !events.is_empty();
+    // Timer-driven views redraw each tick too, including the tick on which they end.
+    let timed = shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
+    let changed = !events.is_empty() || timed;
     for e in events {
         s.apply(e);
     }
@@ -285,7 +307,12 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     }
     bench(s);
     controllers::run_file_ask(s, tx);
-    tx.wake_at(now + 1.0);
+    if s.restart {
+        // Straight out with the code the start script restarts on (the daemon is the script's to stop).
+        std::process::exit(RESTART_CODE);
+    }
+    // The splash's bar moves; otherwise a timer tick each second is enough.
+    tx.wake_at(now + if shell::starting(s) { 1.0 / 30.0 } else { 1.0 });
     changed
 }
 
@@ -318,6 +345,11 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
 
 pub fn view(s: &Ui, _: &mut Cx<Ui>) -> El {
     let k = &rem::kit();
+    if shell::starting(s) {
+        let mut layer = Vec::new();
+        modal(s, k, &mut layer);
+        return rune_kit::root(shell::splash(s), layer);
+    }
     let content = match &s.screen {
         Screen::Messages => screens::messages::view(s, k),
         Screen::Interfaces => screens::settings::view(s, k, true),
@@ -330,6 +362,7 @@ pub fn view(s: &Ui, _: &mut Cx<Ui>) -> El {
     if s.screen == Screen::Messages {
         screens::messages::overlays(s, k, &mut layer);
     }
+    screens::identities::overlay(s, k, &mut layer);
     modal(s, k, &mut layer);
     rune_kit::root(shell::frame(s, content), layer)
 }
@@ -374,3 +407,7 @@ fn main() {
     }
     rune::run(spec());
 }
+
+/// The exit code that asks the start script to restart the daemon and this window (EX_TEMPFAIL).
+const RESTART_CODE: i32 = 75;
+

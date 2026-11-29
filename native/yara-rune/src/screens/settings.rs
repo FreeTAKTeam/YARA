@@ -5,7 +5,7 @@ use crate::daemon::{Reply, Req};
 use crate::rem::{self, Btn, icons, tone};
 use crate::shell::Screen;
 use crate::Ui;
-use crate::controllers::{INTERFACES, choose, entity, on, pick, text as field};
+use crate::controllers::{INTERFACES, SHELL, choose, entity, on, pick, text as field};
 use digitalrust_client_core::controller::Action;
 use rune::{El, Icon, LiveRegion, col, icon, row, text};
 use rune_kit::{Checkbox, Dialog, Kit, Menu, MenuItem};
@@ -280,6 +280,12 @@ fn set_transport(s: &mut Ui, on: bool) {
     });
 }
 
+/// "Restart YARA to apply…", with Restart Now when the start script runs this window's daemon.
+fn restart_banner(s: &Ui) -> El {
+    let b = rem::banner("Restart YARA to apply saved interface and transport changes.");
+    if s.managed { b.child(col().grow(1.0)).child(rem::btn("Restart Now", Btn::Plain, true, choose(&SHELL, "restart", None))) } else { b }
+}
+
 /// The daemon still says "MeshChat"/"the daemon"; this app's users restart YARA.
 pub fn restart_yara(m: &str) -> String {
     m.replace("Please restart MeshChat", "Restart YARA").replace("MeshChat must be restarted", "YARA must be restarted").replace("Restart the daemon", "Restart YARA")
@@ -476,7 +482,7 @@ pub fn view(s: &Ui, k: &Kit, interfaces: bool) -> El {
 fn interfaces_view(s: &Ui, k: &Kit) -> El {
     let st = &s.settings;
     let mut layer = Vec::new();
-    let mut c = col().w_full().max_w(1200.0).self_center().gap(16.0).padding(2.0).child(rem::banner("Restart YARA to apply saved interface and transport changes."));
+    let mut c = col().w_full().max_w(1200.0).self_center().gap(16.0).padding(2.0).child(restart_banner(s));
     if let Some(e) = &st.error {
         c = c.child(text(e.clone()).font(rem::body(14.0)).color(tone::alert()).wrap().role("alert").live_region(LiveRegion::Assertive));
     }

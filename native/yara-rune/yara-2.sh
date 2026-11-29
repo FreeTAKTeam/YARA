@@ -4,7 +4,9 @@
 # - If YARA is already running (its daemon answers on 127.0.0.1:9337), the native window opens on it,
 #   beside the YARA 1.x window: both show the same messages.
 # - Otherwise this starts the bundled daemon on your profile exactly as YARA 1.x's launcher does,
-#   opens the native window, and stops the daemon when the window closes.
+#   opens the native window beside it (its splash waits for the daemon), and stops the daemon when
+#   the window closes. "Restart Now" in the window (exit code 75) stops the daemon and starts both
+#   again, on the identity profile chosen in "Manage identities".
 #
 # First start (no profile yet), as YARA 1.x's first launch does: if exactly one MeshChat profile is
 # found, its identity and message history are imported; otherwise a new identity is made. The new
@@ -42,6 +44,9 @@ up() { (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null; }
 if up; then
   exec "$here/yara-rune" --daemon "$bind" "$@"
 fi
+
+# Each pass starts the daemon and the window once; "Restart Now" starts another.
+while :; do
 
 # The selected identity profile, as YARA 1.x's identity manager records it.
 active=default
@@ -103,6 +108,18 @@ fi
   --rpc-unix "$root/rpc.sock" --meshchat-bind "$bind" --meshchat-assets "$assets" &
 daemon=$!
 trap 'kill "$daemon" 2>/dev/null; wait "$daemon" 2>/dev/null' EXIT
-for _ in $(seq 150); do up && break; kill -0 "$daemon" 2>/dev/null || fail "The daemon stopped while starting."; sleep 0.1; done
-up || fail "The daemon did not answer on $bind."
-"$here/yara-rune" --daemon "$bind" "$@"
+"$here/yara-rune" --daemon "$bind" --managed "$@" &
+client=$!
+# The window shows its splash meanwhile; a daemon that stops while starting closes it with the reason.
+for _ in $(seq 300); do
+  up && break
+  kill -0 "$client" 2>/dev/null || break
+  if ! kill -0 "$daemon" 2>/dev/null; then kill "$client" 2>/dev/null; fail "The daemon stopped while starting."; fi
+  sleep 0.1
+done
+code=0
+wait "$client" || code=$?
+kill "$daemon" 2>/dev/null || true
+wait "$daemon" 2>/dev/null || true
+[ "$code" = 75 ] || exit "$code"
+done

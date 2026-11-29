@@ -1,6 +1,7 @@
 //! One module per YARA screen: its state, its controller's actions (`dispatch`) and its view.
 //! Views emit gestures to their controller (`crate::controllers`); `dispatch` carries out the action.
 pub mod about;
+pub mod identities;
 pub mod interface_form;
 pub mod messages;
 pub mod profile;
@@ -20,6 +21,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "PropagationClient" => propagation::dispatch(s, a),
         "AboutClient" => about::dispatch(s, a),
         "ProfileClient" => profile::dispatch(s, a),
+        "IdentitiesClient" => identities::dispatch(s, a),
         other => unreachable!("no screen owns controller {other}"),
     }
 }

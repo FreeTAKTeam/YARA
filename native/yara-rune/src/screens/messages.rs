@@ -32,7 +32,11 @@ pub enum Menu {
     Peer,
     Method,
     Image,
+    Voice,
 }
+
+/// A recorded voice message: LXMF audio mode, encoded bytes, length in seconds.
+pub type Voice = (u8, Vec<u8>, f64);
 
 #[derive(Default)]
 pub struct State {
@@ -55,6 +59,14 @@ pub struct State {
     /// Attached image: (type without `image/`, bytes).
     pub image: Option<(String, Vec<u8>)>,
     pub files: Vec<(String, Vec<u8>)>,
+    /// Attached voice message.
+    pub audio: Option<Voice>,
+    /// A finished recording being encoded on its own thread (long clips take a moment).
+    pub encoding: Option<std::sync::mpsc::Receiver<Result<Voice, String>>>,
+    /// The microphone, while a voice message is being recorded in `mode`.
+    pub recording: Option<(u8, crate::voice::Recording)>,
+    /// What is playing: a message hash, or `draft` for the attached recording.
+    pub playing: Option<(String, crate::voice::Playback)>,
     /// The message whose action bar (Delete) is open.
     pub actions: Option<String>,
     pub menu: Option<Menu>,
@@ -120,14 +132,14 @@ pub fn bytes(n: usize) -> String {
     format!("{} {}", (n as f64 / 1024f64.powi(i as i32)).round(), units[i])
 }
 
-/// Local date and time as `YYYY-MM-DD hh:mm AM`.
-// shortcut: UTC, labelled as such; read the local zone when a time-zone crate is acceptable.
-fn when(secs: i64) -> String {
+/// Local date and time as `YYYY-MM-DD hh:mm AM`, in the computer's time zone (daylight saving included).
+pub fn when(secs: i64) -> String {
+    let secs = secs + crate::localtime::offset(secs);
     let days = secs.div_euclid(86400);
     let (y, m, d) = civil(days);
     let t = secs.rem_euclid(86400);
     let (h, min) = (t / 3600, t / 60 % 60);
-    format!("{y:04}-{m:02}-{d:02} {:02}:{min:02} {} UTC", if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" })
+    format!("{y:04}-{m:02}-{d:02} {:02}:{min:02} {}", if h % 12 == 0 { 12 } else { h % 12 }, if h < 12 { "AM" } else { "PM" })
 }
 
 /// Days since 1970-01-01 to (year, month, day), Howard Hinnant's civil_from_days.
@@ -159,6 +171,22 @@ pub fn config_changed(s: &mut Ui) {
 
 /// Every 5 s, reread the lists (the web build polls too: announces have no reliable event).
 pub fn tick(s: &mut Ui) {
+    if s.msg.playing.as_ref().is_some_and(|(_, p)| p.done()) {
+        s.msg.playing = None;
+    }
+    if let Some(rx) = &s.msg.encoding
+        && let Ok(r) = rx.try_recv()
+    {
+        s.msg.encoding = None;
+        match r {
+            Ok(a) => s.msg.audio = Some(a),
+            Err(e) => s.alert(e),
+        }
+    }
+    if s.msg.recording.as_ref().is_some_and(|(_, r)| r.failed()) {
+        s.msg.recording = None;
+        s.alert("Recording stopped: the microphone stopped working.");
+    }
     if s.now - s.msg.last_poll >= 5.0 {
         s.msg.last_poll = s.now;
         s.chat.gesture(Gesture::Choose { action: "list_conversations", entity: None });
@@ -193,6 +221,7 @@ pub fn select(s: &mut Ui, peer: Json) {
     s.msg.has_more = true;
     s.msg.page_req = None;
     s.msg.actions = None;
+    s.msg.playing = None;
     (s.msg.path, s.msg.stamp, s.msg.signal) = (None, None, None);
     peer_facts(s, &h);
     load_page(s);
@@ -274,6 +303,7 @@ fn compose_to(s: &mut Ui, h: String) {
 
 pub fn close(s: &mut Ui) {
     s.msg.selected = None;
+    s.msg.playing = None;
     s.msg.messages.clear();
     s.msg.menu = None;
 }
@@ -329,7 +359,7 @@ pub fn send(s: &mut Ui) {
     if s.msg.sending || s.msg.draft.text.trim().is_empty() {
         return;
     }
-    let total = s.msg.draft.text.len() + s.msg.files.iter().map(|f| f.1.len()).sum::<usize>() + s.msg.image.as_ref().map_or(0, |i| i.1.len());
+    let total = s.msg.draft.text.len() + s.msg.files.iter().map(|f| f.1.len()).sum::<usize>() + s.msg.image.as_ref().map_or(0, |i| i.1.len()) + s.msg.audio.as_ref().map_or(0, |a| a.1.len());
     if total > 900_000 {
         s.confirm(
             format!("Your message exceeds 900KB (It's {}). It may be rejected by the recipient unless they have increased their delivery limit. Do you want to try sending anyway?", bytes(total)),
@@ -348,6 +378,9 @@ fn post_send(s: &mut Ui, h: &str) {
     if let Some((t, b)) = &s.msg.image {
         fields["image"] = json!({"image_type": t, "image_bytes": B64.encode(b)});
     }
+    if let Some((mode, b, _)) = &s.msg.audio {
+        fields["audio"] = json!({"audio_mode": mode, "audio_bytes": B64.encode(b)});
+    }
     let body = json!({"delivery_method": s.msg.method, "lxmf_message": {"destination_hash": h, "content": s.msg.draft.text.to_string(), "fields": fields}});
     s.msg.sending = true;
     s.fetch(Req::post("/api/v1/lxmf-messages/send", body), |s, r| {
@@ -360,6 +393,10 @@ fn post_send(s: &mut Ui, h: &str) {
                 s.msg.draft = TextEdit::default();
                 s.msg.image = None;
                 s.msg.files.clear();
+                s.msg.audio = None;
+                if s.msg.playing.as_ref().is_some_and(|(h, _)| h == "draft") {
+                    s.msg.playing = None;
+                }
                 s.chat.gesture(Gesture::Choose { action: "list_conversations", entity: None });
             }
             _ => s.alert(reply_message(&r, "failed to send message")),
@@ -428,6 +465,54 @@ fn add_files(s: &mut Ui) {
             }
         }
     });
+}
+
+/// Starts recording a voice message from the default microphone, in LXMF audio `mode`.
+fn record_voice(s: &mut Ui, mode: u8) {
+    s.msg.playing = None;
+    match crate::voice::record() {
+        Ok(r) => s.msg.recording = Some((mode, r)),
+        Err(e) => s.alert(e),
+    }
+}
+
+/// Stops the microphone and attaches the recording, encoded for sending.
+fn stop_recording(s: &mut Ui) {
+    let Some((mode, r)) = s.msg.recording.take() else { return };
+    let clip = r.finish();
+    if clip.seconds() < 0.3 {
+        return s.alert("The recording is too short to send.");
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    s.msg.encoding = Some(rx);
+    std::thread::spawn(move || {
+        let _ = tx.send(crate::voice::encode(mode, &clip).map(|b| (mode, b, clip.seconds())));
+    });
+}
+
+/// Plays (or stops) the voice message of message `which`, or the attached recording (`draft`).
+fn play_audio(s: &mut Ui, which: String) {
+    if s.msg.playing.take().is_some_and(|(h, _)| h == which) {
+        return;
+    }
+    let field = if which == "draft" {
+        s.msg.audio.as_ref().map(|(m, b, _)| (*m, b.clone()))
+    } else {
+        s.msg.messages.iter().find(|m| m["hash"] == which.as_str()).and_then(|m| {
+            let a = &m["fields"]["audio"];
+            Some((a["audio_mode"].as_u64()? as u8, B64.decode(a["audio_bytes"].as_str()?).ok()?))
+        })
+    };
+    let Some((mode, bytes)) = field else { return };
+    match crate::voice::decode(mode, &bytes).and_then(|c| crate::voice::play(&c)) {
+        Ok(p) => s.msg.playing = Some((which, p)),
+        Err(e) => s.alert(e),
+    }
+}
+
+fn clock(secs: f64) -> String {
+    let t = secs.round() as u64;
+    format!("{}:{:02}", t / 60, t % 60)
 }
 
 /// Add Image at a quality: Low/Medium/High fit 320/640/1280 px and re-encode; Original keeps the file.
@@ -524,6 +609,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
                 "peer" => Some(Menu::Peer),
                 "method" => Some(Menu::Method),
                 "image" => Some(Menu::Image),
+                "voice" => Some(Menu::Voice),
                 _ => None,
             }
         }
@@ -575,6 +661,13 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             },
         ),
         "load_previous" => load_page(s),
+        "record_voice" => record_voice(s, t("mode").parse().unwrap_or(crate::voice::CODEC2_1200)),
+        "stop_recording" => stop_recording(s),
+        "remove_audio" => s.confirm("Are you sure you want to remove this voice message?", |s| {
+            s.msg.audio = None;
+            s.msg.playing = None;
+        }),
+        "play_audio" => play_audio(s, e),
         _ => {}
     }
 }
@@ -710,7 +803,8 @@ fn identity(s: &Ui, k: &Kit) -> El {
             .child(rem::label("Identity hash"))
             .child(text(c["identity_hash"].as_str().unwrap_or("")).font(rem::mono(11.5)).color(tone::mono()).wrap())
             .child(rem::label("LXMF address"))
-            .child(text(addr).font(rem::mono(11.5)).color(tone::mono()).wrap());
+            .child(text(addr).font(rem::mono(11.5)).color(tone::mono()).wrap())
+            .child(col().child(rem::btn("Manage identities", Btn::Plain, true, choose(&crate::controllers::IDENTITIES, "open", None))));
     }
     card
 }
@@ -912,10 +1006,13 @@ fn bubble(s: &Ui, m: &Json) -> El {
     if f["audio"].is_object() {
         let mode = f["audio"]["audio_mode"].as_i64().unwrap_or(0);
         let data = f["audio"]["audio_bytes"].as_str().and_then(|x| B64.decode(x).ok()).unwrap_or_default();
-        let name = if mode == 0x10 { "audio.ogg" } else { "audio.bin" };
-        // shortcut: no playback (Codec2/Opus decoding); the clip can be saved and played elsewhere.
-        let _ = name;
-        b = b.child(file_row(format!("Audio (mode {mode}), {}", bytes(data.len())), &hash, "audio"));
+        let mut r = row().gap(8.0).center_y();
+        if crate::voice::can_play(mode as u8) {
+            r = r.child(play_btn(s, &hash, "Voice message"));
+        } else {
+            r = r.child(rem::muted(format!("Unsupported Audio (mode {mode})")));
+        }
+        b = b.child(r.child(file_row(format!("Audio, {}", bytes(data.len())), &hash, "audio")));
     }
     for (i, a) in f["file_attachments"].as_array().into_iter().flatten().enumerate() {
         b = b.child(file_row(a["file_name"].as_str().unwrap_or("file").to_owned(), &hash, &i.to_string()));
@@ -943,6 +1040,13 @@ fn bubble(s: &Ui, m: &Json) -> El {
     if outbound { line.justify_end().pl(64.0).child(column.items_end()) } else { line.pr(64.0).child(column) }
 }
 
+/// Play / Stop for the voice message `which` (a message hash, or `draft`).
+fn play_btn(s: &Ui, which: &str, what: &str) -> El {
+    let on_now = s.msg.playing.as_ref().is_some_and(|(h, _)| h == which);
+    let (i, label) = if on_now { ("stop", format!("Stop {what}")) } else { ("play", format!("Play {what}")) };
+    rem::icon_btn(mdi::get(i), &label, on(&MESSAGES, "play_audio", which.to_owned()))
+}
+
 fn file_row(label: String, hash: &str, which: &str) -> El {
     row()
         .gap(8.0)
@@ -962,6 +1066,22 @@ fn composer(s: &Ui, k: &Kit) -> El {
         let size = bytes(img.len());
         c = c.child(
             row().gap(8.0).center_y().child(image_el(s, img, 128.0, 128.0)).child(col().gap(6.0).child(rem::muted(size)).child(rem::btn("Remove image", Btn::Plain, true, choose(&MESSAGES, "remove_image", None)))),
+        );
+    }
+    if let Some((mode, b, secs)) = &s.msg.audio {
+        let kind = match *mode {
+            crate::voice::OPUS_OGG => "Opus",
+            crate::voice::CODEC2_3200 => "Codec2 3200",
+            _ => "Codec2 1200",
+        };
+        c = c.child(
+            row()
+                .gap(8.0)
+                .center_y()
+                .child(play_btn(s, "draft", "recording"))
+                .child(text(format!("Voice message {} · {kind}", clock(*secs))).font(rem::body(13.5)))
+                .child(rem::muted(bytes(b.len())))
+                .child(rem::icon_btn(&icons::CLOSE, "Remove voice message", choose(&MESSAGES, "remove_audio", None))),
         );
     }
     if !s.msg.files.is_empty() {
@@ -1013,6 +1133,11 @@ fn composer(s: &Ui, k: &Kit) -> El {
         .center_y()
         .child(rem::btn("Add Files", Btn::Plain, true, choose(&MESSAGES, "add_files", None)))
         .child(col().key("image-btn").child(rem::btn("Add Image", Btn::Plain, true, pick(&MESSAGES, "open_menu", "menu", "image"))))
+        .child(col().key("voice-btn").child(match &s.msg.recording {
+            Some((_, r)) => rem::btn(&format!("Stop recording {}", clock(r.seconds())), Btn::Danger, true, choose(&MESSAGES, "stop_recording", None)),
+            None if s.msg.encoding.is_some() => rem::btn("Encoding…", Btn::Plain, false, choose(&MESSAGES, "stop_recording", None)),
+            None => rem::btn("Add Voice", Btn::Plain, !s.msg.sending, pick(&MESSAGES, "open_menu", "menu", "voice")),
+        }))
         .child(col().grow(1.0))
         .child(
             row()
@@ -1091,6 +1216,15 @@ pub fn overlays(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
                     menu_item("Send over Direct Link", false, pick(&MESSAGES, "set_method", "method", "direct")),
                     menu_item("Send Opportunistically", false, pick(&MESSAGES, "set_method", "method", "opportunistic")),
                     menu_item("Send to Propagation Node", false, pick(&MESSAGES, "set_method", "method", "propagated")),
+                ],
+            ),
+            Menu::Voice => (
+                "voice-btn",
+                Side::Top,
+                vec![
+                    menu_item("Low Quality - Codec2 (1200)", false, pick(&MESSAGES, "record_voice", "mode", crate::voice::CODEC2_1200.to_string())),
+                    menu_item("Medium Quality - Codec2 (3200)", false, pick(&MESSAGES, "record_voice", "mode", crate::voice::CODEC2_3200.to_string())),
+                    menu_item("High Quality - OPUS", false, pick(&MESSAGES, "record_voice", "mode", crate::voice::OPUS_OGG.to_string())),
                 ],
             ),
             Menu::Image => (

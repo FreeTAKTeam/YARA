@@ -13,13 +13,23 @@
 # Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 and newer. zig's sysroot has no libxkbcommon (and,
 # on x64, no libbz2): the linker gets a folder holding only those, and does not check their own glibc
 # needs, since the target system supplies them at run time (nothing from libxkbcommon ends up linked):
+# Voice messages link ALSA (libasound.so.2, present on every Linux desktop and on Raspberry Pi OS): the
+# same folder holds it, and a one-line alsa.pc tells alsa-sys's pkg-config probe to link it.
 #   linux-x64:   mkdir -p target/zig-libs && ln -sf /usr/lib/x86_64-linux-gnu/libxkbcommon.so.0 target/zig-libs/libxkbcommon.so \
-#                  && ln -sf /usr/lib/x86_64-linux-gnu/libbz2.so.1.0 target/zig-libs/libbz2.so
-#                RUSTFLAGS="-L $PWD/target/zig-libs -C link-arg=-Wl,--allow-shlib-undefined" \
+#                  && ln -sf /usr/lib/x86_64-linux-gnu/libbz2.so.1.0 target/zig-libs/libbz2.so \
+#                  && ln -sf /usr/lib/x86_64-linux-gnu/libasound.so.2 target/zig-libs/libasound.so \
+#                  && printf 'Name: alsa\nDescription: ALSA\nVersion: 1.2\nLibs: -lasound\nCflags:\n' > target/zig-libs/alsa.pc
+#                PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_PATH=$PWD/target/zig-libs RUSTFLAGS="-L $PWD/target/zig-libs -C link-arg=-Wl,--allow-shlib-undefined" \
 #                  cargo zigbuild --release --locked --target x86_64-unknown-linux-gnu.2.36 --target-dir target/zig
-#   linux-arm64: mkdir -p target/zig-libs-arm64 && echo 'void yara_link_stub(void) {}' > target/zig-libs-arm64/stub.c \
-#                  && zig cc -shared -target aarch64-linux-gnu.2.36 -o target/zig-libs-arm64/libxkbcommon.so target/zig-libs-arm64/stub.c
-#                RUSTFLAGS="-L $PWD/target/zig-libs-arm64 -C link-arg=-Wl,--allow-shlib-undefined" \
+#   linux-arm64: (an arm64 libasound stand-in: every function and variable the x64 library exports, as empty stubs
+#                 named libasound.so.2; the Pi's real library is used at run time)
+#                mkdir -p target/zig-libs-arm64 && echo 'void yara_link_stub(void) {}' > target/zig-libs-arm64/stub.c \
+#                  && zig cc -shared -target aarch64-linux-gnu.2.36 -o target/zig-libs-arm64/libxkbcommon.so target/zig-libs-arm64/stub.c \
+#                  && nm -D --defined-only /usr/lib/x86_64-linux-gnu/libasound.so.2 | awk '$2=="T"{sub(/@.*/,"",$3); print "void " $3 "(void) {}"}
+#                       $2=="D"||$2=="R"{sub(/@.*/,"",$3); print "char " $3 "[64];"}' | sort -u > target/zig-libs-arm64/asound-stub.c \
+#                  && zig cc -shared -target aarch64-linux-gnu.2.36 -Wl,-soname,libasound.so.2 -o target/zig-libs-arm64/libasound.so target/zig-libs-arm64/asound-stub.c \
+#                  && cp target/zig-libs/alsa.pc target/zig-libs-arm64/
+#                PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_PATH=$PWD/target/zig-libs-arm64 RUSTFLAGS="-L $PWD/target/zig-libs-arm64 -C link-arg=-Wl,--allow-shlib-undefined" \
 #                  cargo zigbuild --release --locked --target aarch64-unknown-linux-gnu.2.36 --target-dir target/zig
 #   windows-x64: cargo zigbuild --release --locked --target x86_64-pc-windows-gnu --target-dir target/zig
 # The daemon, in LXMF-rs, with the same RUSTFLAGS for Linux (bzip2 is compiled in on arm64):
@@ -81,7 +91,7 @@ PLIST
   codesign --force --deep --sign - "$app"
   cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"
   cp "$repo/build/rust/LICENSE-LXMF-rs" "$out/$name/licenses/LXMF-rs-LICENSE"
-  cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$out/$name/licenses/"
+  cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* "$out/$name/licenses/"
   cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
   file="$name.zip"
   rm -f "$out/$file" && ditto -c -k --keepParent "$out/$name" "$out/$file"
@@ -102,7 +112,7 @@ fi
 cp -r "$repo/public" "$out/$name/public"
 cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"
 cp "$repo/build/rust/LICENSE-LXMF-rs" "$out/$name/licenses/LXMF-rs-LICENSE"
-cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$out/$name/licenses/"
+cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* "$out/$name/licenses/"
 cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
 if [ -n "$exe" ]; then
   file="$name.zip"

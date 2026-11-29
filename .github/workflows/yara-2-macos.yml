@@ -44,6 +44,7 @@ jobs:
           git apply ../patches/lxmf-rs-meshchat-import.patch
           git apply ../patches/lxmf-rs-backbone-client.patch
           git apply ../patches/lxmf-rs-peer-names.patch
+          git apply ../patches/lxmf-rs-audio-send.patch
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

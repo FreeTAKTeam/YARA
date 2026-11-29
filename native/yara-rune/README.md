@@ -10,26 +10,28 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 | Screen | Vue | Rust | What it has |
 |---|---|---|---|
+| Splash | `electron/loading.html` | `shell.rs` | YARA's mark, a scanning bar and what it waits for, until the daemon answers. The start script opens the window beside the starting daemon. |
 | Frame | `App.vue` | `shell.rs` | Masthead with logo, page title, Node, Sync, New message and the daemon pill. Rail with Messages (and the unread count), Settings and About. |
 | Messages | `messages/*`, `IdentityCard.vue` | `screens/messages.rs` | See below. |
 | Settings → Interfaces | `settings/NetworkSettingsPage.vue`, `interfaces/InterfacesPage.vue`, `Interface.vue`, `TransportPanel.vue`, `ImportInterfacesModal.vue` | `screens/settings.rs` | See below. |
 | Settings → Propagation | `propagation-nodes/PropagationNodesPage.vue` | `screens/propagation.rs` | The selected node, with Sync now and Stop using. Manual address entry. The node list with search, Use / In use, and sync status. |
 | Add / Edit interface | `interfaces/AddInterfacePage.vue`, `RNodePresetSelect.vue` | `screens/interface_form.rs` | See below. |
-| About | `about/AboutPage.vue` | `screens/about.rs` | Brand panel, App info (version, config path with Show in Folder, database rows when present), Reticulum status, My addresses, and Credits with links. |
+| About | `about/AboutPage.vue` | `screens/about.rs` | Brand panel; Version (which YARA this is, its platform, and Check for Updates, which asks GitHub for the newest YARA 2 release and offers Download); App info (daemon version, config path with Show in Folder, database rows when present); Reticulum status; My addresses; Credits with links. |
+| Manage identities | `electron/identity-manager.js` | `screens/identities.rs`, `profiles.rs` | The identity profiles in `identity-profiles.json` (shared with YARA 1.x) with their LXMF addresses; Use one for the next start; import an identity file or a MeshChat folder as a separate profile or in place of the current one (kept as a backup); Restart Now. |
 | Profile icon | `profile/ProfileIconPage.vue`, `ColourPickerDropdown.vue` | `screens/profile.rs` | Background and icon colours (swatches and hex), search over all 7,447 Material Design Icons, the current icon highlighted, and remove icon. |
 
 **Messages:**
 - **Sidebar:** Conversations and Announces tabs with search, unread / failed / new marks, and empty states.
-- **My identity card:** announce, edit display name, identity hash and address.
+- **My identity card:** announce, edit display name, identity hash and address, and Manage identities.
 - **Conversation:**
   - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (custom display name, delete history).
   - The paged history has delivery states with Cancel and Retry, and per-message Delete.
-  - Attachments are files, images, audio and telemetry.
-  - The composer takes files and an image at Low/Medium/High/Original quality, has a delivery-method menu, and asks before sending anything over 900 KB.
+  - Attachments are files, images, voice messages (Play/Stop; Codec2 1200–3200 and Opus) and telemetry.
+  - The composer takes files, an image at Low/Medium/High/Original quality and a voice message (Add Voice: Codec2 1200, Codec2 3200 or Opus, as MeshChat offers), has a delivery-method menu, and asks before sending anything over 900 KB.
 - **Compose by LXMF address:** from New message or "Enter an LXMF address".
 
 **Interfaces:**
-- **Layout:** the Interfaces / Propagation tab bar and the "Restart YARA to apply…" banner.
+- **Layout:** the Interfaces / Propagation tab bar and the "Restart YARA to apply…" banner, with Restart Now when the start script runs the daemon.
 - **List:** enabled interfaces, then disabled ones. Each has a status and traffic line, polled every second.
 - **Per interface:** enable/disable, plus a ⋮ menu with edit, export and delete.
 - **List actions:** Add, Import (preview, then choose which interfaces) and Export.
@@ -45,8 +47,6 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 **Not rebuilt, on purpose:**
 - **Hidden when YARA runs the Rust daemon:** Nomad Network, Network visualiser, Tools/Ping, the Python-only Settings page and Calls. Their daemon routes don't exist there.
-- **"Manage identities":** this is native Electron dialogs owned by the launcher, not a screen, and makes no daemon calls. It stays with the launcher.
-- **"Restart Now":** needs a launcher to restart, which the native client doesn't have yet.
 
 ## Fixed instead of copied
 
@@ -54,7 +54,7 @@ The specs of the Vue screens found some web bugs. The native screens do the inte
 - **Dismissing Community Interfaces:** sends `{"config":{…}}`. The web build's flat body always fails on the Rust daemon.
 - **TCP servers saved with `host`/`port`:** they show their address and live status.
 - **Profile icon names:** names round-trip. In the web build, 255 icons save names that peers can't resolve.
-- **Times:** the "Received" time shows a real date, not "Invalid date".
+- **Times:** the "Received" time shows a real date in the computer's time zone, not "Invalid date".
 - **Duplicates:** a message that arrives over the WebSocket can't be shown twice. History is reread from the daemon instead.
 - **Restart messages:** they always say "Restart YARA" (not "MeshChat").
 
@@ -134,6 +134,7 @@ You need:
 - Rust 1.99.1. `rust-toolchain.toml` selects it.
 - Read access to the private `FreeTAKTeam/DigitalRust` repository. `.cargo/config.toml` makes cargo fetch with the git CLI.
 - A Vulkan driver. Mesa's lavapipe is enough for headless runs.
+- On Linux, ALSA's development files for voice messages: `libasound2-dev` (Debian, Ubuntu, Raspberry Pi OS) or `alsa-lib-devel` (Fedora).
 
 ```bash
 cd native/yara-rune
@@ -194,7 +195,7 @@ This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) con
 - the web assets that daemon serves;
 - every license.
 
-The exact build commands for each platform are at the top of `package.sh`. Linux binaries need glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, and later). Windows binaries import only Windows 10+ system DLLs.
+The exact build commands for each platform are at the top of `package.sh`. Linux binaries need glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, and later) and ALSA's `libasound.so.2`, which desktops and Raspberry Pi OS install. Windows binaries import only Windows 10+ system DLLs.
 
 ```bash
 bash package.sh windows-x64 /path/to/reticulumd.exe
@@ -212,11 +213,13 @@ Use the app as before: a release build, or from source as in [Run from source](.
 |---|---|
 | Rune, rune-kit and the 8 patched forks | `c8424ac797a2a7097a3530607c9ecadef37deec6`, the revision DigitalRust qualified. `rune` is built with `native-file-dialog`: rfd over the XDG portal, no GTK. |
 | DigitalRust (`digitalrust-core`, `digitalrust-client-core`) | `dfbb7c32ccaba9c8128b7928c82be57c8f7abae4` |
-| Adapter | `ureq` 3 and `tungstenite` 0.29, both without TLS, plus `serde_json` |
+| Adapter | `ureq` 3 and `tungstenite` 0.29 on loopback, plus `serde_json`. `ureq` has rustls only for About's update check (GitHub). |
+| Voice messages | `cpal` 0.18 (ALSA, WASAPI, CoreAudio), `codec2` 0.3 (LGPL-2.1 AND MIT; notice in `assets/licenses/`), `opus-pure` 0.2 (BSD-3-Clause). |
+| Local time, profiles | `chrono` 0.4 (clock only) and `uuid` 1 |
 | Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
 | Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
 | Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
-| Daemon | The `reticulumd` bundled with the Electron build, unchanged. |
+| Daemon | LXMF-rs `1e0e7ef1` with YARA's four patches in `patches/` (the last, `lxmf-rs-audio-send.patch`, lets it send voice messages). |
 | Rust | 1.99.1 |
 
 The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.
@@ -244,10 +247,10 @@ The Rune forks must sit in the root `[patch.crates-io]`, which is why this is it
   - A radio (RNode) path, and the write actions (add, import, delete) against a live daemon. They are tested with recorded answers only.
   - A real screen reader with a person.
   - macOS by a person, Android and Raspberry Pi. Windows has been used by hand; its performance was not measured.
-- **Audio:** received clips can be saved but don't play (no Codec2/Opus decoder). The web build doesn't record audio with the Rust daemon either.
+- **Voice messages:** Codec2 700C, 450 and 450PWB clips can't be played (the Rust codec2 lacks those modes); they can still be saved. As in MeshChat, a voice message is sent with a text. Playback and recording use the system's default sound devices.
+- **Restart Now and identity changes** need the start script (`yara-2`, `yara-2.cmd`) to run the daemon. A window opened on YARA 1.x's running daemon shows the restart note without the button.
 - **Image re-encoding:** Low/Medium/High images are re-encoded as JPEG. The web build uses lossy WebP, which the `image` crate can't encode. Peers accept either.
 - **Display name:** saved with `PATCH /api/v1/config`, not the WebSocket `config.set` the web build sends. The effect is the same.
-- **Times:** shown in UTC; the local time zone isn't read.
 - **History:** pages of 30 messages with "Load Previous" (`after_id`), not a virtualized list.
 - **Sync button:** it doesn't spin while a sync started elsewhere is running.
 - **Dialogs and menus:** Settings menus and the Import dialog draw over the content area, not the whole window. Number fields are text inputs.

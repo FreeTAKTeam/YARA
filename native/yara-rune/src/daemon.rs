@@ -314,8 +314,10 @@ impl Link {
 
 /// Reconnects the event stream (not any request) every 2 s while the daemon is away.
 fn listen(url: &str, tx: &Sender<Event>, notify: &impl Fn(&Sender<Event>, Event)) {
+    let mut ever = false;
     loop {
         if let Ok((mut ws, _)) = tungstenite::connect(url) {
+            ever = true;
             notify(tx, Event::Link(true));
             while let Ok(msg) = ws.read() {
                 if let tungstenite::Message::Text(t) = msg {
@@ -330,7 +332,8 @@ fn listen(url: &str, tx: &Sender<Event>, notify: &impl Fn(&Sender<Event>, Event)
         } else {
             notify(tx, Event::Link(false));
         }
-        std::thread::sleep(Duration::from_secs(2));
+        // While the daemon is still starting (the window opens beside it), look again soon.
+        std::thread::sleep(if ever { Duration::from_secs(2) } else { Duration::from_millis(200) });
     }
 }
 

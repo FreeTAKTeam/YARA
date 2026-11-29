@@ -144,6 +144,53 @@ pub fn frame(s: &Ui, content: El) -> El {
     )
 }
 
+/// Whether the window waits for its daemon (YARA 1.x's loading page): until the first config arrives.
+pub fn starting(s: &Ui) -> bool {
+    s.link.is_some() && s.config.is_none()
+}
+
+/// The splash while the daemon starts: YARA's mark, a scanning bar, and what it waits for.
+pub fn splash(s: &Ui) -> El {
+    let status = if !s.managed {
+        format!("Connecting to YARA on {}", s.address)
+    } else if s.now < 15.0 {
+        "Starting Rust daemon".into()
+    } else {
+        // First start creates the identity and settings, which can take a while.
+        "Still starting, waiting for the daemon API".into()
+    };
+    let t = (s.now % 1.4 / 1.4) as f32;
+    let bar = row()
+        .w(320.0)
+        .h(4.0)
+        .radius(2.0)
+        .fill(rem::ca(9, 61, 108, 0.68))
+        .child(col().w(320.0 * t * 0.62))
+        .child(col().w(122.0).h(4.0).radius(2.0).linear_gradient(110.0, [(0.0, rem::c("#00a8ff")), (1.0, rem::c("#14f0ff"))]));
+    rem::backdrop(
+        col()
+            .key("splash")
+            .w_full()
+            .h_full()
+            .items_center()
+            .justify_center()
+            .gap(28.0)
+            .child(rem::logo(152.0))
+            .child(col().items_center().gap(8.0).child(rem::eyebrow("Yet Another Reticulum Application")).child(text("YARA").font(rem::ui(57.6, 700.0)).color(tone::strong()).role("heading")))
+            .child(
+                col().items_center().gap(12.0).child(bar).child(
+                    row()
+                        .gap(8.0)
+                        .center_y()
+                        .live_region(LiveRegion::Polite)
+                        .child(col().size(8.0, 8.0).radius(4.0).fill(rem::c("#ffcf7b")))
+                        .child(text(status.to_uppercase()).label(status).font(rem::ui(14.7, 600.0)).color(rem::c("#6ac1ff"))),
+                ),
+            )
+            .child(text(format!("v{} · Lightweight Reticulum chat", env!("CARGO_PKG_VERSION"))).font(rem::mono(13.0)).color(tone::muted())),
+    )
+}
+
 /// ShellClient's actions: navigation, the masthead's Sync and New message, and the dialog buttons.
 pub fn dispatch(s: &mut Ui, a: Action) {
     match a.name {
@@ -158,6 +205,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         },
         "sync" => s.sync_messages(),
         "new_message" => s.compose_new(),
+        "restart" => s.restart = true,
         "modal_cancel" => s.modal = None,
         "modal_ok" => match s.modal.take() {
             Some(Modal::Confirm(_, ok)) => ok(s),
