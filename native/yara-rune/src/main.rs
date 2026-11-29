@@ -262,6 +262,38 @@ pub fn style_file() -> std::path::PathBuf {
     profiles::root().join("yara-2-style")
 }
 
+/// YARA_STYLE (system, night, outdoor) overrides the saved choice; scenes default to Night ops.
+fn chosen_style(headless: bool) -> rem::Style {
+    match std::env::var("YARA_STYLE").ok().and_then(|v| rem::Style::parse(&v)) {
+        Some(st) => st,
+        None if headless => rem::Style::Night,
+        None => std::fs::read_to_string(style_file()).ok().and_then(|v| rem::Style::parse(&v)).unwrap_or_default(),
+    }
+}
+
+const ICON_NIGHT: &[u8] = include_bytes!("../assets/icons/org.freetakteam.Yara2-256.png");
+const ICON_OUTDOOR: &[u8] = include_bytes!("../assets/icons/org.freetakteam.Yara2-outdoor-256.png");
+
+/// The window icon for a style: blue for Night ops, green for Outdoor. Following the system, macOS
+/// swaps the Dock icon with the system's appearance; Linux and Windows can't (see `set_window_icon`).
+fn window_icon(style: rem::Style) -> rune::AppIcon {
+    match style {
+        rem::Style::Night => rune::AppIcon::Image(ICON_NIGHT.to_vec()),
+        rem::Style::Outdoor => rune::AppIcon::Image(ICON_OUTDOOR.to_vec()),
+        rem::Style::System if cfg!(target_os = "macos") => rune::AppIcon::Pair { light: ICON_OUTDOOR.to_vec(), dark: ICON_NIGHT.to_vec() },
+        // shortcut: Rune shows a pair's light image here, so Follow system keeps the Night ops icon on Linux and Windows.
+        rem::Style::System => rune::AppIcon::Image(ICON_NIGHT.to_vec()),
+    }
+}
+
+/// Sets the window icon for `style`. macOS changes the Dock icon at once; on Linux and Windows a
+/// window keeps the icon it opened with, so a change shows from the next start.
+pub fn set_window_icon(style: rem::Style) {
+    if let Err(e) = rune::set_app_icon_choice(window_icon(style)) {
+        eprintln!("YARA 2: no window icon: {e}");
+    }
+}
+
 fn init() -> Ui {
     let args = rune::extra_args();
     let address = args.iter().position(|a| a == "--daemon").and_then(|i| args.get(i + 1)).map_or(DEFAULT_DAEMON, String::as_str);
@@ -269,12 +301,7 @@ fn init() -> Ui {
     let headless = std::env::args().any(|a| a == "--scene");
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(address))), address);
     s.managed = args.iter().any(|a| a == "--managed");
-    // YARA_STYLE (system, night, outdoor) overrides the saved choice; scenes default to Night ops.
-    s.style = match std::env::var("YARA_STYLE").ok().and_then(|v| rem::Style::parse(&v)) {
-        Some(st) => st,
-        None if headless => rem::Style::Night,
-        None => std::fs::read_to_string(style_file()).ok().and_then(|v| rem::Style::parse(&v)).unwrap_or_default(),
-    };
+    s.style = chosen_style(headless);
     s.ids.running = profiles::read(&profiles::root()).map_or_else(|_| "default".into(), |r| r.active);
     // `--open HASH`: open that conversation at start, as the web build's `/messages/HASH` route does.
     if let Some(h) = args.iter().position(|a| a == "--open").and_then(|i| args.get(i + 1)) {
@@ -417,9 +444,7 @@ fn main() {
     BENCH.get_or_init(|| std::env::var_os("YARA_BENCH").map(|_| std::time::Instant::now()));
     rune::set_app_id(APP_ID);
     // The window's own icon, for desktops that read it (X11, KWin and others; Windows' title bar and taskbar).
-    if let Err(e) = rune::set_app_icon(include_bytes!("../assets/icons/org.freetakteam.Yara2-256.png").to_vec()) {
-        eprintln!("YARA 2: no window icon: {e}");
-    }
+    set_window_icon(chosen_style(std::env::args().any(|a| a == "--scene")));
     rune::run(spec());
 }
 

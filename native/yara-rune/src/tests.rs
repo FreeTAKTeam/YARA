@@ -447,3 +447,15 @@ fn announces_show_each_peer_once() {
     let peers: Vec<String> = names(&rt).into_iter().filter(|n| n.contains("Peer B")).collect();
     assert!(peers.iter().any(|n| n.ends_with("Peer B")) && !peers.iter().any(|n| n.contains("(old)")), "{peers:#?}");
 }
+
+#[test]
+fn the_window_icon_follows_the_chosen_style() {
+    use crate::rem::Style;
+    let shown = |st: Style, dark: bool| crate::window_icon(st).shown(dark).map(<[u8]>::to_vec);
+    assert_eq!(shown(Style::Night, false).as_deref(), Some(crate::ICON_NIGHT));
+    assert_eq!(shown(Style::Outdoor, true).as_deref(), Some(crate::ICON_OUTDOOR));
+    for bytes in [crate::ICON_NIGHT, crate::ICON_OUTDOOR] {
+        let img = image::load_from_memory(bytes).expect("a PNG");
+        assert_eq!((img.width(), img.height()), (256, 256));
+    }
+}

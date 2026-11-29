@@ -209,6 +209,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "style" => {
             let Some(st) = rem::Style::parse(field(&a, "to")) else { return };
             s.style = st;
+            crate::set_window_icon(st);
             if let Err(e) = std::fs::write(crate::style_file(), st.slug()) {
                 s.alert(format!("The style applies now but could not be saved for the next start: {e}"));
             }
