@@ -221,7 +221,7 @@ Use the app as before: a release build, or from source as in [Run from source](.
 | Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
 | Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
 | Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
-| Daemon | LXMF-rs `1e0e7ef1` with YARA's four patches in `patches/` (the last, `lxmf-rs-audio-send.patch`, lets it send voice messages). |
+| Daemon | LXMF-rs `1e0e7ef1` with YARA's five patches in `patches/` (`lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
 | Rust | 1.99.1 |
 
 The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.

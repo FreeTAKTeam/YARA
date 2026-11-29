@@ -178,6 +178,7 @@ git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-meshchat-import.patch"
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-backbone-client.patch"
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-peer-names.patch"
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-audio-send.patch"
+git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-path-wait.patch"
 (cd ../LXMF-rs-yara && cargo build --locked -p reticulumd --bin reticulumd --bin meshchat-import)
 npm ci
 npm run build-frontend
