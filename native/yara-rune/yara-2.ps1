@@ -96,7 +96,8 @@ while ($true) {
         # The window shows its splash while the daemon starts; a daemon that stops first closes it.
         $client = Start-Process $native -ArgumentList '--daemon', $bind, '--managed' -PassThru
         $null = $client.Handle # keeps the exit code readable after the process ends
-        for ($i = 0; $i -lt 300 -and -not (Up) -and -not $client.HasExited; $i++) {
+        # As long as the daemon needs: restoring a large path table can take well over 15 s (issue #7).
+        while (-not (Up) -and -not $client.HasExited) {
             if ($daemon.HasExited) {
                 if (-not $client.HasExited) { Stop-Process -Id $client.Id -Force }
                 Fail "The daemon stopped while starting (exit $($daemon.ExitCode))."

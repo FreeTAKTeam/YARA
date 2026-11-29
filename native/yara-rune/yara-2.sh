@@ -35,6 +35,13 @@ fail() {
   fi
   exit 1
 }
+# Raspberry Pi 4/5 (the V3D GPU, Mesa's v3dv driver) draws the window garbled or without glyphs
+# (issue #6), so render with Mesa's CPU Vulkan driver there, if installed, unless the person chose an
+# adapter. YARA_GPU=1 tries the GPU anyway.
+if [ -z "${WGPU_ADAPTER_NAME:-}" ] && [ "${YARA_GPU:-0}" != 1 ] && [ -d /sys/bus/platform/drivers/v3d ] \
+  && ls /usr/share/vulkan/icd.d/lvp_icd.*.json > /dev/null 2>&1; then
+  export WGPU_ADAPTER_NAME=llvmpipe
+fi
 root=${RUST_POC_STATE_DIR:-$HOME/.yara}
 bind=${RUST_POC_BIND:-127.0.0.1:9337}
 host=${bind%:*}
@@ -110,9 +117,9 @@ daemon=$!
 trap 'kill "$daemon" 2>/dev/null; wait "$daemon" 2>/dev/null' EXIT
 "$here/yara-rune" --daemon "$bind" --managed "$@" &
 client=$!
-# The window shows its splash meanwhile; a daemon that stops while starting closes it with the reason.
-for _ in $(seq 300); do
-  up && break
+# The window shows its splash meanwhile, for as long as the daemon needs: restoring a large path
+# table can take well over 15 s (issue #7). A daemon that stops while starting closes it with the reason.
+until up; do
   kill -0 "$client" 2>/dev/null || break
   if ! kill -0 "$daemon" 2>/dev/null; then kill "$client" 2>/dev/null; fail "The daemon stopped while starting."; fi
   sleep 0.1

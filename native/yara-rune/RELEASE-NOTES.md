@@ -56,7 +56,7 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
 
 **Needs:**
-- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, or newer) and a Vulkan driver (Mesa; on a Pi 4/5 that is `v3dv`), on Wayland or X11.
+- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04, or newer) and a Vulkan driver (Mesa), on Wayland or X11. On a Pi 4/5, start it with Mesa's CPU renderer: `WGPU_ADAPTER_NAME=llvmpipe ./yara-2` (the Pi's `v3dv` GPU driver draws this alpha garbled, [#6](https://github.com/FreeTAKTeam/YARA/issues/6); the next build does this by itself).
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
 - **macOS:** macOS 11 Big Sur or newer (Metal).
 
@@ -84,7 +84,7 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 - **Screen reader:** not checked by a person.
 - **Untested here:** physical radios.
 - **macOS builds come from GitHub's macOS runners** (the `yara-2-macos` workflow). Their tests pass there, but no person has opened the app on a Mac yet. The app is signed ad hoc, not with a developer ID, and is not notarized.
-- **Raspberry Pi builds are cross-compiled and not yet run on a Pi.** They were checked by inspecting the binaries: on Linux arm64 they need glibc 2.35 at most. The Windows build has now been run by hand on Windows and works; it imports only Windows system DLLs. The Windows build uses the GNU toolchain, where YARA 1.x uses MSVC.
+- **Raspberry Pi:** the arm64 build runs on a Raspberry Pi 500 (Raspberry Pi OS Bookworm) with CPU rendering, as above. With a very large saved path table the daemon can need more than 15 s to start, and this alpha's launcher gives up at 15 s ([#7](https://github.com/FreeTAKTeam/YARA/issues/7)); the next build waits for as long as the daemon is starting. The Windows build has now been run by hand on Windows and works; it imports only Windows system DLLs. The Windows build uses the GNU toolchain, where YARA 1.x uses MSVC.
 
 The bundled daemon is LXMF-rs commit `1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45` with YARA's history-import, Backbone Client and contact-name patches, the same as YARA 1.0.0-beta.4.
 
