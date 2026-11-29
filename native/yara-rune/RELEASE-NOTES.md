@@ -35,9 +35,9 @@ Same machine, the same daemon and a profile with 2,000 messages; medians of 5 ru
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-alpha.1-linux-x64.tar.gz` (35.5 MB, daemon included; the YARA 1.x `.deb` is 136 MB) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.1-linux-arm64.tar.gz` (33.9 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-alpha.1-windows-x64.zip` (39.2 MB) | `yara-2.cmd` |
+| Linux x64 | `YARA-2.0.0-alpha.1-linux-x64.tar.gz` (37.5 MB, daemon included; the YARA 1.x `.deb` is 136 MB) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.1-linux-arm64.tar.gz` (35.7 MB) | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-alpha.1-windows-x64.zip` (45.4 MB) | `yara-2.cmd` |
 | macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.1-macos-arm64.zip` (34.9 MB) | `YARA 2.app` |
 | macOS 11+, Intel | `YARA-2.0.0-alpha.1-macos-x64.zip` (36.9 MB) | `YARA 2.app` |
 
