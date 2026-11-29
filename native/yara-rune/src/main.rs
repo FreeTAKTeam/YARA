@@ -11,6 +11,7 @@
 mod chat;
 mod controllers;
 mod daemon;
+mod local;
 mod profiles;
 mod localtime;
 mod mdi;
@@ -67,14 +68,18 @@ pub struct Ui {
     pub about: screens::about::State,
     pub profile: screens::profile::State,
     pub ids: screens::identities::State,
-    /// The start script runs the daemon for this window (`--managed`), so it can restart both.
+    /// This window started the bundled daemon (`local`), so it can restart both.
     pub managed: bool,
-    /// "Restart Now": the frame loop exits the process with `RESTART_CODE`.
+    /// "Restart Now": the frame loop stops the daemon and starts YARA again.
     pub restart: bool,
     /// Night ops, Outdoor, or following the system's light/dark setting (Settings › Style).
     pub style: rem::Style,
     /// Night ops' frosted glass: Auto (off on weak platforms), On or Off (Settings › Appearance).
     pub glass: rem::Glass,
+    /// A window button pressed (minimize, maximize, close), for the frame loop to carry out.
+    pub window_op: Option<shell::WindowOp>,
+    /// When the daemon last sent something over the WebSocket: the Mesh tile pulses after it.
+    pub rx_at: Option<f64>,
     /// Seconds since start, from the frame clock; timers compare against it.
     pub now: f64,
 }
@@ -116,6 +121,8 @@ impl Ui {
             restart: false,
             style: rem::Style::default(),
             glass: rem::Glass::default(),
+            window_op: None,
+            rx_at: None,
             now: 0.0,
         };
         s.load_start();
@@ -181,7 +188,7 @@ impl Ui {
             Screen::Interfaces => screens::settings::enter(self),
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
-            Screen::Appearance => {}
+            Screen::Identity | Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
             Screen::ProfileIcon => screens::profile::enter(self),
         }
@@ -305,11 +312,27 @@ pub fn glass_file() -> std::path::PathBuf {
 
 fn init() -> Ui {
     let args = rune::extra_args();
-    let address = args.iter().position(|a| a == "--daemon").and_then(|i| args.get(i + 1)).map_or(DEFAULT_DAEMON, String::as_str);
+    // `--daemon ADDR` only connects (a daemon run elsewhere); otherwise YARA runs its bundled daemon.
+    let given = args.iter().position(|a| a == "--daemon").and_then(|i| args.get(i + 1)).cloned();
+    let address = given.clone().or_else(|| std::env::var("RUST_POC_BIND").ok()).unwrap_or_else(|| DEFAULT_DAEMON.into());
     // Headless evidence scenes feed their own answers; they never touch a daemon.
     let headless = std::env::args().any(|a| a == "--scene");
-    let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(address))), address);
-    s.managed = args.iter().any(|a| a == "--managed");
+    // A daemon already answering (YARA 1.x) is shared as it is; a source build has none bundled.
+    let started = match local::bundled() {
+        Some(d) if !headless && given.is_none() && !local::up(&address) => Some(local::start(&d, &address)),
+        _ => None,
+    };
+    let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(&address))), &address);
+    match started {
+        Some(Ok(notice)) => {
+            s.managed = true;
+            if let Some(n) = notice {
+                s.alert(n);
+            }
+        }
+        Some(Err(e)) => s.alert(e),
+        None => {}
+    }
     s.style = chosen_style(headless);
     // YARA_GLASS (auto, on, off) overrides the saved choice; scenes default to no glass.
     s.glass = match std::env::var("YARA_GLASS").ok().and_then(|v| rem::Glass::parse(&v)) {
@@ -352,7 +375,10 @@ fn bench(s: &Ui) {
 fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     let events: Vec<Event> = s.link.as_ref().map(|l| l.events.try_iter().collect()).unwrap_or_default();
     // Timer-driven views redraw each tick too, including the tick on which they end.
-    let timed = shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
+    if !events.is_empty() {
+        s.rx_at = Some(now);
+    }
+    let timed = shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
     let changed = !events.is_empty() || timed;
     for e in events {
         s.apply(e);
@@ -363,9 +389,22 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     }
     bench(s);
     controllers::run_file_ask(s, tx);
-    if s.restart {
-        // Straight out with the code the start script restarts on (the daemon is the script's to stop).
-        std::process::exit(RESTART_CODE);
+    match s.window_op.take() {
+        Some(shell::WindowOp::Minimize) => tx.minimize(),
+        Some(shell::WindowOp::Maximize) => tx.toggle_maximized(),
+        Some(shell::WindowOp::Close) => tx.close_window(),
+        None => {}
+    }
+    if s.managed
+        && let Some(status) = local::exited()
+    {
+        s.managed = false;
+        s.alert(if shell::starting(s) { format!("The daemon stopped while starting ({status}).") } else { format!("The daemon stopped ({status}). Restart YARA.") });
+    }
+    if std::mem::take(&mut s.restart) {
+        // The daemon goes first, so the new one finds the profile and port free.
+        local::stop();
+        tx.relaunch();
     }
     // The splash's bar moves; otherwise a timer tick each second is enough.
     tx.wake_at(now + if shell::starting(s) { 1.0 / 30.0 } else { 1.0 });
@@ -402,15 +441,17 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
 pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     rem::set_outdoor(s.style.outdoor(cx.system_dark()));
     rem::set_glass(s.glass.on(rem::weak_platform() || cx.renderer_kind().is_cpu()));
+    // The window's own buttons in YARA's colour, as YARA 1.x's titleBarOverlay symbolColor.
+    cx.caption_color(rem::tone::button());
     let k = &rem::kit();
     if shell::starting(s) {
         let mut layer = Vec::new();
         modal(s, k, &mut layer);
-        return rune_kit::root(shell::splash(s), layer);
+        return rune_kit::root(shell::splash(s).window_drag(), layer);
     }
     let content = match &s.screen {
         Screen::Messages => screens::messages::view(s, k),
-        Screen::Interfaces | Screen::Propagation | Screen::Appearance => screens::settings::view(s, k, &s.screen),
+        Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
         Screen::ProfileIcon => screens::profile::view(s, k),
@@ -421,7 +462,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     }
     screens::identities::overlay(s, k, &mut layer);
     modal(s, k, &mut layer);
-    rune_kit::root(shell::frame(s, content), layer)
+    rune_kit::root(shell::frame(s, content, cx.chrome_insets(), cx.is_maximized()), layer)
 }
 
 static FONTS: &[&[u8]] = &[
@@ -460,9 +501,16 @@ fn main() {
     rune::set_app_id(APP_ID);
     // The window's own icon, for desktops that read it (X11, KWin and others; Windows' title bar and taskbar).
     set_window_icon(chosen_style(std::env::args().any(|a| a == "--scene")));
-    rune::run(spec());
+    // YARA draws its own titlebar (the masthead) with the window's buttons in it, as YARA 1.x does:
+    // on Windows and GNOME (Wayland) YARA's own minimize/maximize/close, on macOS the traffic
+    // lights. Elsewhere on Linux the desktop's frame stays.
+    // The bundled daemon ends with the app, however it ends.
+    let panic = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |p| {
+        local::stop();
+        panic(p);
+    }));
+    rune::App::new(spec()).titlebar(rune::Titlebar::new(shell::TITLEBAR).controls(cfg!(target_os = "macos"))).on_quit(|_, _| local::stop()).run();
+    local::stop();
 }
-
-/// The exit code that asks the start script to restart the daemon and this window (EX_TEMPFAIL).
-const RESTART_CODE: i32 = 75;
 

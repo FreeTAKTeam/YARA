@@ -1,5 +1,5 @@
 //! The window frame every YARA screen sits in, as `App.vue` draws it in Rust-daemon mode: the masthead
-//! (logo, page title, Node, Sync, New message, "Rust daemon" pill) and the rail (Messages, Settings, About).
+//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile) and the rail (Messages, Settings, About).
 
 use crate::controllers::{SHELL, choose, pick, text as field};
 use crate::{Modal, Ui};
@@ -13,6 +13,8 @@ pub enum Screen {
     Messages,
     Interfaces,
     Propagation,
+    /// Settings › Identity: display name, hashes, profile icon, Manage identities.
+    Identity,
     /// Settings › Appearance: the style.
     Appearance,
     /// Add (None) or edit the named interface.
@@ -28,6 +30,7 @@ impl Screen {
             Screen::Messages => "messages",
             Screen::Interfaces => "interfaces",
             Screen::Propagation => "propagation",
+            Screen::Identity => "identity",
             Screen::Appearance => "appearance",
             Screen::InterfaceForm(None) => "add_interface",
             Screen::InterfaceForm(Some(_)) => "edit_interface",
@@ -39,7 +42,7 @@ impl Screen {
     pub fn title(&self) -> &'static str {
         match self {
             Screen::Messages => "Messages",
-            Screen::Interfaces | Screen::Propagation | Screen::Appearance => "Settings",
+            Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => "Settings",
             Screen::InterfaceForm(None) => "Add interface",
             Screen::InterfaceForm(Some(_)) => "Edit interface",
             Screen::About => "About",
@@ -83,36 +86,75 @@ fn rail_link(s: &Ui, i: &'static Icon, name: &str, badge: Option<usize>, here: b
         .child(icon(i, 22.0).color(fg))
         .child(text(label).font(rem::ui(12.0, 600.0)).color(fg));
     let _ = s;
-    e = if here { rem::current_face(e) } else { e.hover_fill(rem::hover()) };
+    e = if here { rem::current_face(e, "rail", 12.0) } else { e.hover_fill(rem::hover()) };
     e
 }
 
-fn masthead(s: &Ui) -> El {
+/// How tall the window's titlebar band is: the frame's 12 point margin and the masthead below it.
+/// The window's own buttons sit in this band, at the masthead's right end.
+pub const TITLEBAR: f32 = 72.0;
+
+fn masthead(s: &Ui, chrome: rune::ChromeInsets, maximized: bool) -> El {
     let syncing = s.sync_busy;
-    let daemon = match s.chat.reach {
-        Reach::Up => rem::pill("Rust daemon", Some(tone::granted()), tone::running()),
-        Reach::Unknown => rem::pill("Connecting", Some(tone::warning()), tone::running()),
-        Reach::Down { .. } => rem::pill("Daemon out of reach", Some(tone::alert()), tone::warning()),
+    let (dot, name) = match s.chat.reach {
+        Reach::Up => (tone::granted(), "Mesh connected"),
+        Reach::Unknown => (tone::warning(), "Connecting to the mesh"),
+        Reach::Down { .. } => (tone::alert(), "Mesh out of reach"),
     };
+    let mesh = rem::status_tile(dot, name, receiving(s));
+    let sync = rem::tool_btn(crate::mdi::get("sync"), if syncing { "Syncing…" } else { "Sync messages" }, !syncing, choose(&SHELL, "sync", None));
+    let mut tools = row()
+        .grow(1.0)
+        .gap(8.0)
+        .center_y()
+        .justify_end()
+        .child(rem::tool_btn(crate::mdi::get("broadcast"), "Announce", true, choose(&SHELL, "announce", None)))
+        .child(sync)
+        .child(rem::btn("New message", Btn::Cta, true, choose(&SHELL, "new_message", None)))
+        .child(mesh.live_region(LiveRegion::Polite));
+    if own_window_buttons(chrome) {
+        let w = |i: &str, name: &str, op: &'static str| rem::tool_btn(crate::mdi::get(i), name, true, pick(&SHELL, "window", "do", op));
+        tools = tools
+            .child(col().w(4.0))
+            .child(w("minus", "Minimize", "minimize"))
+            .child(if maximized { w("window-restore", "Restore", "maximize") } else { w("window-maximize", "Maximize", "maximize") })
+            .child(w("window-close", "Close", "close").hover_fill(rem::alert_wash()));
+    }
     rem::bar("masthead")
         .w_full()
         .px(12.0)
         .py(8.0)
         .gap(10.0)
         .center_y()
+        // Pressing the bar moves the window; a double press maximizes it. Its buttons keep their presses.
+        .window_drag()
+        .pl(12.0 + chrome.leading)
+        .pr(12.0 + chrome.trailing)
         .child(row().grow(1.0).gap(10.0).center_y().child(rem::logo(44.0)).child(text("YARA").font(rune::TextStyle { tracking: 3.0, ..rem::ui(19.5, 700.0) }).color(tone::strong())))
         .child(text(s.screen.title()).font(rem::ui(28.0, 700.0)).color(tone::strong()).role("heading"))
-        .child(
-            col().grow(1.0).gap(6.0).items_end().child(
-                row()
-                    .gap(8.0)
-                    .center_y()
-                    .child(rem::btn("Node", Btn::Plain, true, pick(&SHELL, "go", "to", "propagation")))
-                    .child(rem::btn(if syncing { "Syncing…" } else { "Sync" }, Btn::Plain, !syncing, choose(&SHELL, "sync", None)))
-                    .child(rem::btn("New message", Btn::Cta, true, choose(&SHELL, "new_message", None))),
-            )
-            .child(daemon.live_region(LiveRegion::Polite)),
-        )
+        .child(tools)
+}
+
+/// How long the Mesh tile pulses after the daemon last sent something.
+pub const RECEIVING: f64 = 2.0;
+
+/// Whether data arrived from the daemon in the last `RECEIVING` seconds.
+pub fn receiving(s: &Ui) -> bool {
+    s.rx_at.is_some_and(|t| s.now - t < RECEIVING)
+}
+
+/// Whether YARA draws the window's buttons itself: where it replaced the system's titlebar
+/// (Windows, GNOME on Wayland), but not on macOS, which keeps its traffic lights.
+fn own_window_buttons(chrome: rune::ChromeInsets) -> bool {
+    chrome.height > 0.0 && !cfg!(target_os = "macos")
+}
+
+/// What the window buttons ask; the frame loop carries it out (`Tx` minimizes, maximizes, closes).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum WindowOp {
+    Minimize,
+    Maximize,
+    Close,
 }
 
 fn rail(s: &Ui) -> El {
@@ -134,16 +176,29 @@ fn rail(s: &Ui) -> El {
         )
 }
 
-/// The whole window: backdrop, masthead, rail and the current screen.
-pub fn frame(s: &Ui, content: El) -> El {
+/// The screen, keyed by which one it is, so a new screen fades and slides in when you switch to it.
+/// The old one leaves at once, so the two never share the layout; Reduce Motion makes it a fade.
+fn screen_in(s: &Ui, content: El) -> El {
+    col()
+        .key(format!("screen-{}", s.screen.slug()))
+        .w_full()
+        .h_full()
+        .transition(rune::Transition::offset(0.0, 14.0).combined(rune::Transition::opacity()))
+        .transition_motion(rune::Curve::tween(0.26, rune::Easing::EASE_OUT), rune::Anim::INSTANT)
+        .child(content)
+}
+
+/// The whole window: backdrop, masthead, rail and the current screen. The masthead is the window's
+/// titlebar (as YARA 1.x's), so it keeps clear of the window's own buttons (`chrome`).
+pub fn frame(s: &Ui, content: El, chrome: rune::ChromeInsets, maximized: bool) -> El {
     rem::backdrop(
         col()
             .w_full()
             .h_full()
             .padding(12.0)
             .gap(12.0)
-            .child(masthead(s))
-            .child(row().key("body").w_full().grow(1.0).shrink().gap(12.0).child(rail(s)).child(col().key("content").grow(1.0).h_full().shrink().child(content))),
+            .child(masthead(s, chrome, maximized))
+            .child(row().key("body").w_full().grow(1.0).shrink().gap(12.0).child(rail(s)).child(col().key("content").grow(1.0).h_full().shrink().child(screen_in(s, content)))),
     )
 }
 
@@ -201,6 +256,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             "messages" => s.go(Screen::Messages),
             "interfaces" => s.go(Screen::Interfaces),
             "propagation" => s.go(Screen::Propagation),
+            "identity" => s.go(Screen::Identity),
             "appearance" => s.go(Screen::Appearance),
             "add_interface" => s.go(Screen::InterfaceForm(None)),
             "about" => s.go(Screen::About),
@@ -208,6 +264,15 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             other => s.alert(format!("No screen called {other}")),
         },
         "sync" => s.sync_messages(),
+        "announce" => crate::screens::messages::announce(s),
+        "window" => {
+            s.window_op = match field(&a, "do") {
+                "minimize" => Some(WindowOp::Minimize),
+                "maximize" => Some(WindowOp::Maximize),
+                "close" => Some(WindowOp::Close),
+                _ => None,
+            }
+        }
         "new_message" => s.compose_new(),
         "restart" => s.restart = true,
         "glass" => {

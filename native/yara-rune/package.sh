@@ -103,7 +103,7 @@ install -m 755 "$native" "$out/$name/yara-rune$exe"
 install -m 755 "$daemon" "$out/$name/reticulumd$exe"
 install -m 755 "$importer" "$out/$name/meshchat-import$exe"
 if [ -n "$exe" ]; then
-  cp "$here/yara-2.cmd" "$here/yara-2.ps1" "$out/$name/"
+  cp "$here/yara-2.cmd" "$out/$name/"
 else
   install -m 755 "$here/yara-2.sh" "$out/$name/yara-2"
   install -m 755 "$here/install-linux.sh" "$out/$name/install-linux.sh"

@@ -10,8 +10,8 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 | Screen | Vue | Rust | What it has |
 |---|---|---|---|
-| Splash | `electron/loading.html` | `shell.rs` | YARA's mark, a scanning bar and what it waits for, until the daemon answers. The start script opens the window beside the starting daemon. |
-| Frame | `App.vue` | `shell.rs` | Masthead with logo, page title, Node, Sync, New message and the daemon pill. Rail with Messages (and the unread count), Settings and About. |
+| Splash | `electron/loading.html` | `shell.rs` | YARA's mark, a scanning bar and what it waits for, until the daemon answers. YARA starts its bundled daemon itself (`local.rs`). |
+| Frame | `App.vue` | `shell.rs` | Masthead with logo, page title, Announce and Sync as icon buttons (their names show on hover), New message, and the Mesh tile, in one row. The Mesh tile is a dot (green connected, amber connecting, red out of reach) whose ring pulses for 2 s after the daemon sends anything. Rail with Messages (and the unread count), Settings and About. |
 | Messages | `messages/*`, `IdentityCard.vue` | `screens/messages.rs` | See below. |
 | Settings → Interfaces | `settings/NetworkSettingsPage.vue`, `interfaces/InterfacesPage.vue`, `Interface.vue`, `TransportPanel.vue`, `ImportInterfacesModal.vue` | `screens/settings.rs` | See below. |
 | Settings → Propagation | `propagation-nodes/PropagationNodesPage.vue` | `screens/propagation.rs` | The selected node, with Sync now and Stop using. Manual address entry. The node list with search, Use / In use, and sync status. |
@@ -22,7 +22,8 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 **Messages:**
 - **Sidebar:** Conversations and Announces tabs with search, unread / failed / new marks, and empty states.
-- **My identity card:** announce, edit display name, identity hash and address, and Manage identities.
+- **My identity card:** name, address, last announce, and "Edit identity", which opens Settings › Identity. Announcing is in the masthead.
+- **Settings › Identity:** display name, identity hash and LXMF address, profile icon, and Manage identities.
 - **Conversation:**
   - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (custom display name, delete history).
   - The paged history has delivery states with Cancel and Retry, and per-message Delete.
@@ -31,9 +32,11 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 - **Compose by LXMF address:** from New message or "Enter an LXMF address".
 
 **Interfaces:**
-- **Layout:** the Interfaces / Propagation / Appearance tab bar and the "Restart YARA to apply…" banner, with Restart Now when the start script runs the daemon.
+- **Layout:** the Interfaces / Propagation / Identity / Appearance tab bar and the "Restart YARA to apply…" banner, with Restart Now when YARA runs its own daemon.
 - **Appearance › Style:** Night ops (REM), Outdoor (the R3AKT UAS HUD palette: black-green with phosphor green), or Follow system, which uses Outdoor while the system is light and Night ops while it is dark. The choice is saved in `yara-2-style` in the YARA folder, for every profile; `YARA_STYLE=night|outdoor|system` overrides it. The window icon is green in Outdoor. On macOS it changes at once, and with Follow system it follows the system's appearance. On Linux and Windows a window keeps the icon it opened with, and Follow system keeps the Night ops icon. GNOME shows the installed desktop entry's icon, not the window's.
-- **Appearance › Glass effect:** Night ops' frosted glass, as YARA 1.x draws it: REM's 26 px grid and blue glows behind blurred, see-through panels and bars. Auto (the default) turns it off on a Raspberry Pi and when the window draws on the CPU (Mesa's llvmpipe, which the Pi's start script picks); On and Off override that. Outdoor never uses it. The choice is saved in `yara-2-glass`; `YARA_GLASS=auto|on|off` overrides it. In a debug build on llvmpipe, glass raised the 95th-percentile frame time from 24 ms to 90 ms.
+- **Window buttons in the app:** as in YARA 1.x, the masthead is the window's titlebar: drag it to move the window, double-click it to maximize. On Windows and GNOME (Wayland), YARA draws its own minimize, maximize and close at the masthead's right end, as rectangles as tall as its buttons. macOS keeps its traffic lights. KDE, Sway, Hyprland and X11 keep their own frame. `RUNE_LINUX_FRAME=0` keeps the desktop's frame on GNOME too.
+- **Motion:** a new screen fades and slides in, a conversation slides in when opened, and the highlight of the current tab or rail item glides to the one picked. Selected items glow. Rune shortens all of it to fades under the system's Reduce Motion.
+- **Appearance › Glass effect:** Night ops' frosted glass: REM's 26 px grid and two blue glows behind blurred panels and bars that let 18% of the page through (cards 9%). Text stays at least 4.5:1 where the glows are brightest. Auto (the default) turns it off on a Raspberry Pi and when the window draws on the CPU (Mesa's llvmpipe, which the Pi's start script picks); On and Off override that. Outdoor never uses it. The choice is saved in `yara-2-glass`; `YARA_GLASS=auto|on|off` overrides it. In a debug build on llvmpipe, glass raised the 95th-percentile frame time from 24 ms to 90 ms.
 - **List:** enabled interfaces, then disabled ones. Each has a status and traffic line, polled every second.
 - **Per interface:** enable/disable, plus a ⋮ menu with edit, export and delete.
 - **List actions:** Add, Import (preview, then choose which interfaces) and Export.
@@ -191,7 +194,7 @@ This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) con
 
 `package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
-- the start script (`yara-2.sh`; on Windows, `yara-2.cmd` with `yara-2.ps1`);
+- the start script (`yara-2.sh`; on Windows, `yara-2.cmd`), which only opens the client: the client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
 - a `reticulumd` built from LXMF-rs `1e0e7ef1` with YARA's patches;
 - the web assets that daemon serves;
@@ -251,7 +254,7 @@ The Rune forks must sit in the root `[patch.crates-io]`, which is why this is it
   - macOS by a person, and Android. Windows and a Raspberry Pi 500 have been used by hand; their performance was not measured.
 - **Raspberry Pi GPU:** with Mesa's `v3dv` driver (Pi 4/5) the window draws garbled on Wayland and loses glyphs on X11 ([#6](https://github.com/FreeTAKTeam/YARA/issues/6)). The start script therefore renders with Mesa's CPU driver (`WGPU_ADAPTER_NAME=llvmpipe`) when the V3D driver is loaded and llvmpipe is installed; about 1% of a core when idle. `YARA_GPU=1` tries the GPU anyway, and a `WGPU_ADAPTER_NAME` you set wins.
 - **Voice messages:** Codec2 700C, 450 and 450PWB clips can't be played (the Rust codec2 lacks those modes); they can still be saved. As in MeshChat, a voice message is sent with a text. Playback and recording use the system's default sound devices.
-- **Restart Now and identity changes** need the start script (`yara-2`, `yara-2.cmd`) to run the daemon. A window opened on YARA 1.x's running daemon shows the restart note without the button.
+- **Restart Now and identity changes** need YARA to run its bundled daemon (not `--daemon ADDR`, which only connects). A window opened on YARA 1.x's running daemon shows the restart note without the button.
 - **Image re-encoding:** Low/Medium/High images are re-encoded as JPEG. The web build uses lossy WebP, which the `image` crate can't encode. Peers accept either.
 - **Display name:** saved with `PATCH /api/v1/config`, not the WebSocket `config.set` the web build sends. The effect is the same.
 - **History:** pages of 30 messages with "Load Previous" (`after_id`), not a virtualized list.

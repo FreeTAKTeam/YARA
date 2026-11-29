@@ -1,6 +1,6 @@
 //! YARA's identity profiles, in the same `identity-profiles.json` YARA 1.x's launcher keeps
 //! (`electron/identity-profiles.js`): list them, choose the one the next start uses, and import an
-//! identity file or a MeshChat folder into a new profile. The start script reads the choice and
+//! identity file or a MeshChat folder into a new profile. `local` reads the choice and
 //! runs the daemon on it, so a change takes effect on the next start ("Restart Now").
 
 use serde_json::{Value as Json, json};
@@ -19,7 +19,7 @@ pub struct Registry {
     pub profiles: Vec<Profile>,
 }
 
-/// The profile folder YARA 1.x and the start scripts use: `RUST_POC_STATE_DIR`, else `~/.yara`.
+/// The profile folder YARA 1.x and `local` use: `RUST_POC_STATE_DIR`, else `~/.yara`.
 pub fn root() -> PathBuf {
     std::env::var_os("RUST_POC_STATE_DIR").map(PathBuf::from).unwrap_or_else(|| std::env::home_dir().unwrap_or_default().join(".yara"))
 }
@@ -76,14 +76,14 @@ fn write(root: &Path, r: &Registry) -> Result<(), String> {
 }
 
 #[cfg(unix)]
-fn private(p: &Path, mode: u32) {
+pub(crate) fn private(p: &Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode));
 }
 #[cfg(not(unix))]
-fn private(_: &Path, _: u32) {}
+pub(crate) fn private(_: &Path, _: u32) {}
 
-fn key(path: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn key(path: &Path) -> Result<Vec<u8>, String> {
     let k = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if k.len() != 64 {
         return Err(format!("Invalid identity: {}. Expected a 64-byte private identity file.", path.display()));
@@ -108,7 +108,7 @@ fn importer() -> PathBuf {
 }
 
 /// Runs the importer and reads its JSON summary.
-fn run_importer(args: &[&std::ffi::OsStr]) -> Result<Json, String> {
+pub(crate) fn run_importer(args: &[&std::ffi::OsStr]) -> Result<Json, String> {
     let mut c = Command::new(importer());
     c.args(args);
     #[cfg(windows)]

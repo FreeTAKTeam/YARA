@@ -70,7 +70,6 @@ pub struct State {
     /// The message whose action bar (Delete) is open.
     pub actions: Option<String>,
     pub menu: Option<Menu>,
-    pub identity_open: bool,
     pub name_edit: TextEdit,
     /// A full-size image being viewed.
     pub viewer: Option<(String, Vec<u8>)>,
@@ -291,7 +290,9 @@ fn compose_to(s: &mut Ui, h: String) {
     let h = h.strip_prefix("lxmf@").map(str::to_owned).unwrap_or(h);
     let q = h.clone();
     s.fetch(Req::get(format!("/api/v1/announces?destination_hash={q}&limit=1")), move |s, r| {
-        let found = r.json().and_then(|j| j["announces"].as_array().and_then(|a| a.first()).cloned());
+        // The Rust daemon ignores `destination_hash` (and `limit`) and answers with every announce, so
+        // take only the one for this address.
+        let found = r.json().and_then(|j| j["announces"].as_array().and_then(|a| a.iter().find(|x| x["destination_hash"] == h.as_str())).cloned());
         let known = s.chat.conversations.records().into_iter().chain(s.chat.peers.records()).flatten().find(|p| p.id.as_str() == h).map(peer_of);
         match found.or(known) {
             Some(p) => select(s, p),
@@ -438,7 +439,7 @@ fn delete_message(s: &mut Ui, hash: String) {
     });
 }
 
-fn announce(s: &mut Ui) {
+pub fn announce(s: &mut Ui) {
     s.fetch(Req::get("/api/v1/announce"), |s, r| {
         if !matches!(r, Reply::Ok(_)) {
             s.alert("failed to announce");
@@ -593,7 +594,6 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             }
         }
         "set_tab" => s.msg.tab = if t("tab") == "announces" { Tab::Announces } else { Tab::Conversations },
-        "toggle_identity" => s.msg.identity_open = !s.msg.identity_open,
         "announce" => announce(s),
         "save_display_name" => {
             s.msg.name_edit = TextEdit::new(t("display_name"));
@@ -759,7 +759,7 @@ fn announces(s: &Ui) -> El {
     list
 }
 
-fn identity(s: &Ui, k: &Kit) -> El {
+fn identity(s: &Ui) -> El {
     let Some(c) = &s.config else { return col() };
     let addr = c["lxmf_address_hash"].as_str().unwrap_or("");
     let status = match c["last_announced_at"].as_i64() {
@@ -773,7 +773,7 @@ fn identity(s: &Ui, k: &Kit) -> El {
         .press_on_return()
         .on_press(pick(&SHELL, "go", "to", "profile"))
         .child(mdi::user_icon(c["lxmf_user_icon_name"].as_str(), c["lxmf_user_icon_foreground_colour"].as_str(), c["lxmf_user_icon_background_colour"].as_str()));
-    let mut card = rem::card("identity", false)
+    rem::card("identity", false)
         .w_full()
         .gap(10.0)
         .child(rem::eyebrow("My identity"))
@@ -783,30 +783,53 @@ fn identity(s: &Ui, k: &Kit) -> El {
                 .gap(10.0)
                 .center_y()
                 .child(avatar)
-                .child(col().grow(1.0).shrink().gap(2.0).child(text(c["display_name"].as_str().unwrap_or("")).font(rem::ui(16.8, 700.0)).color(tone::strong())).child(text(format!("<{addr}>")).font(rem::mono(11.5)).color(tone::muted()).truncate().help(addr)))
-                .child(rem::btn("Announce", Btn::Plain, true, choose(&MESSAGES, "announce", None))),
+                .child(col().grow(1.0).shrink().gap(2.0).child(text(c["display_name"].as_str().unwrap_or("")).font(rem::ui(16.8, 700.0)).color(tone::strong())).child(text(format!("<{addr}>")).font(rem::mono(11.5)).color(tone::muted()).truncate().help(addr))),
         )
         .child(text(status).font(rem::body(13.0)).color(tone::muted()))
         .child(
             row()
-                .role("button")
+                .role("link")
                 .label("Edit identity")
                 .focusable(true)
                 .press_on_return()
-                .on_press(choose(&MESSAGES, "toggle_identity", None))
-                .child(rem::label(if s.msg.identity_open { "▾ Edit identity" } else { "▸ Edit identity" })),
-        );
-    if s.msg.identity_open {
-        card = card
-            .child(rem::label("Display name"))
-            .child(row().w_full().gap(8.0).center_y().child(rem::input(k, &s.msg.name_edit, "Display name", "Anonymous Peer", |s: &mut Ui| &mut s.msg.name_edit).grow(1.0)).child(rem::btn("Save", Btn::Plain, !s.msg.name_edit.text.trim().is_empty(), submit(&MESSAGES, "save_display_name", |s| (None, draft("display_name", s.msg.name_edit.text.as_str()))))))
-            .child(rem::label("Identity hash"))
-            .child(text(c["identity_hash"].as_str().unwrap_or("")).font(rem::mono(11.5)).color(tone::mono()).wrap())
-            .child(rem::label("LXMF address"))
-            .child(text(addr).font(rem::mono(11.5)).color(tone::mono()).wrap())
-            .child(col().child(rem::btn("Manage identities", Btn::Plain, true, choose(&crate::controllers::IDENTITIES, "open", None))));
-    }
-    card
+                .on_press(pick(&SHELL, "go", "to", "identity"))
+                .child(rem::label("▸ Edit identity")),
+        )
+}
+
+/// Settings › Identity: the display name, the identity hash and LXMF address, the profile icon,
+/// and Manage identities (what the sidebar card's "Edit identity" opened before).
+pub fn identity_settings(s: &Ui, k: &Kit) -> El {
+    let Some(c) = &s.config else { return rem::muted("Loading identity…") };
+    let addr = c["lxmf_address_hash"].as_str().unwrap_or("");
+    let avatar = row()
+        .role("link")
+        .label("Change profile icon")
+        .focusable(true)
+        .press_on_return()
+        .on_press(pick(&SHELL, "go", "to", "profile"))
+        .child(mdi::user_icon(c["lxmf_user_icon_name"].as_str(), c["lxmf_user_icon_foreground_colour"].as_str(), c["lxmf_user_icon_background_colour"].as_str()));
+    col().w_full().max_w(760.0).self_center().gap(16.0)
+        .child(
+            rem::panel("identity-name").w_full().gap(12.0)
+                .child(row().w_full().gap(12.0).center_y().child(avatar).child(col().grow(1.0).shrink().gap(2.0).child(text(c["display_name"].as_str().unwrap_or("")).font(rem::ui(18.0, 700.0)).color(tone::strong())).child(text(format!("<{addr}>")).font(rem::mono(12.0)).color(tone::muted()).truncate().help(addr))))
+                .child(rem::label("Display name"))
+                .child(row().w_full().gap(8.0).center_y().child(rem::input(k, &s.msg.name_edit, "Display name", "Anonymous Peer", |s: &mut Ui| &mut s.msg.name_edit).grow(1.0)).child(rem::btn("Save", Btn::Plain, !s.msg.name_edit.text.trim().is_empty(), submit(&MESSAGES, "save_display_name", |s| (None, draft("display_name", s.msg.name_edit.text.as_str()))))))
+                .child(row().gap(8.0).child(rem::btn("Change profile icon", Btn::Plain, true, pick(&SHELL, "go", "to", "profile")))),
+        )
+        .child(
+            rem::panel("identity-keys").w_full().gap(8.0)
+                .child(rem::label("Identity hash"))
+                .child(text(c["identity_hash"].as_str().unwrap_or("")).font(rem::mono(12.0)).color(tone::mono()).wrap())
+                .child(rem::label("LXMF address"))
+                .child(text(addr).font(rem::mono(12.0)).color(tone::mono()).wrap()),
+        )
+        .child(
+            rem::panel("identity-profiles").w_full().gap(10.0)
+                .child(rem::label("Identities"))
+                .child(rem::muted("Each profile keeps its own identity, messages and settings."))
+                .child(row().child(rem::btn("Manage identities", Btn::Plain, true, choose(&crate::controllers::IDENTITIES, "open", None)))),
+        )
 }
 
 fn sidebar(s: &Ui, k: &Kit) -> El {
@@ -819,8 +842,8 @@ fn sidebar(s: &Ui, k: &Kit) -> El {
             .w_full()
             .gap(4.0)
             .role("tablist")
-            .child(rem::tab("Conversations", tab == Tab::Conversations, pick(&MESSAGES, "set_tab", "tab", "conversations")))
-            .child(rem::tab(&announces_label, tab == Tab::Announces, pick(&MESSAGES, "set_tab", "tab", "announces"))),
+            .child(rem::tab("sidebar", "Conversations", tab == Tab::Conversations, pick(&MESSAGES, "set_tab", "tab", "conversations")))
+            .child(rem::tab("sidebar", &announces_label, tab == Tab::Announces, pick(&MESSAGES, "set_tab", "tab", "announces"))),
     );
     let count = if tab == Tab::Conversations { n_conv } else { n_peers };
     let mut pane = rem::panel("sidebar").w(320.0).h_full().gap(12.0).child(tabs);
@@ -829,7 +852,7 @@ fn sidebar(s: &Ui, k: &Kit) -> El {
         pane = pane.child(rem::input(k, &s.msg.search, "Search", &ph, |s: &mut Ui| &mut s.msg.search));
     }
     let list = if tab == Tab::Conversations { conversations(s) } else { announces(s) };
-    pane.child(col().key("peer-list").w_full().grow(1.0).shrink().min_h(0.0).scroll(ScrollSpec { stick_bottom: false }).child(list)).child(identity(s, k))
+    pane.child(col().key("peer-list").w_full().grow(1.0).shrink().min_h(0.0).scroll(ScrollSpec { stick_bottom: false }).child(list)).child(identity(s))
 }
 
 fn no_chat() -> El {
@@ -1162,10 +1185,12 @@ fn pane(s: &Ui, k: &Kit) -> El {
     for m in s.msg.messages.iter().filter(|m| m["source_hash"] == h || m["destination_hash"] == h) {
         list = list.child(bubble(s, m));
     }
-    rem::panel("chat")
+    rem::chat_frame("chat")
+        .key(format!("chat-{h}"))
+        .transition(rune::Transition::offset(18.0, 0.0).combined(rune::Transition::opacity()))
+        .transition_motion(rune::Curve::tween(0.24, rune::Easing::EASE_OUT), rune::Anim::INSTANT)
         .grow(1.0)
         .h_full()
-        .padding(0.0)
         .child(header(s, p))
         .child(rem::divider())
         .child({

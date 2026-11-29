@@ -1,3 +1,3 @@
 @echo off
-rem YARA 2.0 (alpha): starts the native client; see yara-2.ps1.
-powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0yara-2.ps1" %*
+rem YARA 2.0 (alpha): starts the native client, which runs its bundled daemon and stops it on close.
+start "" "%~dp0yara-rune.exe" %*

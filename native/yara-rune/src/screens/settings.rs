@@ -280,7 +280,7 @@ fn set_transport(s: &mut Ui, on: bool) {
     });
 }
 
-/// "Restart YARA to apply…", with Restart Now when the start script runs this window's daemon.
+/// "Restart YARA to apply…", with Restart Now when this window runs its own daemon (`local`).
 fn restart_banner(s: &Ui) -> El {
     let b = rem::banner("Restart YARA to apply saved interface and transport changes.");
     if s.managed { b.child(col().grow(1.0)).child(rem::btn("Restart Now", Btn::Plain, true, choose(&SHELL, "restart", None))) } else { b }
@@ -465,10 +465,10 @@ pub fn section(key: &str, title: &str, open: bool, flip: impl Fn(&mut Ui) + 'sta
 }
 
 pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
-    let seg = |name: &str, to: Screen| rem::tab(name, *tab == to, pick(&INTERFACES, "show_tab", "tab", to.slug()));
+    let seg = |name: &str, to: Screen| rem::tab("settings", name, *tab == to, pick(&INTERFACES, "show_tab", "tab", to.slug()));
     let tabs = rem::bar("settings-tabs")
         .w_full()
-        .max_w(640.0)
+        .max_w(760.0)
         .self_center()
         .padding(4.0)
         .gap(4.0)
@@ -476,9 +476,11 @@ pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
         .label("Settings")
         .child(seg("Interfaces", Screen::Interfaces))
         .child(seg("Propagation", Screen::Propagation))
+        .child(seg("Identity", Screen::Identity))
         .child(seg("Appearance", Screen::Appearance));
     let body = match tab {
         Screen::Propagation => crate::screens::propagation::view(s, k),
+        Screen::Identity => crate::screens::messages::identity_settings(s, k),
         Screen::Appearance => appearance_view(s),
         _ => interfaces_view(s, k),
     };
@@ -488,7 +490,7 @@ pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
 /// Settings › Appearance: Night ops, Outdoor, or following the system (light → Outdoor, dark → Night ops).
 fn appearance_view(s: &Ui) -> El {
     use rem::Style;
-    let seg = |name: &str, st: Style| rem::tab(name, s.style == st, pick(&SHELL, "style", "to", st.slug()));
+    let seg = |name: &str, st: Style| rem::tab("style", name, s.style == st, pick(&SHELL, "style", "to", st.slug()));
     let picker = rem::bar("style").w_full().padding(4.0).gap(4.0).role("tablist").label("Style")
         .child(seg("Follow system", Style::System))
         .child(seg("Night ops", Style::Night))
@@ -498,7 +500,7 @@ fn appearance_view(s: &Ui) -> El {
         Style::Night => "The REM night-ops look: navy glass and cyan.",
         Style::Outdoor => "The R3AKT UAS field look: black-green with phosphor green, amber and red.",
     };
-    let g = |name: &str, to: rem::Glass| rem::tab(name, s.glass == to, pick(&SHELL, "glass", "to", to.slug()));
+    let g = |name: &str, to: rem::Glass| rem::tab("glass", name, s.glass == to, pick(&SHELL, "glass", "to", to.slug()));
     let glass = rem::bar("glass").w_full().padding(4.0).gap(4.0).role("tablist").label("Glass effect")
         .child(g("Auto", rem::Glass::Auto))
         .child(g("On", rem::Glass::On))
@@ -880,6 +882,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
     match a.name {
         "show_tab" => s.go(match field(&a, "tab") {
             "propagation" => Screen::Propagation,
+            "identity" => Screen::Identity,
             "appearance" => Screen::Appearance,
             _ => Screen::Interfaces,
         }),

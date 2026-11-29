@@ -139,6 +139,10 @@ pub fn set_glass(on: bool) {
 
 /// CSS `blur(16px)`, as YARA 1.x's `.rem-bar`.
 const FROST: f32 = 16.0;
+/// How much of a panel's fill stays with glass: panels and bars let 18% of the page through,
+/// cards (which sit on panels) 9%.
+const GLASS_ALPHA: f32 = 0.82;
+const CARD_ALPHA: f32 = 0.91;
 
 static OUTDOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -175,7 +179,7 @@ pub mod tone {
     pub fn ok() -> Color { pick("#8df3c1", hud::SUCCESS) }
     pub fn granted() -> Color { pick("#70f0a4", hud::SUCCESS) }
     pub fn warning() -> Color { pick("#ffd36e", hud::WARNING) }
-    pub fn alert() -> Color { pick("#ff6475", hud::FAILURE) }
+    pub fn alert() -> Color { pick("#ff7a86", hud::FAILURE) }
     pub fn running() -> Color { pick("#6ac1ff", hud::SUCCESS) }
     pub fn mono() -> Color { pick("#afbed8", hud::MUTED) }
     /// A message on its way, the splash's "starting" dot.
@@ -189,6 +193,11 @@ pub mod tone {
 /// A control's border.
 pub fn line() -> Color {
     if outdoor() { c(hud::BORDER) } else { ca(74, 133, 207, 0.45) }
+}
+
+/// Under the pointer on a Close button: the alert colour, faint.
+pub fn alert_wash() -> Color {
+    if outdoor() { ca(255, 74, 74, 0.3) } else { ca(255, 100, 117, 0.3) }
 }
 
 /// Fill under the pointer.
@@ -260,10 +269,10 @@ pub fn backdrop(child: El) -> El {
     }
     // REM's page as YARA 1.x draws it: two blue glows and a 26 px grid, which the glass frosts.
     let glow = |at: [f32; 2], r: f32, a: f32, rgb: (u8, u8, u8)| col().w_full().h_full().radial_gradient(at, r, [(0.0, ca(rgb.0, rgb.1, rgb.2, a)), (1.0, ca(rgb.0, rgb.1, rgb.2, 0.0))]);
-    let line = ca(34, 69, 115, 0.11);
+    let line = ca(34, 69, 115, 0.2);
     let rows = col().absolute(0.0, 0.0).w_full().h_full().gap(25.0).children((0..120).map(|_| col().w_full().h(1.0).fill(line)));
     let cols = row().absolute(0.0, 0.0).w_full().h_full().gap(25.0).children((0..200).map(|_| col().w(1.0).h_full().fill(line)));
-    e.child(rows).child(cols).child(glow([0.78, -0.15], 900.0, 0.34, (35, 124, 255)).child(glow([-0.05, 1.0], 700.0, 0.2, (10, 164, 255)).child(child)))
+    e.child(rows).child(cols).child(glow([0.85, 0.12], 760.0, 0.62, (35, 124, 255)).child(glow([0.08, 0.92], 620.0, 0.5, (10, 164, 255)).child(child)))
 }
 
 /// `.rem-panel`
@@ -272,10 +281,15 @@ pub fn panel(key: &str) -> El {
     if outdoor() {
         e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
     } else {
-        let a = if glass() { 0.62 } else { 1.0 };
+        let a = if glass() { GLASS_ALPHA } else { 1.0 };
         let e = e.border(1.0, ca(74, 120, 193, 0.33)).linear_gradient(150.0, [(0.0, ca(9, 25, 55, 0.9 * a)), (1.0, ca(7, 16, 37, 0.92 * a))]);
         if glass() { e.backdrop_blur(FROST) } else { e }
     }
+}
+
+/// The conversation pane: a panel like the others (with glass, 18% see-through and frosted).
+pub fn chat_frame(key: &str) -> El {
+    panel(key).padding(0.0)
 }
 
 /// `.rem-card`, or `.rem-card-active` when `active`.
@@ -284,10 +298,12 @@ pub fn card(key: &str, active: bool) -> El {
     if outdoor() {
         return e.border(1.0, c(if active { hud::BORDER } else { hud::LINE })).fill(c(if active { hud::SELECTED } else { hud::RAISED }));
     }
+    // Over a panel, REM's own card alphas; with glass a card shows 9% of the page instead.
+    let a = |rem: f32| if glass() { CARD_ALPHA } else { rem };
     if active {
-        e.border(1.0, ca(73, 173, 255, 0.48)).fill(ca(7, 47, 84, 0.74)).shadow(0.0, 18.0, ca(33, 153, 255, 0.14))
+        e.border(1.0, ca(73, 173, 255, 0.7)).fill(ca(7, 47, 84, a(0.74))).shadow(0.0, 26.0, ca(33, 153, 255, 0.42))
     } else {
-        e.border(1.0, ca(74, 133, 207, 0.38)).fill(ca(5, 20, 44, 0.72))
+        e.border(1.0, ca(74, 133, 207, 0.38)).fill(ca(5, 20, 44, a(0.72)))
     }
 }
 
@@ -297,7 +313,7 @@ pub fn bar(key: &str) -> El {
     if outdoor() {
         e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
     } else {
-        let a = if glass() { 0.7 } else { 1.0 };
+        let a = if glass() { GLASS_ALPHA } else { 1.0 };
         let e = e.border(1.0, ca(74, 137, 214, 0.28)).linear_gradient(135.0, [(0.0, ca(5, 21, 43, 0.88 * a)), (1.0, ca(3, 13, 33, 0.88 * a))]).shadow(18.0, 40.0, ca(1, 6, 19, 0.28));
         if glass() { e.backdrop_blur(FROST) } else { e }
     }
@@ -361,7 +377,8 @@ pub fn btn<S: 'static>(label_text: &str, kind: Btn, enabled: bool, f: impl Fn(&m
         .focusable(enabled)
         .child(caps(label_text, 13.6, 700.0, 1.0).color(fg));
     b = match kind {
-        Btn::Cta => cta(b, 110.0),
+        Btn::Cta if outdoor() => cta(b, 110.0),
+        Btn::Cta => cta(b, 110.0).shadow(0.0, 20.0, ca(20, 220, 255, 0.4)),
         Btn::Danger if outdoor() => b.border(1.5, c(hud::FAILURE)).fill(c(hud::RAISED)).hover_fill(hover()),
         _ => plain(b),
     };
@@ -388,12 +405,55 @@ pub fn icon_btn<S: 'static>(i: &'static Icon, name: &str, f: impl Fn(&mut S) + '
         .child(icon(i, 18.0).color(tone::button()))
 }
 
-/// One segment of a REM tab bar (`.rem-tab-active` when current).
-pub fn tab<S: 'static>(label_text: &str, current: bool, f: impl Fn(&mut S) + 'static) -> El {
+/// A rectangular icon button as tall as a REM button (the masthead's tools and window buttons):
+/// `name` is what a screen reader says and the tooltip shown on hover.
+pub fn tool_btn<S: 'static>(i: &'static Icon, name: &str, enabled: bool, f: impl Fn(&mut S) + 'static) -> El {
+    let b = plain(row().min_h(44.0).w(56.0).center_y().justify_center().radius(round(12.0)))
+        .role("button")
+        .label(name)
+        .help(name)
+        .focusable(enabled)
+        .child(icon(i, 20.0).color(tone::button()));
+    if enabled { b.press_on_return().on_press(f) } else { b.opacity(0.55).disabled(true) }
+}
+
+/// A status tile the size of a tool button: a dot in `color`, named `name` for screen readers and
+/// on hover. While `busy`, a halo around the dot pulses (data arriving).
+pub fn status_tile(color: Color, name: &str, busy: bool) -> El {
+    let mut dot = col().size(14.0, 14.0).radius(7.0).fill(color);
+    if !outdoor() {
+        dot = dot.shadow(0.0, 10.0, color.alpha(0.6));
+    }
+    let tile = plain(row().min_h(44.0).w(56.0).center_y().justify_center().radius(round(12.0)))
+        .role("status")
+        .label(name)
+        .help(name)
+        .hover_fill(c("#00000000"));
+    if !busy {
+        return tile.child(dot);
+    }
+    // A ring behind the dot that pulses; keyed, so it starts when data starts arriving. The tile
+    // is 56 × 44 (with its border), the ring 30 × 30, centred.
+    let ring = col()
+        .key("mesh-pulse")
+        .absolute(13.0, 7.0)
+        .size(30.0, 30.0)
+        .radius(15.0)
+        .paint_order(-1)
+        .fill(color.alpha(0.3))
+        .border(1.5, color.alpha(0.75))
+        .looping(rune::LoopSpec::opacity(0.8, 0.0, 0.1, 1.0));
+    tile.child(ring).child(dot)
+}
+
+/// One segment of a REM tab bar (`.rem-tab-active` when current); `group` names the bar, so its
+/// highlight glides between its segments.
+pub fn tab<S: 'static>(group: &str, label_text: &str, current: bool, f: impl Fn(&mut S) + 'static) -> El {
+    let r = round(10.0);
     let t = row()
         .grow(1.0)
         .h(40.0)
-        .radius(round(10.0))
+        .radius(r)
         .center_y()
         .justify_center()
         .role("tab")
@@ -402,12 +462,21 @@ pub fn tab<S: 'static>(label_text: &str, current: bool, f: impl Fn(&mut S) + 'st
         .press_on_return()
         .on_press(f)
         .child(caps(label_text, 13.6, 700.0, 1.0).color(if current { tone::on_current() } else { tone::tab() }));
-    if current { current_face(t).shadow(0.0, 18.0, if outdoor() { ca(0, 0, 0, 0.0) } else { ca(50, 186, 255, 0.28) }) } else { t.hover_fill(hover()) }
+    if current { current_face(t, group, r) } else { t.hover_fill(hover()) }
 }
 
-/// The face of the current tab or rail item: REM's blue gradient, or the HUD's solid green.
-pub fn current_face(e: El) -> El {
-    if outdoor() { e.fill(c(hud::ACCENT)) } else { e.linear_gradient(180.0, [(0.0, c("#32baff")), (1.0, c("#1597ee"))]) }
+/// The current tab or rail item's highlight, behind its label: REM's blue gradient with a glow, or
+/// the HUD's solid green. Items of one `group` share it, so it glides to the item picked.
+pub fn current_face(e: El, group: &str, radius: f32) -> El {
+    let face = col().absolute(0.0, 0.0).w_full().h_full().radius(radius).paint_order(-1).matched(format!("current-{group}"))
+        // Short, because while it glides Rune draws it above the labels.
+        .matched_motion(rune::Curve::tween(0.22, rune::Easing::EASE_OUT));
+    let face = if outdoor() {
+        face.fill(c(hud::ACCENT))
+    } else {
+        face.linear_gradient(180.0, [(0.0, c("#32baff")), (1.0, c("#1597ee"))]).shadow(0.0, 24.0, ca(50, 186, 255, 0.55))
+    };
+    e.child(face)
 }
 
 /// `.rem-input`: a named single-line text field.

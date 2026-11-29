@@ -92,7 +92,7 @@ pub const SCENES: &[(&str, Scene)] = &[
     }),
     ("identity", |s| {
         lists(s);
-        s.msg.identity_open = true;
+        s.go(crate::shell::Screen::Identity);
     }),
     ("peer-menu", |s| {
         chat(s);

@@ -102,7 +102,7 @@ fn rail_and_masthead_reach_every_screen_by_keyboard() {
         press(&mut rt, Key::Tab);
         stops.push(focused(&rt));
     }
-    for want in ["Node", "Sync", "New message", "Messages · 1", "Settings", "About"] {
+    for want in ["Announce", "Sync messages", "New message", "Messages · 1", "Settings", "About"] {
         assert!(stops.iter().any(|s| s == want), "{want} not reached: {stops:?}");
     }
     let mut u = ui(scenes::lists);
@@ -238,6 +238,20 @@ fn compose_checks_the_address() {
     messages::compose(&mut u, Some("0123456789abcdef0123456789abcdee".into()));
     u.answer("/api/v1/announces?destination_hash=", Reply::Ok(json!({"announces": []})));
     assert_eq!(u.msg.selected.as_ref().unwrap()["display_name"], "Unknown Peer");
+
+    // The Rust daemon ignores the filter and lists every announce: the matching one wins, never the first.
+    let want = "0123456789abcdef0123456789abcdee";
+    let mut u = ui(scenes::lists);
+    messages::compose(&mut u, Some(want.into()));
+    u.answer("/api/v1/announces?destination_hash=", Reply::Ok(json!({"announces": [
+        {"destination_hash": "ffffffffffffffffffffffffffffffff", "display_name": "Someone else"},
+        {"destination_hash": want, "display_name": "The one asked for"}]})));
+    assert_eq!(u.msg.selected.as_ref().unwrap()["display_name"], "The one asked for");
+
+    let mut u = ui(scenes::lists);
+    messages::compose(&mut u, Some(want.into()));
+    u.answer("/api/v1/announces?destination_hash=", Reply::Ok(json!({"announces": [{"destination_hash": "ffffffffffffffffffffffffffffffff", "display_name": "Someone else"}]})));
+    assert_eq!(u.msg.selected.as_ref().unwrap()["destination_hash"], want);
 }
 
 #[test]
@@ -287,7 +301,7 @@ fn out_of_reach_keeps_earlier_data_in_view() {
         scenes::chat(s);
         s.apply(Event::Link(false));
     });
-    assert!(shows(&rt, "Daemon out of reach") && shows(&rt, "hello from A"));
+    assert!(shows(&rt, "Mesh out of reach") && shows(&rt, "hello from A"));
 }
 
 // --- live: two disposable daemons (two-peers.sh) ---
@@ -388,7 +402,8 @@ fn a_click_raises_the_governing_controllers_action() {
         ("Save route-card.txt", ("MessagesClient", "save_attachment")),
         ("Add Files", ("MessagesClient", "add_files")),
         ("Send", ("MessagesClient", "send_message")),
-        ("Node", ("ShellClient", "go")),
+        ("Announce", ("ShellClient", "announce")),
+        ("Sync messages", ("ShellClient", "sync")),
     ] {
         if rt.state.msg.menu.is_some() {
             // Close an open menu as a person does: a click outside it.
@@ -399,8 +414,8 @@ fn a_click_raises_the_governing_controllers_action() {
         }
         assert!(click(&mut rt, label), "{label} not on screen");
         assert_eq!(rt.state.last_action, Some(want), "{label}");
-        if label == "Node" {
-            assert_eq!(rt.state.screen, Screen::Propagation);
+        if label == "Announce" {
+            assert!(rt.state.waiting().iter().any(|(_, r)| r.method == "GET" && r.path.contains("announce")), "Announce asks the daemon to announce");
         }
     }
 }
@@ -457,5 +472,15 @@ fn the_window_icon_follows_the_chosen_style() {
     for bytes in [crate::ICON_NIGHT, crate::ICON_OUTDOOR] {
         let img = image::load_from_memory(bytes).expect("a PNG");
         assert_eq!((img.width(), img.height()), (256, 256));
+    }
+}
+
+#[test]
+fn window_buttons_ask_the_frame_loop_to_minimize_maximize_and_close() {
+    use crate::shell::WindowOp;
+    let mut u = ui(scenes::lists);
+    for (op, want) in [("minimize", WindowOp::Minimize), ("maximize", WindowOp::Maximize), ("close", WindowOp::Close)] {
+        crate::controllers::pick(&crate::controllers::SHELL, "window", "do", op)(&mut u);
+        assert_eq!(u.window_op, Some(want), "{op}");
     }
 }
