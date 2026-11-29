@@ -77,6 +77,69 @@ impl Style {
     }
 }
 
+/// The frosted-glass look of Night ops: on, off, or decided by the platform.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum Glass {
+    /// On, except on a Raspberry Pi or when the window draws on the CPU.
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
+impl Glass {
+    pub fn parse(s: &str) -> Option<Glass> {
+        match s.trim() {
+            "auto" => Some(Glass::Auto),
+            "on" => Some(Glass::On),
+            "off" => Some(Glass::Off),
+            _ => None,
+        }
+    }
+
+    pub fn slug(self) -> &'static str {
+        match self {
+            Glass::Auto => "auto",
+            Glass::On => "on",
+            Glass::Off => "off",
+        }
+    }
+
+    /// Whether to draw glass on a platform that is weak (`weak`) or not.
+    pub fn on(self, weak: bool) -> bool {
+        match self {
+            Glass::Auto => !weak,
+            Glass::On => true,
+            Glass::Off => false,
+        }
+    }
+}
+
+/// A platform where blurring costs too much: a Raspberry Pi, or Mesa's CPU renderer chosen for the
+/// window (the Pi's start script does that; `WGPU_ADAPTER_NAME=llvmpipe`).
+pub fn weak_platform() -> bool {
+    static WEAK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *WEAK.get_or_init(|| {
+        let cpu = std::env::var("WGPU_ADAPTER_NAME").is_ok_and(|n| ["llvmpipe", "lavapipe", "swiftshader"].iter().any(|s| n.to_lowercase().contains(s)));
+        let pi = std::fs::read_to_string("/proc/device-tree/model").is_ok_and(|m| m.contains("Raspberry Pi"));
+        cpu || pi
+    })
+}
+
+static GLASS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// True while Night ops draws frosted glass (never outdoors: the HUD is opaque plates).
+pub fn glass() -> bool {
+    !outdoor() && GLASS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_glass(on: bool) {
+    GLASS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// CSS `blur(16px)`, as YARA 1.x's `.rem-bar`.
+const FROST: f32 = 16.0;
+
 static OUTDOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// True while the outdoor HUD style is in use instead of REM Night ops.
@@ -188,8 +251,19 @@ fn caps(s: &str, size: f32, weight: f32, tracking: f32) -> El {
 /// The window backdrop: navy gradient with REM's 26 px grid feel.
 pub fn backdrop(child: El) -> El {
     let e = col().key("backdrop").w_full().h_full();
-    let e = if outdoor() { e.fill(c(hud::SURFACE)) } else { e.linear_gradient(170.0, [(0.0, c("#030914")), (0.44, c("#091632")), (1.0, c("#06142f"))]) };
-    e.child(child)
+    if outdoor() {
+        return e.fill(c(hud::SURFACE)).child(child);
+    }
+    let e = e.linear_gradient(170.0, [(0.0, c("#030914")), (0.44, c("#091632")), (1.0, c("#06142f"))]);
+    if !glass() {
+        return e.child(child);
+    }
+    // REM's page as YARA 1.x draws it: two blue glows and a 26 px grid, which the glass frosts.
+    let glow = |at: [f32; 2], r: f32, a: f32, rgb: (u8, u8, u8)| col().w_full().h_full().radial_gradient(at, r, [(0.0, ca(rgb.0, rgb.1, rgb.2, a)), (1.0, ca(rgb.0, rgb.1, rgb.2, 0.0))]);
+    let line = ca(34, 69, 115, 0.11);
+    let rows = col().absolute(0.0, 0.0).w_full().h_full().gap(25.0).children((0..120).map(|_| col().w_full().h(1.0).fill(line)));
+    let cols = row().absolute(0.0, 0.0).w_full().h_full().gap(25.0).children((0..200).map(|_| col().w(1.0).h_full().fill(line)));
+    e.child(rows).child(cols).child(glow([0.78, -0.15], 900.0, 0.34, (35, 124, 255)).child(glow([-0.05, 1.0], 700.0, 0.2, (10, 164, 255)).child(child)))
 }
 
 /// `.rem-panel`
@@ -198,7 +272,9 @@ pub fn panel(key: &str) -> El {
     if outdoor() {
         e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
     } else {
-        e.border(1.0, ca(74, 120, 193, 0.33)).linear_gradient(150.0, [(0.0, ca(9, 25, 55, 0.9)), (1.0, ca(7, 16, 37, 0.92))])
+        let a = if glass() { 0.62 } else { 1.0 };
+        let e = e.border(1.0, ca(74, 120, 193, 0.33)).linear_gradient(150.0, [(0.0, ca(9, 25, 55, 0.9 * a)), (1.0, ca(7, 16, 37, 0.92 * a))]);
+        if glass() { e.backdrop_blur(FROST) } else { e }
     }
 }
 
@@ -221,7 +297,9 @@ pub fn bar(key: &str) -> El {
     if outdoor() {
         e.border(1.0, c(hud::LINE)).fill(c(hud::RAISED))
     } else {
-        e.border(1.0, ca(74, 137, 214, 0.28)).linear_gradient(135.0, [(0.0, ca(5, 21, 43, 0.88)), (1.0, ca(3, 13, 33, 0.88))]).shadow(18.0, 40.0, ca(1, 6, 19, 0.28))
+        let a = if glass() { 0.7 } else { 1.0 };
+        let e = e.border(1.0, ca(74, 137, 214, 0.28)).linear_gradient(135.0, [(0.0, ca(5, 21, 43, 0.88 * a)), (1.0, ca(3, 13, 33, 0.88 * a))]).shadow(18.0, 40.0, ca(1, 6, 19, 0.28));
+        if glass() { e.backdrop_blur(FROST) } else { e }
     }
 }
 
@@ -444,6 +522,16 @@ mod tests {
     fn contrast(a: &str, b: &str) -> f64 {
         let (x, y) = (lum(a), lum(b));
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    #[test]
+    fn glass_is_off_on_weak_platforms_only_in_auto() {
+        use super::Glass;
+        assert!(Glass::Auto.on(false) && !Glass::Auto.on(true));
+        assert!(Glass::On.on(true) && !Glass::Off.on(false));
+        for g in [Glass::Auto, Glass::On, Glass::Off] {
+            assert_eq!(Glass::parse(g.slug()), Some(g));
+        }
     }
 
     #[test]

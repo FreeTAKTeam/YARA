@@ -73,6 +73,8 @@ pub struct Ui {
     pub restart: bool,
     /// Night ops, Outdoor, or following the system's light/dark setting (Settings › Style).
     pub style: rem::Style,
+    /// Night ops' frosted glass: Auto (off on weak platforms), On or Off (Settings › Appearance).
+    pub glass: rem::Glass,
     /// Seconds since start, from the frame clock; timers compare against it.
     pub now: f64,
 }
@@ -113,6 +115,7 @@ impl Ui {
             managed: false,
             restart: false,
             style: rem::Style::default(),
+            glass: rem::Glass::default(),
             now: 0.0,
         };
         s.load_start();
@@ -295,6 +298,11 @@ pub fn set_window_icon(style: rem::Style) {
     }
 }
 
+/// The glass choice made in Settings, for every profile on this machine.
+pub fn glass_file() -> std::path::PathBuf {
+    profiles::root().join("yara-2-glass")
+}
+
 fn init() -> Ui {
     let args = rune::extra_args();
     let address = args.iter().position(|a| a == "--daemon").and_then(|i| args.get(i + 1)).map_or(DEFAULT_DAEMON, String::as_str);
@@ -303,6 +311,12 @@ fn init() -> Ui {
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(address))), address);
     s.managed = args.iter().any(|a| a == "--managed");
     s.style = chosen_style(headless);
+    // YARA_GLASS (auto, on, off) overrides the saved choice; scenes default to no glass.
+    s.glass = match std::env::var("YARA_GLASS").ok().and_then(|v| rem::Glass::parse(&v)) {
+        Some(g) => g,
+        None if headless => rem::Glass::Off,
+        None => std::fs::read_to_string(glass_file()).ok().and_then(|v| rem::Glass::parse(&v)).unwrap_or_default(),
+    };
     s.ids.running = profiles::read(&profiles::root()).map_or_else(|_| "default".into(), |r| r.active);
     // `--open HASH`: open that conversation at start, as the web build's `/messages/HASH` route does.
     if let Some(h) = args.iter().position(|a| a == "--open").and_then(|i| args.get(i + 1)) {
@@ -387,6 +401,7 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
 
 pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     rem::set_outdoor(s.style.outdoor(cx.system_dark()));
+    rem::set_glass(s.glass.on(rem::weak_platform() || cx.renderer_kind().is_cpu()));
     let k = &rem::kit();
     if shell::starting(s) {
         let mut layer = Vec::new();

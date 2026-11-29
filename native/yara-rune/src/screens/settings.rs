@@ -498,9 +498,23 @@ fn appearance_view(s: &Ui) -> El {
         Style::Night => "The REM night-ops look: navy glass and cyan.",
         Style::Outdoor => "The R3AKT UAS field look: black-green with phosphor green, amber and red.",
     };
-    col().w_full().max_w(640.0).self_center().child(
-        rem::panel("appearance").w_full().gap(12.0).child(rem::label("Style")).child(picker).child(rem::muted(note)),
-    )
+    let g = |name: &str, to: rem::Glass| rem::tab(name, s.glass == to, pick(&SHELL, "glass", "to", to.slug()));
+    let glass = rem::bar("glass").w_full().padding(4.0).gap(4.0).role("tablist").label("Glass effect")
+        .child(g("Auto", rem::Glass::Auto))
+        .child(g("On", rem::Glass::On))
+        .child(g("Off", rem::Glass::Off));
+    let weak = rem::weak_platform();
+    let glass_note = match s.glass {
+        rem::Glass::Auto if weak => "Auto: off here, because this computer draws on the CPU or is a Raspberry Pi.",
+        rem::Glass::Auto => "Auto: on here. It turns off on a Raspberry Pi and when the window draws on the CPU.",
+        rem::Glass::On if weak => "On. Blurring is slow on this computer; Auto would turn it off.",
+        rem::Glass::On => "Frosted panels over REM's grid.",
+        rem::Glass::Off => "Solid panels, the lightest to draw.",
+    };
+    let glass_note = if s.style == Style::Outdoor { "Night ops only: Outdoor draws solid plates." } else { glass_note };
+    col().w_full().max_w(640.0).self_center().gap(16.0)
+        .child(rem::panel("appearance").w_full().gap(12.0).child(rem::label("Style")).child(picker).child(rem::muted(note)))
+        .child(rem::panel("glass-effect").w_full().gap(12.0).child(rem::label("Glass effect")).child(glass).child(rem::muted(glass_note)))
 }
 
 fn interfaces_view(s: &Ui, k: &Kit) -> El {

@@ -210,6 +210,13 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "sync" => s.sync_messages(),
         "new_message" => s.compose_new(),
         "restart" => s.restart = true,
+        "glass" => {
+            let Some(g) = rem::Glass::parse(field(&a, "to")) else { return };
+            s.glass = g;
+            if let Err(e) = std::fs::write(crate::glass_file(), g.slug()) {
+                s.alert(format!("The glass setting applies now but could not be saved for the next start: {e}"));
+            }
+        }
         "style" => {
             let Some(st) = rem::Style::parse(field(&a, "to")) else { return };
             s.style = st;
