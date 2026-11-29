@@ -5,6 +5,8 @@ on:
   push:
     tags:
       - 'v*'
+      # YARA 2.x (the native client on the yara-2 branch) is not built by this Electron pipeline.
+      - '!v2.*'
 
 permissions:
   contents: read

@@ -1,0 +1,77 @@
+YARA v2.0.0-alpha.1 is the first build of YARA 2: the same chat client, rebuilt as a native Rust application. The Electron/Vue frontend is replaced by a native window drawn with [Rune](https://github.com/anomalyco/rune) through the Dionysus UI Kit from DigitalRust. The daemon, its API and your profile are unchanged.
+
+**This is an alpha for Linux x64 only.** YARA 1.x stays the supported version; it continues on the `main` branch and YARA 2 develops on the `yara-2` branch.
+
+## What changes
+
+- **Native client.** One Rust executable draws every YARA screen.
+  - There is no browser engine and no Node.js. Nothing is embedded except fonts and icons.
+  - It talks to the same `reticulumd` over the same loopback REST/WebSocket API as YARA 1.x.
+- **Every YARA 1.x screen is rebuilt in the same REM look:**
+  - **Messages:** conversations and announces with search, and your identity card.
+  - **Conversations:** paged history with delivery states, Cancel/Retry/Delete, attachments, a delivery-method menu and a custom display name.
+  - **Settings → Interfaces:** transport, import/export, and Add/Edit with every interface type and RNode presets.
+  - **Settings → Propagation**, **About**, and **Profile icon** (all Material Design Icons).
+- **Dionysus controllers.** Every view sends what you do to the controller that governs it. The controller checks it before anything is sent; then the screen asks the daemon. The daemon stays the authority for every message and setting.
+- **Fixed instead of copied** (each failed in 1.x):
+  - Dismissing Community Interfaces now saves.
+  - TCP servers saved with host/port show their address and status.
+  - Every profile icon name now reaches peers.
+  - Message details show real dates.
+  - A message arriving live can't appear twice.
+
+## Measured against YARA 1.x
+
+Same machine, the same daemon and a profile with 2,000 messages; medians of 5 runs on Linux. The full method and raw data are in [`native/yara-rune/evidence/bench`](https://github.com/FreeTAKTeam/YARA/blob/yara-2/native/yara-rune/evidence/bench/README.md).
+
+| | YARA 1.x (Electron) | YARA 2 alpha |
+|---|---|---|
+| Frontend memory, idle (PSS) | 309 MiB | 49 MiB (−84%) |
+| Launch to usable chat | 0.67 s | 0.08 s (−88%) |
+| Frontend download, compressed | 105.8 MB | 12.6 MB (−88%) |
+| Scrolling 2,000 messages | 60 FPS | 60 FPS (frame CPU p99 8.6 ms) |
+
+## Running it
+
+1. Download `YARA-2.0.0-alpha.1-linux-x64.tar.gz` (35.5 MB, daemon included; the YARA 1.x `.deb` is 136 MB) and extract it.
+2. Run `./yara-2` from the extracted folder.
+
+**If YARA 1.x is running,** the native window opens on its daemon, so you can use both side by side on the same messages.
+
+**Otherwise** it starts the bundled daemon on your YARA profile (`~/.yara`, or the identity you selected in YARA 1.x) and stops it when the window closes. Your profile must already exist: run YARA 1.x once to create it or to import from MeshChat.
+
+`RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
+
+**Needs:**
+- Linux x64 with glibc 2.35 or newer: Debian 12, Ubuntu 22.04, or newer.
+- A Vulkan driver (Mesa), on Wayland or X11.
+
+## Not in this alpha
+
+- **Other platforms:** no Windows, macOS or Raspberry Pi builds yet.
+- **No installer:** there is no `.deb`.
+- **Identities:** to manage identities, use YARA 1.x's **Manage identities**; YARA 2 follows the identity selected there.
+- **Restart:** "Restart Now" is not offered; close and reopen YARA after interface changes.
+- **Audio:** received clips can be saved but not played.
+- **Images:** Low/Medium/High images are sent as JPEG instead of WebP.
+- **Times:** times are shown in UTC.
+
+## What is checked
+
+**Tests and measurements:**
+- 51 automated tests, including the controller contract, mouse clicks on rendered views and screen-reader names.
+- Two live-daemon tests:
+  - every screen loads from a real daemon;
+  - two peers exchange a message, which arrives once through the live update.
+- Benchmark runs on Linux under GNOME/Wayland.
+
+**Not checked:**
+- **Input:** real mouse and keyboard input was exercised under X11. On Wayland it ran only through the app's own scripted input.
+- **Screen reader:** not checked by a person.
+- **Untested here:** physical radios, Windows and macOS.
+
+The bundled daemon is LXMF-rs commit `1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45` with YARA's history-import, Backbone Client and contact-name patches, the same as YARA 1.0.0-beta.4.
+
+**Known issue:** a daemon started by `yara-2` stops when the window closes. One started by YARA 1.x keeps running until YARA 1.x quits.
+
+This is an unsigned alpha. Back up `~/.yara` before trying it. Voice calls and NomadNet are outside YARA's scope.

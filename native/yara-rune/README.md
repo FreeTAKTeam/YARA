@@ -182,6 +182,25 @@ The two live tests need the peers from `two-peers.sh`:
 - **Every screen loads:** every screen loads its data from a real daemon with no error.
 - **Live exchange:** A sends to B through the native client. A reaches *Delivered*, and B's open conversation shows the message exactly once, brought in by the WebSocket event.
 
+## Releases (YARA 2)
+
+This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) continues on `main`. The release notes are in `RELEASE-NOTES.md`.
+
+`package.sh` builds the Linux x64 bundle. It contains:
+- the native client, built against glibc 2.36 with `cargo zigbuild`;
+- the `yara-2` start script (`yara-2.sh`);
+- a `reticulumd` built from LXMF-rs `1e0e7ef1` with YARA's patches;
+- the web assets that daemon serves;
+- every license.
+
+The exact build commands are at the top of `package.sh`. The binaries need glibc 2.35 or newer (Debian 12, Ubuntu 22.04, and later).
+
+```bash
+bash package.sh /path/to/reticulumd
+```
+
+The Electron release workflow (`.github/workflows/build.yml`) skips `v2.*` tags, so YARA 2 releases are published from this bundle.
+
 ## Fallback
 
 Use the app as before: a release build, or from source as in [Run from source](../../docs/rust-poc.md#run-from-source). Nothing in this folder is involved, and deleting it removes the experiment.
