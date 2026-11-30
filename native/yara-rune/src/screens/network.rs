@@ -13,7 +13,7 @@ use crate::daemon::{Reply, Req};
 use crate::rem::{self, Btn, tone};
 use crate::screens::settings::{err_text, num, screen, stat, time_ago, txt};
 use digitalrust_client_core::controller::Action;
-use dionysus_visualization::galaxy::{Frame, Galaxy, HUBS_FROM_ZOOM, Target, around};
+use dionysus_visualization::galaxy::{Frame, Galaxy, Target, around};
 use dionysus_visualization::{Edge, EdgeKind, Graph, Node, Point, Property, Viewport, pt};
 use rune::{Color, Drag, El, Key, KeyEvent, LineCap, LiveRegion, Phase, Shape, Tx, WheelEvent, canvas, col, row, text};
 use rune_kit::Kit;
@@ -26,15 +26,17 @@ const DEVICE: &str = "This device";
 const ASPECTS: [(&str, &str); 2] = [("lxmf.delivery", "LXMF peer"), ("nomadnetwork.node", "Nomad Network node")];
 /// MeshChat's auto update period.
 const EVERY: f64 = 5.0;
-/// Below this zoom no star is named and they are too small to tell apart: each cluster is one bubble.
-pub const BUBBLES: f32 = HUBS_FROM_ZOOM;
 /// How fast (radians per second) a star next to its cluster's centre turns; farther ones turn slower.
 const SPIN: f32 = 0.12;
 /// Depth layers: this device and its interfaces, then peers by hop count, the last layer holding
 /// everything at least this many hops away.
-const LAYERS: u32 = 4;
-/// How much more than the fitted zoom each layer past the first hop needs to fade fully in.
-const STEP: f32 = 0.3;
+const LAYERS: u32 = 6;
+/// Zoom, as a share of the fitted zoom, from one level to the next: zooming in by this much brings
+/// the next hop to the front.
+const STEP: f32 = 0.35;
+/// Below this level the whole network is the galaxy: each cluster a translucent bubble with only its
+/// first hop showing through. The fitted view starts here.
+const GALAXY: f32 = 0.5;
 
 static STILL: AtomicBool = AtomicBool::new(false);
 
@@ -43,11 +45,22 @@ pub fn set_still(on: bool) {
     STILL.store(on, Ordering::Relaxed);
 }
 
-/// Whether the galaxy turns now (the window redraws each frame while it does): on screen, zoomed in
-/// past the bubbles, with stars, and motion allowed. Headless scenes (no daemon link) stand still,
-/// so their screenshots settle and repeat.
+/// Whether the galaxy turns now (the window redraws each frame while it does): on screen, with
+/// stars, and motion allowed. Headless scenes (no daemon link) stand still, so their screenshots
+/// settle and repeat.
 pub fn moving(s: &Ui) -> bool {
-    s.link.is_some() && s.screen == crate::shell::Screen::Network && !STILL.load(Ordering::Relaxed) && s.net.view.is_some_and(|v| v.zoom >= BUBBLES) && !s.net.frame.stars.is_empty()
+    s.link.is_some() && s.screen == crate::shell::Screen::Network && !STILL.load(Ordering::Relaxed) && !s.net.frame.stars.is_empty()
+}
+
+/// How far in the zoom is: 0 at the fitted view, one more for each [`STEP`] closer. Below
+/// [`GALAXY`] it is the galaxy; from there the hop at the front is this level, at least 1.
+pub fn level(s: &Ui) -> f32 {
+    s.net.view.map_or(0.0, |v| (v.zoom / s.net.fit.max(0.01) - 1.0) / STEP)
+}
+
+/// The hop at the front at `level`, None at the galaxy level.
+fn front(level: f32) -> Option<f32> {
+    (level >= GALAXY).then(|| level.clamp(1.0, LAYERS as f32))
 }
 
 /// A node's depth: 0 for this device and its interfaces, else its hop count, at most [`LAYERS`].
@@ -60,14 +73,22 @@ pub fn depth(n: &Node) -> u32 {
     hops.clamp(1, LAYERS)
 }
 
-/// How much of a star at `depth` shows when zoomed `reach` times the fitted zoom: the nearest
-/// layers always, each farther one fading in over the next [`STEP`] of zoom, as nearer stars of a
-/// real galaxy show first and farther ones only when you look closer.
-pub fn fade(depth: u32, reach: f32) -> f32 {
-    if depth <= 1 {
+/// How much of a star at `depth` shows at `level`. This device and its interfaces always. At the
+/// galaxy level the first hop, through the bubbles. Then the hop at the front fully, the next one
+/// faded in the distance, nothing farther; hops you zoomed past fade out behind you.
+pub fn fade(depth: u32, level: f32) -> f32 {
+    if depth == 0 {
         return 1.0;
     }
-    ((reach - 1.0 - STEP * (depth - 2) as f32) / STEP).clamp(0.0, 1.0)
+    let Some(front) = front(level) else { return if depth == 1 { 0.8 } else { 0.0 } };
+    let ahead = depth as f32 - front;
+    if ahead < 0.0 {
+        (1.0 + ahead).max(0.0)
+    } else if ahead <= 1.0 {
+        1.0 - 0.65 * ahead
+    } else {
+        (0.35 * (2.0 - ahead)).max(0.0)
+    }
 }
 
 /// `f` at time `t`: each star turned about its cluster's centre, inner and nearer ones faster, as a
@@ -97,14 +118,14 @@ pub fn spun(f: &Frame, g: &Graph, t: f64) -> Frame {
     out
 }
 
-/// `f` keeping only the stars that show at `reach` (and the selected one), each with its opacity;
+/// `f` keeping only the stars that show at `level` (and the selected one), each with its opacity;
 /// links to a star not shown go too.
-pub fn layered(mut f: Frame, g: &Graph, reach: f32, sel: Option<usize>) -> (Frame, Vec<f32>) {
+pub fn layered(mut f: Frame, g: &Graph, level: f32, sel: Option<usize>) -> (Frame, Vec<f32>) {
     let key = |p: Point| (p.x.to_bits(), p.y.to_bits());
     let mut gone = std::collections::HashSet::new();
     let mut alpha = Vec::new();
     f.stars.retain(|st| {
-        let a = if sel == Some(st.node) { 1.0 } else { fade(depth(&g.nodes[st.node]), reach) };
+        let a = if sel == Some(st.node) { 1.0 } else { fade(depth(&g.nodes[st.node]), level) };
         if a <= 0.0 {
             gone.insert(key(st.at));
             return false;
@@ -117,11 +138,10 @@ pub fn layered(mut f: Frame, g: &Graph, reach: f32, sel: Option<usize>) -> (Fram
 }
 
 /// The frame as drawn now, with each star's opacity: turning unless the galaxy stands still, and
-/// only as deep as the zoom reaches.
+/// only the layers the zoom is at.
 fn shown(s: &Ui) -> (Frame, Vec<f32>) {
     let f = if moving(s) { spun(&s.net.frame, &s.net.graph, s.now) } else { s.net.frame.clone() };
-    let reach = s.net.view.map_or(1.0, |v| v.zoom / s.net.fit.max(0.01));
-    layered(f, &s.net.graph, reach, selected(s))
+    layered(f, &s.net.graph, level(s), selected(s))
 }
 
 #[derive(Default)]
@@ -300,15 +320,8 @@ fn rebuild(s: &mut Ui) {
     reframe(s);
 }
 
-/// The frame at `zoom`; zoomed out past [`BUBBLES`], every cluster folded into its bubble.
 fn frame_at(n: &State, zoom: f32) -> Frame {
-    let w = weights(&n.graph);
-    if zoom >= BUBBLES {
-        return n.galaxy.frame(&n.graph, Some(&w), zoom);
-    }
-    let mut all = n.galaxy.clone();
-    all.collapsed.extend(all.clusters().into_iter().map(|(k, _)| k));
-    all.frame(&n.graph, Some(&w), zoom)
+    n.galaxy.frame(&n.graph, Some(&weights(&n.graph)), zoom)
 }
 
 fn reframe(s: &mut Ui) {
@@ -348,11 +361,11 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             }
         }
         "fold" => {
-            // A bubble opens by zooming into it, centred.
-            let bounds = s.net.frame.bounds;
+            // At the galaxy level a bubble opens by zooming into it, centred, to the first hop.
+            let (bounds, galaxy, fit) = (s.net.frame.bounds, front(level(s)).is_none(), s.net.fit);
             let centre = s.net.frame.clusters.iter().find(|c| c.key == e).map(|c| c.centre);
-            if let (Some(v), Some(c)) = (s.net.view.as_mut().filter(|v| v.zoom < BUBBLES), centre) {
-                v.zoom_at(BUBBLES * 1.6 / v.zoom, v.to_screen(c), &bounds);
+            if let (Some(v), Some(c), true) = (s.net.view.as_mut(), centre, galaxy) {
+                v.zoom_at(fit * (1.0 + STEP) / v.zoom, v.to_screen(c), &bounds);
                 let at = v.to_screen(c);
                 v.pan_by(v.size.0 / 2.0 - at.x, v.size.1 / 2.0 - at.y, &bounds);
                 s.net.galaxy.collapsed.remove(&e);
@@ -433,6 +446,14 @@ fn drag(s: &mut Ui, g: &mut Drag, _: &mut Tx) {
     match g.phase {
         Phase::Down => s.net.grab = v.pan,
         Phase::Move => pan(s, s.net.grab.x + g.dx - v.pan.x, s.net.grab.y + g.dy - v.pan.y),
+        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 && front(level(s)).is_none() => {
+            // At the galaxy level a press anywhere in a bubble zooms into it.
+            let w = v.to_world(pt(g.x, g.y));
+            match s.net.frame.clusters.iter().find(|c| (w.x - c.centre.x).hypot(w.y - c.centre.y) <= c.rim) {
+                Some(c) => on(&NETWORK, "fold", c.key.clone())(s),
+                None => s.net.selected = None,
+            }
+        }
         Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match shown(s).0.hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
             Some(Target::Star(i)) => on(&NETWORK, "select", s.net.graph.nodes[i].id.clone())(s),
             Some(Target::Cluster(c)) => on(&NETWORK, "fold", s.net.frame.clusters[c].key.clone())(s),
@@ -458,13 +479,13 @@ fn online(n: &Node) -> Option<bool> {
 
 fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
     let (g, hue) = (&s.net.graph, hues());
-    let bubbles = v.zoom < BUBBLES;
+    let bubbles = front(level(s)).is_none();
     let mut sh = Shape::new();
     for c in &f.clusters {
         let p = v.to_screen(c.centre);
         let colour = hue[c.hue % hue.len()];
         let r = c.rim * v.zoom * if c.collapsed && !bubbles { 0.45 } else { 1.0 };
-        sh = sh.fill(disc(p.x, p.y, r, 64), colour.alpha(if bubbles { 0.24 } else if c.collapsed { 0.3 } else { 0.06 })).stroke(disc(p.x, p.y, c.rim * v.zoom, 64), 1.0, colour.alpha(0.45));
+        sh = sh.fill(disc(p.x, p.y, r, 64), colour.alpha(if bubbles { 0.16 } else if c.collapsed { 0.3 } else { 0.06 })).stroke(disc(p.x, p.y, c.rim * v.zoom, 64), if bubbles { 1.5 } else { 1.0 }, colour.alpha(if bubbles { 0.7 } else { 0.45 }));
     }
     for l in &f.links {
         let (a, b) = (v.to_screen(l.a), v.to_screen(l.b));
@@ -503,6 +524,8 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
     let mut els = vec![canvas(shape(s, f, &alpha, v)).absolute(0.0, 0.0).size(v.size.0, v.size.1).a11y_hidden()];
     let at: HashMap<usize, usize> = f.stars.iter().enumerate().map(|(k, st)| (st.node, k)).collect();
     let sel = selected(s);
+    let lv = level(s);
+    let galaxy = front(lv).is_none();
     for c in &f.clusters {
         let p = v.to_screen(c.centre);
         let colour = hue[c.hue % hue.len()];
@@ -510,7 +533,7 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
         let (d, r) = (26.0, c.rim * v.zoom);
         let w = d + 6.0 + c.key.chars().count() as f32 * 7.2;
         let y = if c.collapsed { p.y - d / 2.0 } else if r > 40.0 { p.y - r + 4.0 } else { p.y - r - d - 2.0 };
-        let state = if v.zoom < BUBBLES { "press to zoom in" } else if c.collapsed { "folded, press to unfold" } else { "press to fold" };
+        let state = if galaxy { "press to zoom in" } else if c.collapsed { "folded, press to unfold" } else { "press to fold" };
         let count = row().size(d, d).radius(d / 2.0).center().fill(colour.alpha(0.32)).border(1.0, colour.alpha(0.75)).child(text(c.members.len().to_string()).font(rem::ui(11.5, 700.0)).color(tone::strong()));
         els.push(
             row()
@@ -537,7 +560,7 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             let r = (st.r * v.zoom).max(7.0);
             let on_it = sel == Some(i);
             let mut e = row().key(format!("star-{}", n.id)).absolute(p.x - r, p.y - r).size(2.0 * r, 2.0 * r).radius(r);
-            if st.named || on_it {
+            if (st.named && !galaxy) || on_it {
                 e = e.child(text(n.name.clone()).font(rem::ui(12.0, if on_it { 700.0 } else { 500.0 })).color(tone::strong()).absolute(2.0 * r + 4.0, r - 8.0).size(180.0, 16.0).a11y_hidden());
             }
             els.push(
@@ -550,7 +573,8 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             );
         }
     }
-    els.push(text(format!("Zoom {:.0} %", v.zoom * 100.0)).font(rem::mono(12.0)).color(tone::muted()).absolute(10.0, v.size.1 - 24.0).live_region(LiveRegion::Polite));
+    let at_level = front(lv).map_or("Galaxy".to_owned(), |h| format!("Hop {} in front", h.round()));
+    els.push(text(format!("Zoom {:.0} % · {at_level}", v.zoom * 100.0)).font(rem::mono(12.0)).color(tone::muted()).absolute(10.0, v.size.1 - 24.0).live_region(LiveRegion::Polite));
     els
 }
 
@@ -696,32 +720,23 @@ mod tests {
     fn farther_peers_show_as_the_zoom_reaches_them() {
         let n = sample();
         let f = frame_at(&n, 1.0);
-        let shown = |reach, sel| {
-            let (f, a) = layered(f.clone(), &n.graph, reach, sel);
-            (f.stars.iter().map(|s| n.graph.nodes[s.node].id.clone()).collect::<Vec<_>>(), a, f.links.len())
+        // me, LAN, WAN, aa (1 hop), cc (2 hops), bb (3 hops): each peer's opacity at a level.
+        let peers = |level, sel| {
+            let (f, a) = layered(f.clone(), &n.graph, level, sel);
+            let mut out: Vec<(String, f32)> = f.stars.iter().zip(a).map(|(s, a)| (n.graph.nodes[s.node].id.clone(), (a * 100.0).round() / 100.0)).filter(|(id, _)| id.len() == 2 && id != "me").collect();
+            out.sort_by(|x, y| x.0.cmp(&y.0));
+            out
         };
-        // me, LAN, WAN, aa (1 hop), cc (2 hops), bb (3 hops)
-        let (ids, _, links) = shown(1.0, None);
-        assert!(ids.contains(&"aa".to_owned()) && !ids.contains(&"cc".to_owned()) && !ids.contains(&"bb".to_owned()));
-        assert_eq!(links, 3, "me to each interface, LAN to aa");
-        let (ids, a, _) = shown(1.0 + STEP / 2.0, None);
-        assert!(ids.contains(&"cc".to_owned()) && !ids.contains(&"bb".to_owned()));
-        assert!(a.iter().any(|&x| x > 0.0 && x < 1.0), "two hops is fading in");
-        assert_eq!(shown(1.0 + 2.0 * STEP, None).0.len(), 6, "all in");
-        let bb = n.graph.node_index("bb");
-        assert!(shown(1.0, bb).0.contains(&"bb".to_owned()), "the selected star always shows");
-        assert_eq!((depth(&n.graph.nodes[0]), fade(LAYERS, 0.5)), (0, 0.0));
-    }
-
-    #[test]
-    fn zoomed_out_every_cluster_is_a_bubble() {
-        let n = sample();
-        let near = frame_at(&n, 1.0);
-        let far = frame_at(&n, BUBBLES - 0.05);
-        assert!(near.clusters.iter().all(|c| !c.collapsed) && !near.stars.is_empty());
-        assert!(far.clusters.iter().all(|c| c.collapsed) && far.stars.is_empty());
-        assert_eq!(far.clusters.len(), near.clusters.len());
-        assert!(n.galaxy.collapsed.is_empty(), "the bubbles do not fold anything the person unfolded");
+        let o = |id: &str, a: f32| (id.to_owned(), a);
+        assert_eq!(peers(0.0, None), [o("aa", 0.8)], "galaxy: the first hop through the bubbles");
+        assert_eq!(peers(1.0, None), [o("aa", 1.0), o("cc", 0.35)], "hop 1 in front, hop 2 in the distance");
+        assert_eq!(peers(2.0, None), [o("bb", 0.35), o("cc", 1.0)], "hop 2 in front, hop 3 behind, hop 1 passed");
+        assert_eq!(peers(3.0, None), [o("bb", 1.0)]);
+        assert!(peers(1.5, None).iter().all(|(_, a)| *a > 0.0 && *a < 1.0), "between levels every layer is mid-fade");
+        assert!(peers(0.0, n.graph.node_index("bb")).contains(&o("bb", 1.0)), "the selected star always shows");
+        assert_eq!(fade(0, 4.0), 1.0, "this device and its interfaces always show");
+        let (_, a) = layered(f.clone(), &n.graph, 9.0, None);
+        assert!(a.len() >= 3, "zoomed past the last layer, it stays in front");
     }
 
     #[test]
