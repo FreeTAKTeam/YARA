@@ -57,6 +57,18 @@ pub fn chosen_icon(name: Option<&str>, fg: Option<&str>, bg: Option<&str>) -> El
     row().padding(8.0).radius(6.0).fill(bg).child(icon(i, 24.0).color(fg))
 }
 
+/// A round badge `d` wide for a JSON `lxmf_user_icon`, or None when the peer chose no icon:
+/// the mesh view draws it in place of the plain star.
+pub fn badge(j: &serde_json::Value, d: f32) -> Option<El> {
+    let name = j["icon_name"].as_str().filter(|n| !n.is_empty())?;
+    let (fg, bg) = if crate::rem::outdoor() {
+        (crate::rem::c(crate::rem::hud::ACCENT), crate::rem::c(crate::rem::hud::SELECTED))
+    } else {
+        (j["foreground_colour"].as_str().and_then(hex).unwrap_or(rune::color::hex("#6b7280").unwrap()), j["background_colour"].as_str().and_then(hex).unwrap_or(rune::color::hex("#e5e7eb").unwrap()))
+    };
+    Some(row().size(d, d).radius(d / 2.0).center().fill(bg).child(icon(get(name), d * 0.7).color(fg)).a11y_hidden())
+}
+
 /// The tile for a JSON `lxmf_user_icon` object (`{icon_name, foreground_colour, background_colour}`) or null.
 pub fn from_json(j: &serde_json::Value) -> El {
     user_icon(j["icon_name"].as_str(), j["foreground_colour"].as_str(), j["background_colour"].as_str())

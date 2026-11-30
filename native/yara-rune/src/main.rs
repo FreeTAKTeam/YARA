@@ -65,6 +65,7 @@ pub struct Ui {
     pub settings: screens::settings::State,
     pub form: screens::interface_form::State,
     pub prop: screens::propagation::State,
+    pub net: screens::network::State,
     pub about: screens::about::State,
     pub profile: screens::profile::State,
     pub ids: screens::identities::State,
@@ -118,6 +119,7 @@ impl Ui {
             settings: Default::default(),
             form: Default::default(),
             prop: Default::default(),
+            net: Default::default(),
             about: Default::default(),
             profile: Default::default(),
             ids: Default::default(),
@@ -194,6 +196,7 @@ impl Ui {
             Screen::Interfaces => screens::settings::enter(self),
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
+            Screen::Network => screens::network::enter(self),
             Screen::Identity | Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
             Screen::ProfileIcon => screens::profile::enter(self),
@@ -269,6 +272,7 @@ impl Ui {
         match self.screen {
             Screen::Interfaces => screens::settings::tick(self),
             Screen::Propagation => screens::propagation::tick(self),
+            Screen::Network => screens::network::tick(self),
             _ => {}
         }
     }
@@ -398,7 +402,7 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     if !events.is_empty() {
         s.rx_at = Some(now);
     }
-    let timed = shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
+    let timed = screens::network::moving(s) || shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
     let changed = !events.is_empty() || timed;
     for e in events {
         s.apply(e);
@@ -426,8 +430,8 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
         local::stop();
         tx.relaunch();
     }
-    // The splash's bar moves; otherwise a timer tick each second is enough.
-    tx.wake_at(now + if shell::starting(s) { 1.0 / 30.0 } else { 1.0 });
+    // The splash's bar and the turning galaxy move; otherwise a timer tick each second is enough.
+    tx.wake_at(now + if shell::starting(s) || screens::network::moving(s) { 1.0 / 30.0 } else { 1.0 });
     changed
 }
 
@@ -460,6 +464,7 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
 
 pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     rem::set_outdoor(s.style.outdoor(cx.system_dark()));
+    screens::network::set_still(cx.system_reduced_motion());
     rem::set_glass(s.glass.on(rem::weak_platform() || cx.renderer_kind().is_cpu()));
     // The window's own buttons in YARA's colour, as YARA 1.x's titleBarOverlay symbolColor.
     cx.caption_color(rem::tone::button());
@@ -474,6 +479,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
         Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
+        Screen::Network => screens::network::view(s, k),
         Screen::ProfileIcon => screens::profile::view(s, k),
     };
     let mut layer = Vec::new();

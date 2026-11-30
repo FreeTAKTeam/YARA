@@ -4,6 +4,7 @@ pub mod about;
 pub mod identities;
 pub mod interface_form;
 pub mod messages;
+pub mod network;
 pub mod profile;
 pub mod propagation;
 pub mod settings;
@@ -20,6 +21,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "InterfaceFormClient" => interface_form::dispatch(s, a),
         "PropagationClient" => propagation::dispatch(s, a),
         "AboutClient" => about::dispatch(s, a),
+        "NetworkClient" => network::dispatch(s, a),
         "ProfileClient" => profile::dispatch(s, a),
         "IdentitiesClient" => identities::dispatch(s, a),
         other => unreachable!("no screen owns controller {other}"),

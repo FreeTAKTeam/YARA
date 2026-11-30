@@ -211,7 +211,7 @@ fn load_stats(s: &mut Ui) {
 }
 
 /// One stats entry keyed by interface name, with status/txb/rxb filled from the TCP runtime.
-fn stat(e: &Json) -> Option<(String, Json)> {
+pub fn stat(e: &Json) -> Option<(String, Json)> {
     let key = [&e["short_name"], &e["interface_name"], &e["name"]].into_iter().find_map(|k| k.as_str())?.to_owned();
     let tcp = &e["settings"]["_runtime"]["tcp"];
     // A TCP server has no stream_status, only its latest client's stream: use that rather than "unavailable".
