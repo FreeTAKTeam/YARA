@@ -54,3 +54,4 @@ StartupNotify=true
 DESKTOP
 refresh
 echo "YARA 2 installed in $dest. Start it from your applications, or run: yara-2"
+"$dest/yara-2" --check-deps > /dev/null || { echo; "$dest/yara-2" --check-deps; } || true

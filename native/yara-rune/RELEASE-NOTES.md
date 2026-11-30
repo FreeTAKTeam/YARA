@@ -36,7 +36,7 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
 
 **Needs:**
-- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` (on every desktop and on Raspberry Pi OS), and a Vulkan driver (Mesa), on Wayland or X11.
+- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` (on every desktop and on Raspberry Pi OS), and a Vulkan driver (Mesa), on Wayland or X11. If any is missing, YARA 2 says which and how to install it instead of not opening; `yara-2 --check-deps` checks without starting.
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
 - **macOS:** macOS 11 Big Sur or newer (Metal).
 
