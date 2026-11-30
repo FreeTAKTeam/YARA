@@ -13,8 +13,9 @@ use digitalrust_core::id::Id;
 use base64::Engine;
 use digitalrust_client_core::controller::Gesture;
 use digitalrust_client_core::transport::Record;
-use rune::{Align, El, Icon, ScrollSpec, Side, TextEdit, col, icon, row, text};
+use rune::{Align, El, GrowthSpec, Icon, ScrollSpec, Side, TextEdit, col, icon, row, text};
 use rune_kit::Kit;
+use std::rc::Rc;
 use serde_json::{Value as Json, json};
 
 const PAGE: usize = 30;
@@ -684,7 +685,7 @@ fn empty_state(i: &'static Icon, title: &str, detail: &str) -> El {
 
 fn conversations(s: &Ui) -> El {
     let q = s.msg.search.text.trim().to_lowercase();
-    let mut list = col().w_full().gap(8.0);
+    let list = col().w_full().gap(8.0);
     let Some(rs) = s.chat.conversations.records() else {
         return list.child(rem::muted(match s.chat.conversations.ended {
             Some(Err(_)) => "The daemon is out of reach: no conversations received.",
@@ -695,68 +696,83 @@ fn conversations(s: &Ui) -> El {
     if rs.is_empty() {
         return list.child(empty_state(&INBOX, "No Conversations", "Discover peers on the Announces tab"));
     }
-    let shown: Vec<&Record> = rs.iter().filter(|r| q.is_empty() || [text_of(r, "display_name"), text_of(r, "custom_name"), r.id.as_str()].iter().any(|t| t.to_lowercase().contains(&q))).collect();
+    let shown: Vec<usize> = (0..rs.len()).filter(|&i| { let r = &rs[i]; q.is_empty() || [text_of(r, "display_name"), text_of(r, "custom_name"), r.id.as_str()].iter().any(|t| t.to_lowercase().contains(&q)) }).collect();
     if shown.is_empty() {
         return list.child(empty_state(&SEARCH, "No Search Results", "Your search didn't match any Conversations!"));
     }
-    for r in shown {
-        let peer = peer_of(r);
-        let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
-        let (unread, failed) = (flag(r, "unread"), int_of(r, "failed"));
-        let name = text_of(r, "name").to_owned();
-        let badge = if unread { Some(rem::pill("New", None, tone::accent())) } else if failed > 0 { Some(text("FAILED").font(rem::ui(12.0, 700.0)).color(tone::alert())) } else { None };
-        let a11y = format!("{name}{}{}", if unread { ", new" } else { "" }, if failed > 0 { ", failed" } else { "" });
-        let h = r.id.as_str().to_owned();
-        let mut line = row()
-            .w_full()
-            .gap(10.0)
-            .center_y()
-            .child(mdi::from_json(&peer["lxmf_user_icon"]))
-            .child(col().grow(1.0).shrink().gap(2.0).child(text(name).font(rem::ui(16.0, 700.0)).color(if unread || failed > 0 { tone::accent() } else { tone::strong() })).child(text(ago(int_of(r, "updated"))).font(rem::body(12.5)).color(tone::muted())));
-        if let Some(b) = badge {
-            line = line.child(b);
-        }
-        list = list.child(row_card(format!("c-{h}"), active, a11y, pick_on(&MESSAGES, "open", &h, "from", "conversations")).child(line));
+    virtual_list("conversation-rows", shown.into(), |s| s.chat.conversations.records(), "c-", conversation_row)
+}
+
+/// A sidebar list built only where it shows (Rune's virtual rows): a busy mesh lists hundreds of
+/// peers, and building all of them made every frame of the Messages screen slow.
+fn virtual_list(key: &str, rows: Rc<[usize]>, records: fn(&Ui) -> Option<&[Record]>, prefix: &'static str, build: fn(&Ui, &Record) -> El) -> El {
+    fn at<'a>(s: &'a Ui, records: fn(&Ui) -> Option<&[Record]>, rows: &[usize], i: usize) -> Option<&'a Record> {
+        rows.get(i).and_then(|&n| records(s)?.get(n))
     }
-    list
+    let keys = rows.clone();
+    col().key(key).w_full().gap(8.0).growth(GrowthSpec::default()).virtual_rows(
+        rows.len(),
+        74.0,
+        move |s: &Ui, i| at(s, records, &keys, i).map_or_else(|| format!("{prefix}{i}"), |r| format!("{prefix}{}", r.id.as_str())).into(),
+        move |s: &Ui, i| at(s, records, &rows, i).map_or_else(col, |r| build(s, r)),
+    )
+}
+
+fn conversation_row(s: &Ui, r: &Record) -> El {
+    let peer = peer_of(r);
+    let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
+    let (unread, failed) = (flag(r, "unread"), int_of(r, "failed"));
+    let name = text_of(r, "name").to_owned();
+    let badge = if unread { Some(rem::pill("New", None, tone::accent())) } else if failed > 0 { Some(text("FAILED").font(rem::ui(12.0, 700.0)).color(tone::alert())) } else { None };
+    let a11y = format!("{name}{}{}", if unread { ", new" } else { "" }, if failed > 0 { ", failed" } else { "" });
+    let h = r.id.as_str().to_owned();
+    let mut line = row()
+        .w_full()
+        .gap(10.0)
+        .center_y()
+        .child(mdi::from_json(&peer["lxmf_user_icon"]))
+        .child(col().grow(1.0).shrink().gap(2.0).child(text(name).font(rem::ui(16.0, 700.0)).color(if unread || failed > 0 { tone::accent() } else { tone::strong() })).child(text(ago(int_of(r, "updated"))).font(rem::body(12.5)).color(tone::muted())));
+    if let Some(b) = badge {
+        line = line.child(b);
+    }
+    row_card(format!("c-{h}"), active, a11y, pick_on(&MESSAGES, "open", &h, "from", "conversations")).child(line)
 }
 
 fn announces(s: &Ui) -> El {
     let q = s.msg.search.text.trim().to_lowercase();
-    let mut list = col().w_full().gap(8.0);
+    let list = col().w_full().gap(8.0);
     let Some(rs) = s.chat.peers.records() else {
         return list.child(rem::muted(if s.chat.peers.ended.is_some() { "The daemon did not list announces." } else { "Loading announces…" }));
     };
     if rs.is_empty() {
         return list.child(empty_state(&QUESTION, "No Peers Discovered", "Waiting for someone to announce!"));
     }
-    let mut shown: Vec<&Record> = rs.iter().filter(|r| q.is_empty() || [text_of(r, "display_name"), text_of(r, "custom_name"), r.id.as_str()].iter().any(|t| t.to_lowercase().contains(&q))).collect();
+    let mut shown: Vec<usize> = (0..rs.len()).filter(|&i| { let r = &rs[i]; q.is_empty() || [text_of(r, "display_name"), text_of(r, "custom_name"), r.id.as_str()].iter().any(|t| t.to_lowercase().contains(&q)) }).collect();
     if shown.is_empty() {
         return list.child(empty_state(&SEARCH, "No Search Results", "Your search didn't match any Peers!"));
     }
-    shown.sort_by_key(|r| -int_of(r, "heard"));
+    shown.sort_by_key(|&i| -int_of(&rs[i], "heard"));
     // The daemon can return several announces for one peer; show each peer once, by its newest (as the web build's peers map does).
     let mut seen = std::collections::HashSet::new();
-    shown.retain(|r| seen.insert(r.id.as_str()));
-    for r in shown {
-        let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
-        let name = text_of(r, "name").to_owned();
-        let mut sub = vec![ago(int_of(r, "heard"))];
-        if !text_of(r, "snr").is_empty() {
-            sub.push(format!("SNR {}", text_of(r, "snr")));
-        }
-        list = list.child(
-            row_card(format!("a-{}", r.id.as_str()), active, name.clone(), pick_on(&MESSAGES, "open", r.id.as_str(), "from", "announces")).child(
-                row()
-                    .w_full()
-                    .gap(10.0)
-                    .center_y()
-                    .child(mdi::from_json(&peer_of(r)["lxmf_user_icon"]))
-                    .child(col().grow(1.0).shrink().gap(2.0).child(text(name).font(rem::ui(16.0, 700.0)).color(tone::strong())).child(text(sub.join(" • ")).font(rem::body(12.5)).color(tone::muted()))),
-            ),
-        );
+    shown.retain(|&i| seen.insert(rs[i].id.as_str()));
+    virtual_list("announce-rows", shown.into(), |s| s.chat.peers.records(), "a-", announce_row)
+}
+
+fn announce_row(s: &Ui, r: &Record) -> El {
+    let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
+    let name = text_of(r, "name").to_owned();
+    let mut sub = vec![ago(int_of(r, "heard"))];
+    if !text_of(r, "snr").is_empty() {
+        sub.push(format!("SNR {}", text_of(r, "snr")));
     }
-    list
+    row_card(format!("a-{}", r.id.as_str()), active, name.clone(), pick_on(&MESSAGES, "open", r.id.as_str(), "from", "announces")).child(
+        row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(mdi::from_json(&peer_of(r)["lxmf_user_icon"]))
+            .child(col().grow(1.0).shrink().gap(2.0).child(text(name).font(rem::ui(16.0, 700.0)).color(tone::strong())).child(text(sub.join(" • ")).font(rem::body(12.5)).color(tone::muted()))),
+    )
 }
 
 fn identity(s: &Ui) -> El {
@@ -1182,9 +1198,15 @@ fn pane(s: &Ui, k: &Kit) -> El {
         list = list.child(rem::muted("Loading messages…"));
     }
     let h = hash_of(p);
-    for m in s.msg.messages.iter().filter(|m| m["source_hash"] == h || m["destination_hash"] == h) {
-        list = list.child(bubble(s, m));
-    }
+    // Built only where it shows (Rune's virtual rows), as the sidebar lists: a long history stays cheap.
+    let rows: Rc<[usize]> = (0..s.msg.messages.len()).filter(|&i| s.msg.messages[i]["source_hash"] == h || s.msg.messages[i]["destination_hash"] == h).collect();
+    let keys = rows.clone();
+    list = list.child(col().key("message-rows").w_full().growth(GrowthSpec::default()).virtual_rows(
+        rows.len(),
+        88.0,
+        move |s: &Ui, i| format!("msg-{}", keys.get(i).and_then(|&n| s.msg.messages.get(n)).and_then(|m| m["hash"].as_str()).unwrap_or("")).into(),
+        move |s: &Ui, i| rows.get(i).and_then(|&n| s.msg.messages.get(n)).map_or_else(col, |m| bubble(s, m)),
+    ));
     rem::chat_frame("chat")
         .key(format!("chat-{h}"))
         .transition(rune::Transition::offset(18.0, 0.0).combined(rune::Transition::opacity()))
