@@ -41,6 +41,20 @@ const GALAXY: f32 = 0.5;
 const FAINT: f32 = 0.12;
 /// From this opacity a star is in scope: named, focusable and pressable.
 const IN_SCOPE: f32 = 0.5;
+/// A peer that last announced this long ago (seconds) or longer is almost dark.
+const STALE: f64 = 12.0 * 3600.0;
+
+/// How bright a peer is `age` seconds after its last announce: full just after, then dimming fast
+/// at first and slower later, down to almost dark at [`STALE`].
+pub fn brightness(age: f64) -> f32 {
+    1.0 - 0.85 * (age / STALE).clamp(0.0, 1.0).sqrt() as f32
+}
+
+/// Node `id`'s brightness now: by its last announce for a peer, full for this device and its interfaces.
+fn lit(s: &Ui, id: &str) -> f32 {
+    let at = s.net.peers.get(id).and_then(|(a, _)| num(&a["updated_at"]));
+    at.map_or(1.0, |t| brightness(crate::chat::now() as f64 - t))
+}
 
 static STILL: AtomicBool = AtomicBool::new(false);
 
@@ -535,8 +549,9 @@ fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
         let p = v.to_screen(st.at);
         let r = (st.r * v.zoom).max(2.5);
         let colour = hue[f.clusters[st.cluster].hue % hue.len()];
-        // A soft glow, then the star, as faint as its layer is out of scope.
-        let a = alpha[k];
+        // A soft glow, then the star: as faint as its layer is out of scope, and dimmer the longer
+        // since the peer last announced.
+        let a = alpha[k] * lit(s, &g.nodes[st.node].id);
         sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), colour.alpha(0.10 * a)).fill(disc(p.x, p.y, r * 1.5, 24), colour.alpha(0.18 * a));
         // Nomad Network nodes are diamonds, as MeshChat draws them as servers and peers as people.
         let sides = if g.nodes[st.node].note.starts_with(ASPECTS[1].1) { 4 } else { 14 };
@@ -694,7 +709,9 @@ pub fn scene_network(s: &mut Ui) {
         let h = format!("{i:02x}{}", "5a".repeat(15));
         let via = if i % 5 == 0 { "Local UDP" } else { "R3AKT Server" };
         paths.push(json!({"hash": h, "hops": 1 + i % 4, "interface": via}));
-        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": "1796063860"});
+        // Announced from just now to 17.5 hours ago, so every brightness shows.
+        let when = crate::chat::now() - u64::from(i) * 1800;
+        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": when.to_string()});
         if i % 9 == 4 { nomad.push(a) } else { lxmf.push(a) }
     }
     s.answer("/api/v1/interface-stats", Reply::Ok(stats));
@@ -781,6 +798,14 @@ mod tests {
         assert_eq!(fade(0, 4.0), 1.0, "this device and its interfaces always show");
         let (_, a) = layered(f.clone(), &n.graph, 9.0, None);
         assert!(a.len() >= 3, "zoomed past the last layer, it stays in front");
+    }
+
+    #[test]
+    fn a_fresh_announce_is_bright_and_a_stale_one_almost_dark() {
+        assert_eq!(brightness(0.0), 1.0);
+        assert!(brightness(10.0 * 60.0) > 0.8, "minutes ago: very bright");
+        assert!(brightness(3600.0) > brightness(6.0 * 3600.0));
+        assert!((brightness(STALE) - 0.15).abs() < 1e-6 && brightness(3.0 * STALE) == brightness(STALE), "12 hours or more: almost dark");
     }
 
     #[test]
