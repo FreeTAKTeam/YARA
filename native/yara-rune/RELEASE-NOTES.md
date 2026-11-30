@@ -18,8 +18,8 @@ Everything else is as in alpha.2: voice messages, identity management, the Outdo
 | Linux x64 | `YARA-2.0.0-alpha.3-linux-x64.tar.gz` (39.2 MB, daemon included) | `./yara-2` |
 | Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.3-linux-arm64.tar.gz` (37.3 MB) | `./yara-2` |
 | Windows 10/11 x64 | `YARA-2.0.0-alpha.3-windows-x64.zip` (47.5 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.3-macos-arm64.zip` | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-alpha.3-macos-x64.zip` | `YARA 2.app` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.3-macos-arm64.zip` (36.6 MB) | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-alpha.3-macos-x64.zip` (38.8 MB) | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
