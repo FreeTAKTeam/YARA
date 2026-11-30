@@ -22,8 +22,32 @@ use serde_json::{Value as Json, json};
 /// This device's node id and cluster.
 const ME: &str = "me";
 const DEVICE: &str = "This device";
-/// The peers MeshChat shows, and how they are called.
-const ASPECTS: [(&str, &str); 2] = [("lxmf.delivery", "LXMF peer"), ("nomadnetwork.node", "Nomad Network node")];
+/// The aspects the view tells apart: the aspect, what it is called, and its star's sides (shape as
+/// well as colour, so the two never rest on colour alone). LXMF peers are round, as MeshChat draws
+/// people; Nomad Network nodes diamonds, as it draws servers.
+const KINDS: [(&str, &str, usize); 4] =
+    [("lxmf.delivery", "LXMF peer", 14), ("nomadnetwork.node", "Nomad Network node", 4), ("lxmf.propagation", "Propagation node", 6), ("lxst.telephony", "Telephony", 3)];
+/// Any other aspect, or none given (a daemon whose announces omit `aspect`): a plain peer.
+const PEER: usize = KINDS.len();
+
+/// The kind (index into [`KINDS`], or [`PEER`]) of an announce, by its own `aspect`.
+pub fn kind(a: &Json) -> usize {
+    let aspect = a["aspect"].as_str().unwrap_or_default();
+    KINDS.iter().position(|(k, _, _)| *k == aspect).unwrap_or(PEER)
+}
+
+fn kind_name(k: usize) -> &'static str {
+    KINDS.get(k).map_or("Peer", |(_, n, _)| n)
+}
+
+fn kind_sides(k: usize) -> usize {
+    KINDS.get(k).map_or(8, |(_, _, s)| *s)
+}
+
+/// A kind's colour, before an announce's age lightens or darkens it.
+fn kind_colour(k: usize) -> Color {
+    [tone::accent(), tone::warning(), tone::granted(), tone::network()].get(k).copied().unwrap_or_else(tone::muted)
+}
 /// MeshChat's auto update period.
 const EVERY: f64 = 5.0;
 /// How fast (radians per second) a star next to its cluster's centre turns; farther ones turn slower.
@@ -58,7 +82,7 @@ pub fn shade(colour: Color, brightness: f32) -> Color {
 
 /// Peer `id`'s brightness now, by its last announce; None for this device and its interfaces.
 fn lit(s: &Ui, id: &str) -> Option<f32> {
-    let at = s.net.peers.get(id).and_then(|(a, _)| num(&a["updated_at"]))?;
+    let at = s.net.peers.get(id).and_then(|a| num(&a["updated_at"]))?;
     Some(brightness(crate::chat::now() as f64 - at))
 }
 
@@ -186,8 +210,8 @@ fn shown(s: &Ui) -> (Frame, Vec<f32>) {
 pub struct State {
     stats: Option<Vec<Json>>,
     paths: Option<Vec<Json>>,
-    /// Destination hash → (announce, what it is).
-    peers: HashMap<String, (Json, &'static str)>,
+    /// Destination hash → its latest announce.
+    peers: HashMap<String, Json>,
     /// The daemon has no path table (`/api/v1/path-table` unsupported): interfaces only.
     pub unsupported: bool,
     pub error: Option<String>,
@@ -219,12 +243,12 @@ pub fn tick(s: &mut Ui) {
     }
 }
 
-/// Reads stats, the path table and both announce lists, then rebuilds once all four answered.
+/// Reads stats, the path table and the announces, then rebuilds once all three answered.
 pub fn load(s: &mut Ui) {
     if s.net.pending > 0 {
         return;
     }
-    s.net.pending = 2 + ASPECTS.len();
+    s.net.pending = 3;
     s.net.at = s.now;
     s.fetch(Req::get("/api/v1/interface-stats"), |s, r| {
         match r.json().and_then(|j| j["interface_stats"]["interfaces"].as_array()) {
@@ -241,19 +265,14 @@ pub fn load(s: &mut Ui) {
         }
         landed(s);
     });
-    for (aspect, what) in ASPECTS {
-        s.fetch(Req::get(format!("/api/v1/announces?aspect={aspect}&limit=1000")), move |s, r| {
-            if let Some(list) = r.json().and_then(|j| j["announces"].as_array()) {
-                s.net.peers.retain(|_, (_, w)| *w != what);
-                for a in list {
-                    if let Some(h) = a["destination_hash"].as_str() {
-                        s.net.peers.insert(h.to_owned(), (a.clone(), what));
-                    }
-                }
-            }
-            landed(s);
-        });
-    }
+    // One list of every aspect, each announce saying its own: a daemon may ignore `?aspect=`
+    // (YARA's Rust daemon does), so asking per aspect would label everything as the last asked.
+    s.fetch(Req::get("/api/v1/announces?limit=5000"), |s, r| {
+        if let Some(list) = r.json().and_then(|j| j["announces"].as_array()) {
+            s.net.peers = list.iter().filter_map(|a| Some((a["destination_hash"].as_str()?.to_owned(), a.clone()))).collect();
+        }
+        landed(s);
+    });
 }
 
 fn landed(s: &mut Ui) {
@@ -291,7 +310,7 @@ fn bytes(v: &Json) -> String {
 /// each interface, linked from its parent interface or from this device; each announced peer with
 /// a known hop count, linked from the interface its path goes through. Peers on an interface the
 /// stats do not list keep that interface's name as their cluster, with no hub.
-pub fn snapshot(me: &str, stats: &[Json], paths: &[Json], peers: &HashMap<String, (Json, &'static str)>) -> (Graph, Vec<String>) {
+pub fn snapshot(me: &str, stats: &[Json], paths: &[Json], peers: &HashMap<String, Json>) -> (Graph, Vec<String>) {
     let mut g = Graph::default();
     let mut cluster = Vec::new();
     g.nodes.push(node(ME.into(), me.to_owned(), DEVICE.into(), vec![prop("Role", DEVICE)]));
@@ -325,11 +344,12 @@ pub fn snapshot(me: &str, stats: &[Json], paths: &[Json], peers: &HashMap<String
     }
     for p in paths {
         let (Some(hash), Some(hops)) = (p["hash"].as_str(), num(&p["hops"])) else { continue };
-        let Some((a, what)) = peers.get(hash) else { continue };
+        let Some(a) = peers.get(hash) else { continue };
+        let what = kind_name(kind(a));
         let via = txt(&p["interface"]);
         let hop = if hops == 1.0 { "1 hop".to_owned() } else { format!("{hops:.0} hops") };
         let props = vec![
-            prop("Aspect", *what),
+            prop("Aspect", a["aspect"].as_str().map_or(what.to_owned(), |k| format!("{what} ({k})"))),
             prop("Destination", hash),
             prop("Path", format!("{hop} via {via}")),
             prop("Announced", time_ago(&a["updated_at"])),
@@ -416,7 +436,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             reframe(s);
         }
         "open_chat" => {
-            let Some((ann, _)) = s.net.peers.get(&e) else { return };
+            let Some(ann) = s.net.peers.get(&e) else { return };
             let peer = json!({"destination_hash": e, "display_name": ann["display_name"], "custom_display_name": ann["custom_display_name"], "lxmf_user_icon": ann["lxmf_user_icon"]});
             s.go(crate::shell::Screen::Messages);
             crate::screens::messages::select(s, peer);
@@ -554,16 +574,18 @@ fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
         let st = &f.stars[k];
         let p = v.to_screen(st.at);
         let r = (st.r * v.zoom).max(2.5);
-        let colour = hue[f.clusters[st.cluster].hue % hue.len()];
+        let id = &g.nodes[st.node].id;
+        // A peer is coloured by its aspect; this device and its interfaces by their cluster.
+        let peer = s.net.peers.get(id).map(kind);
+        let colour = peer.map_or(hue[f.clusters[st.cluster].hue % hue.len()], kind_colour);
         // As faint as its layer is out of scope; almost white when the peer announced just now,
-        // almost black (no glow, a thin ring in its cluster colour) after 12 hours.
+        // almost black (no glow, a thin ring in its own colour) after 12 hours.
         let a = alpha[k];
-        let b = lit(s, &g.nodes[st.node].id);
+        let b = lit(s, id);
         let (core, glow) = b.map_or((colour, 1.0), |b| (shade(colour, b), b));
         sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), core.alpha(0.14 * a * glow)).fill(disc(p.x, p.y, r * 1.5, 24), core.alpha(0.24 * a * glow));
-        // Nomad Network nodes are diamonds, as MeshChat draws them as servers and peers as people.
-        let sides = if g.nodes[st.node].note.starts_with(ASPECTS[1].1) { 4 } else { 14 };
-        let star = disc(p.x, p.y, r * if sides == 4 { 1.3 } else { 1.0 }, sides);
+        let sides = peer.map_or(14, kind_sides);
+        let star = disc(p.x, p.y, r * if sides < 8 { 1.3 } else { 1.0 }, sides);
         sh = sh.fill(star.clone(), core.alpha(a));
         if b.is_some_and(|b| b < 0.35) {
             sh = sh.stroke(star, 1.0, colour.alpha(0.45 * a));
@@ -659,7 +681,8 @@ fn details(s: &Ui) -> El {
     for p in &n.properties {
         c = c.child(rem::field(p.name, text(p.value.clone()).font(rem::mono(12.5)).color(tone::text()).wrap()));
     }
-    if s.net.peers.get(&n.id).is_some_and(|(_, w)| *w == ASPECTS[0].1) {
+    // An LXMF peer, or one whose aspect the daemon does not say (most announces are LXMF peers).
+    if s.net.peers.get(&n.id).is_some_and(|a| matches!(kind(a), 0 | PEER)) {
         c = c.child(rem::btn("Open chat", Btn::Cta, true, on(&NETWORK, "open_chat", n.id.clone())));
     }
     c
@@ -683,6 +706,23 @@ fn controls(s: &Ui) -> El {
                 .child(rem::btn(if busy { "Updating…" } else { "Update" }, Btn::Plain, !busy, choose(&NETWORK, "reload", None)))
                 .child(rem::btn(if s.net.auto { "Auto update: on" } else { "Auto update: off" }, Btn::Plain, true, choose(&NETWORK, "auto", None))),
         );
+    // The legend: each kind on the map, its colour and shape's name, and how many.
+    let mut count = [0usize; PEER + 1];
+    for n in &s.net.graph.nodes {
+        if let Some(a) = s.net.peers.get(&n.id) {
+            count[kind(a)] += 1;
+        }
+    }
+    let shown: Vec<(usize, usize)> = count.iter().copied().enumerate().filter(|(_, n)| *n > 0).collect();
+    for pair in shown.chunks(2) {
+        c = c.child(pair.iter().fold(row().gap(8.0), |r, &(k, n)| {
+            let dot = row().size(10.0, 10.0).radius(if kind_sides(k) < 8 { 2.0 } else { 5.0 }).fill(kind_colour(k));
+            r.child(row().w(126.0).gap(6.0).center_y().child(dot).child(text(format!("{} · {n}", kind_name(k))).font(rem::ui(12.0, 500.0)).color(tone::muted())))
+        }));
+    }
+    if count[PEER] > 0 && count[..PEER].iter().all(|&n| n == 0) {
+        c = c.child(text("This daemon does not say each announce's aspect, so peers are not told apart.").font(rem::ui(11.5, 500.0)).color(tone::muted()).wrap());
+    }
     if s.net.unsupported {
         c = c.child(rem::note("This daemon has no path table, so only interfaces are shown.", tone::warning()));
     }
@@ -715,21 +755,25 @@ pub fn scene_network(s: &mut Ui) {
     ]}});
     let names = ["Crows nest", "Base", "Bridge", "Ops room", "Relay 7", "Field kit", "Medic", "Rover", "Tower", "Harbour", "Depot", "Ridge"];
     let mut paths = Vec::new();
-    let mut lxmf = Vec::new();
-    let mut nomad = Vec::new();
+    let mut announces = Vec::new();
     for i in 0..36u32 {
         let h = format!("{i:02x}{}", "5a".repeat(15));
         let via = if i % 5 == 0 { "Local UDP" } else { "R3AKT Server" };
         paths.push(json!({"hash": h, "hops": 1 + i % 4, "interface": via}));
         // Announced from just now to 17.5 hours ago, so every brightness shows.
         let when = crate::chat::now() - u64::from(i) * 1800;
-        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": when.to_string()});
-        if i % 9 == 4 { nomad.push(a) } else { lxmf.push(a) }
+        let aspect = match i % 12 {
+            4 => json!("nomadnetwork.node"),
+            7 => json!("lxmf.propagation"),
+            10 => json!("lxst.telephony"),
+            11 => Json::Null,
+            _ => json!("lxmf.delivery"),
+        };
+        announces.push(json!({"destination_hash": h, "aspect": aspect, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": when.to_string()}));
     }
     s.answer("/api/v1/interface-stats", Reply::Ok(stats));
     s.answer("/api/v1/path-table", Reply::Ok(json!({"path_table": paths})));
-    s.answer("/api/v1/announces?aspect=lxmf.delivery", Reply::Ok(json!({"announces": lxmf})));
-    s.answer("/api/v1/announces?aspect=nomadnetwork.node", Reply::Ok(json!({"announces": nomad})));
+    s.answer("/api/v1/announces", Reply::Ok(json!({"announces": announces})));
     s.net.selected = Some(format!("01{}", "5a".repeat(15)));
 }
 
@@ -737,8 +781,8 @@ pub fn scene_network(s: &mut Ui) {
 mod tests {
     use super::*;
 
-    fn peers() -> HashMap<String, (Json, &'static str)> {
-        let a = |h: &str, n: &str| (h.to_owned(), (json!({"destination_hash": h, "display_name": n, "custom_display_name": null, "updated_at": "1796063860"}), ASPECTS[0].1));
+    fn peers() -> HashMap<String, Json> {
+        let a = |h: &str, n: &str| (h.to_owned(), json!({"destination_hash": h, "aspect": "lxmf.delivery", "display_name": n, "custom_display_name": null, "updated_at": "1796063860"}));
         HashMap::from([a("aa", "Crows nest"), a("bb", "Base"), a("cc", "Unrouted")])
     }
 
@@ -822,6 +866,21 @@ mod tests {
         assert!(shade(blue, 1.0).luminance() > 0.8, "newest: almost white");
         assert!(shade(blue, 0.0).luminance() < 0.02, "oldest: almost black");
         assert_eq!(shade(blue, 0.5), blue);
+    }
+
+    #[test]
+    fn each_peer_is_told_apart_by_its_own_aspect() {
+        assert_eq!(kind(&json!({"aspect": "nomadnetwork.node"})), 1);
+        assert_eq!(kind(&json!({"aspect": "lxmf.delivery"})), 0);
+        assert_eq!(kind(&json!({"aspect": "rnstransport.probe"})), PEER, "an aspect the view does not know");
+        assert_eq!(kind(&json!({})), PEER, "a daemon that does not say");
+        let mut p = peers();
+        p.get_mut("bb").unwrap()["aspect"] = json!("nomadnetwork.node");
+        let paths = [json!({"hash": "aa", "hops": 1, "interface": "LAN"}), json!({"hash": "bb", "hops": 2, "interface": "LAN"})];
+        let (g, _) = snapshot("me", &[json!({"name": "LAN", "status": true})], &paths, &p);
+        let notes: Vec<&str> = g.nodes.iter().map(|n| n.note.as_str()).collect();
+        assert_eq!(notes[2..], ["LXMF peer, 1 hop", "Nomad Network node, 2 hops"]);
+        assert_eq!(g.nodes[3].properties[0].value, "Nomad Network node (nomadnetwork.node)");
     }
 
     #[test]
