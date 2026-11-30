@@ -1,0 +1,4 @@
+# Live tests, 2026-11-28T23:31:54Z, two disposable daemons (two-peers.sh, bundled reticulumd 3a5ec2b5bf1c3a74) over loopback TCP
+test tests::every_screen_loads_from_a_live_daemon ... ok
+test tests::two_daemons_exchange_text_with_live_updates ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.07s

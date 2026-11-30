@@ -1,0 +1,96 @@
+AT-SPI applications on the bus: 2
+application 'yara-rune'
+  frame 'YARA' focusable
+    panel ''
+      panel ''
+        panel ''
+          panel 'YARA'
+          label 'YARA'
+          heading 'Messages'
+          button 'Node' focusable
+            label 'NODE'
+          button 'Sync' focusable
+            label 'SYNC'
+          button 'New message' focusable
+            label 'NEW MESSAGE'
+          label 'RUST DAEMON'
+        panel ''
+          landmark 'Main'
+            link 'Messages · 1' focusable
+            link 'Settings' focusable
+            link 'About' focusable
+          panel ''
+            panel ''
+              panel ''
+                page tab list ''
+                  page tab 'Conversations' focusable
+                    label 'CONVERSATIONS'
+                  page tab 'Announces 2' focusable
+                    label 'ANNOUNCES 2'
+              panel ''
+                entry 'Search' focusable
+              panel ''
+                button 'Peer B, new' focusable
+                  label '2 mins ago'
+                  label 'NEW'
+                button 'Bridge post, failed' focusable
+                  label '2 hours ago'
+                  label 'FAILED'
+              panel ''
+                label 'MY IDENTITY'
+                link 'Change profile icon' focusable
+                label 'Field Team 1'
+                label '<39686bdd0514684e2505f3faa83cf4f7>'
+                button 'Announce' focusable
+                  label 'ANNOUNCE'
+                label 'Last announced 3 mins ago'
+                button 'Edit identity' focusable
+                  label '▸ EDIT IDENTITY'
+            panel ''
+              panel ''
+                button 'Peer B, set a custom display name' focusable
+                label '<cda6e1b32bb865ec4524ec4c278cee23>'
+                button 'Direct' focusable
+                label '•'
+                button 'SNR 9.5' focusable
+                label '•'
+                button 'Stamp Cost 8' focusable
+                panel ''
+                  button 'Conversation menu' focusable
+                button 'Close conversation' focusable
+              panel ''
+                button 'Message state: Delivered' focusable
+                button 'Can you confirm the river crossing is clear?'
+                  label 'Can you confirm the river crossing is clear?'
+                button 'Message state: Delivered' focusable
+                button 'Copy that. Holding at the bridge until 18:00.'
+                  label 'Copy that. Holding at the bridge until 18:00.'
+                button 'Received 38 mins ago' focusable
+                button 'Route card attached.'
+                  label 'Route card attached.'
+                  button 'Save route-card.txt' focusable
+                button 'Received 36 mins ago' focusable
+                button 'Sending the route card now.'
+                  label 'Sending the route card now.'
+                button 'Message state: Sending 100%' focusable
+                button 'Cancel' focusable
+                  label 'CANCEL'
+                button 'Moving to grid 4 now'
+                  label 'Moving to grid 4 now'
+                button 'Message state: Failed' focusable
+                button 'Retry' focusable
+                  label 'RETRY'
+              panel ''
+                entry 'Message' focusable
+                button 'Add Files' focusable
+                  label 'ADD FILES'
+                panel ''
+                  button 'Add Image' focusable
+                    label 'ADD IMAGE'
+                panel ''
+                  button 'Send' focusable
+                    label 'SEND'
+                  button 'Delivery method' focusable
+    status bar ''
+application 'xdg-desktop-portal-gtk'
+accessible objects: 94

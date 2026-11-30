@@ -160,9 +160,11 @@ import and otherwise create/use their own identity. `YARA_IMPORT_MESHCHAT=0`
 disables the offer and import. To test migration separately, use a new
 `RUST_POC_STATE_DIR` and retain your original profile.
 
-The source includes a migration patch for the pinned LXMF-rs backend and a
-bundled `meshchat-import` binary. Both native binaries must be built from that
-patched source. The release build stages both binaries in the application.
+From source, YARA 2 builds LXMF-rs v0.17.0, which already includes the MeshChat
+history import (`meshchat-import`) and the Backbone Client API, with YARA's three
+remaining patches in `patches/`: contact names, sending voice messages, and
+waiting for a path before failing a send. Both native binaries, `reticulumd` and
+`meshchat-import`, are built from that patched source, and the release stages both.
 
 ## Run from source
 
@@ -173,10 +175,10 @@ change an existing `../LXMF-rs` checkout:
 
 ```bash
 git clone https://github.com/FreeTAKTeam/LXMF-rs.git ../LXMF-rs-yara
-git -C ../LXMF-rs-yara checkout 1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-meshchat-import.patch"
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-backbone-client.patch"
+git -C ../LXMF-rs-yara checkout v0.17.0
 git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-peer-names.patch"
+git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-audio-send.patch"
+git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-path-wait.patch"
 (cd ../LXMF-rs-yara && cargo build --locked -p reticulumd --bin reticulumd --bin meshchat-import)
 npm ci
 npm run build-frontend
@@ -205,13 +207,18 @@ actual device and network. TCP defaults can be changed on first launch with
 ## Scope and testing
 
 This is an interoperability trial, not full Python MeshChat API parity. Voice
-calls, NomadNet, outbound audio recording, automatic propagation sync, and
-propagation-fetch cancellation are outside the trial. File and image transfer,
-inbound audio, and manual propagation fetch are included, but delivery depends
+calls, NomadNet, automatic propagation sync, and propagation-fetch cancellation
+are outside the trial. File, image and voice-message (LXMF audio field) transfer
+and manual propagation fetch are included; the web UI plays voice messages but
+only YARA 2 records them. Delivery depends
 on the peer, its limits, and the path. For each interface, check an announce,
 exchange messages in both directions, inspect delivery states, and restart to
 check that history reloads. Do not infer radio or cross-platform delivery from a
 successful build alone.
+
+An experimental native frontend on Rune lives in
+[native/yara-rune](../native/yara-rune/README.md). It is opt-in, not packaged, and
+does not replace the Electron app.
 
 ## Historical field-trial notes (2026-09-27)
 

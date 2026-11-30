@@ -1,0 +1,3 @@
+# DigitalRust is a private repository: fetch it with the git CLI so your GitHub credentials apply.
+[net]
+git-fetch-with-cli = true

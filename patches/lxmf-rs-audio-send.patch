@@ -1,0 +1,92 @@
+diff --git a/crates/libs/meshchat-api/src/chat.rs b/crates/libs/meshchat-api/src/chat.rs
+--- a/crates/libs/meshchat-api/src/chat.rs
++++ b/crates/libs/meshchat-api/src/chat.rs
+@@ -92,10 +92,10 @@
+     fields: &serde_json::Map<String, Value>,
+     content_bytes: usize,
+ ) -> Result<Value, ApiError> {
+-    if fields.keys().any(|key| !matches!(key.as_str(), "file_attachments" | "image")) {
++    if fields.keys().any(|key| !matches!(key.as_str(), "file_attachments" | "image" | "audio")) {
+         return Err(ApiError(
+             StatusCode::NOT_IMPLEMENTED,
+-            "Only file and image attachments are supported in the Rust proof of concept".into(),
++            "Only file, image and audio attachments are supported in the Rust proof of concept".into(),
+         ));
+     }
+     let mut total = content_bytes;
+@@ -143,6 +143,25 @@
+         total = total.saturating_add(image_type.len()).saturating_add(bytes.len());
+         wire.insert("6".into(), json!([image_type, bytes]));
+     }
++    // LXMF FIELD_AUDIO (7): [audio mode, audio bytes], as Sideband and MeshChat send it.
++    if let Some(audio) = fields.get("audio") {
++        let mode = audio
++            .get("audio_mode")
++            .and_then(Value::as_u64)
++            .filter(|mode| *mode <= 0xff)
++            .ok_or_else(|| ApiError::bad("audio_mode must be an LXMF audio mode"))?;
++        let encoded = audio
++            .get("audio_bytes")
++            .and_then(Value::as_str)
++            .ok_or_else(|| ApiError::bad("audio_bytes must be base64"))?;
++        let bytes =
++            BASE64.decode(encoded).map_err(|_| ApiError::bad("audio_bytes must be base64"))?;
++        if bytes.is_empty() {
++            return Err(ApiError::bad("audio_bytes must not be empty"));
++        }
++        total = total.saturating_add(bytes.len());
++        wire.insert("7".into(), json!([mode, bytes]));
++    }
+     if !wire.is_empty() && total > MAX_FILE_MESSAGE_BYTES {
+         return Err(ApiError::bad(
+             "Message with attachments exceeds the 900 KB proof of concept limit",
+diff --git a/crates/libs/meshchat-api/src/tests.rs b/crates/libs/meshchat-api/src/tests.rs
+--- a/crates/libs/meshchat-api/src/tests.rs
++++ b/crates/libs/meshchat-api/src/tests.rs
+@@ -118,7 +118,7 @@
+         "/api/v1/lxmf-messages/send",
+         Some(json!({
+             "lxmf_message":{"destination_hash":"fedcba9876543210fedcba9876543210",
+-                "content":"","fields":{"audio":{"audio_mode":"x","audio_bytes":"AA=="}}}
++                "content":"","fields":{"telemetry":{"x":1}}}
+         })),
+     )
+     .await;
+@@ -128,6 +128,37 @@
+ }
+ 
+ #[tokio::test]
++async fn audio_send_roundtrips_through_daemon_history() {
++    let app = router(Arc::new(RpcDaemon::test_instance()), None);
++    let destination = "fedcba9876543210fedcba9876543210";
++    let audio = json!({"audio_mode":16,"audio_bytes":"T2dnUw=="});
++    let (status, _) = call(
++        app.clone(),
++        "POST",
++        "/api/v1/lxmf-messages/send",
++        Some(json!({
++            "lxmf_message":{"destination_hash":destination,"content":"","fields":{"audio":audio}}
++        })),
++    )
++    .await;
++    assert_eq!(status, StatusCode::OK);
++    let (_, history) =
++        call(app.clone(), "GET", &format!("/api/v1/lxmf-messages/conversation/{destination}"), None).await;
++    assert_eq!(history["lxmf_messages"][0]["fields"]["audio"], audio);
++    let (status, _) = call(
++        app,
++        "POST",
++        "/api/v1/lxmf-messages/send",
++        Some(json!({
++            "lxmf_message":{"destination_hash":destination,"content":"",
++                "fields":{"audio":{"audio_mode":"x","audio_bytes":"AA=="}}}
++        })),
++    )
++    .await;
++    assert_eq!(status, StatusCode::BAD_REQUEST);
++}
++
++#[tokio::test]
+ async fn file_send_roundtrips_through_daemon_history() {
+     let app = router(Arc::new(RpcDaemon::test_instance()), None);
+     let destination = "fedcba9876543210fedcba9876543210";

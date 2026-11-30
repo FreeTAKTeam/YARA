@@ -5,6 +5,8 @@ on:
   push:
     tags:
       - 'v*'
+      # YARA 2.x (the native client on the yara-2 branch) is not built by this Electron pipeline.
+      - '!v2.*'
 
 permissions:
   contents: read
@@ -50,14 +52,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: FreeTAKTeam/LXMF-rs
-          ref: 1e0e7ef1d6a4e7a5e5832bee1e139a1e15673f45
+          ref: 99fc770e83ed56eec81a23d8b4b864fe2cfde80e # v0.17.0
           path: lxmf-rs
       - name: Apply MeshChat profile migration
         working-directory: lxmf-rs
         run: |
-          git apply ../patches/lxmf-rs-meshchat-import.patch
-          git apply ../patches/lxmf-rs-backbone-client.patch
           git apply ../patches/lxmf-rs-peer-names.patch
+          git apply ../patches/lxmf-rs-audio-send.patch
+          git apply ../patches/lxmf-rs-path-wait.patch
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

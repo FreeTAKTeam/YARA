@@ -1,0 +1,108 @@
+diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_state.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_state.rs
+index bdab4c6f3..f80a5c5e0 100644
+--- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_state.rs
++++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_state.rs
+@@ -1,12 +1,18 @@
+ use lxmf::message::{DeliverySchedule, DeliveryTiming};
+ use std::time::Duration;
+ 
++/// Path-less attempts within this time of admission don't use the attempt budget,
++/// so a send made just after start survives until announces and path responses arrive.
++pub(super) const PATHLESS_GRACE: Duration = Duration::from_secs(120);
++
+ /// One budget for identity, path discovery and Link closure within a method.
+ #[derive(Default)]
+ pub(super) struct Retry {
+     pub(super) schedule: DeliverySchedule,
+     pub(super) attempts: u32,
+     pub(super) never_active_requested: bool,
++    /// Path-less attempts made within `PATHLESS_GRACE`; `attempts` still counts them.
++    pub(super) graced: u32,
+ }
+ impl Retry {
+     pub(super) fn begin(
+@@ -19,13 +25,16 @@ impl Retry {
+             return None;
+         }
+         self.attempts = self.attempts.saturating_add(1);
++        if !ready_path && now < PATHLESS_GRACE {
++            self.graced = self.graced.saturating_add(1);
++        }
+         self.schedule.begin_attempt();
+         self.schedule.schedule_delivery(now, timing);
+-        Some(self.attempts < self.schedule.max_attempts())
++        Some(self.attempts - self.graced < self.schedule.max_attempts())
+     }
+     pub(super) fn closed(&mut self, now: Duration, timing: DeliveryTiming) {
+         // Closure consults the stored limit before measuring the next schedule.
+-        if self.attempts.saturating_add(1) < self.schedule.max_attempts() {
++        if (self.attempts - self.graced).saturating_add(1) < self.schedule.max_attempts() {
+             self.schedule.schedule_delivery(now, timing);
+         }
+     }
+diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
+index 01ca9ddc1..f6875dd05 100644
+--- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
++++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
+@@ -75,6 +75,11 @@ async fn retained_owner_consumes_all_pinned_python_link_trace_rows() {
+     assert_eq!(cases.len(), 47);
+     let mut rows = 0;
+     for case in cases {
++        // YARA: path-less attempts get a grace before they count (PATHLESS_GRACE),
++        // so Python's early path-less exhaustion is replaced; see medium_path_wait.rs.
++        if case["name"].as_str().is_some_and(|name| name.ends_with("_pathless_exhaustion")) {
++            continue;
++        }
+         eprintln!("reference owner case {}", case["name"]);
+         let mut harness = Harness::new(case).await;
+         for (index, row) in case["rows"].as_array().expect("rows").iter().enumerate() {
+@@ -84,7 +89,7 @@ async fn retained_owner_consumes_all_pinned_python_link_trace_rows() {
+         }
+         harness.shutdown().await;
+     }
+-    assert_eq!(rows, 263, "every covered snapshot was consumed");
++    assert_eq!(rows, 263 - 4 * 6, "every covered snapshot was consumed");
+ }
+ 
+ impl Harness {
+diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
+index 9ab97f582..f69c7912f 100644
+--- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
++++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
+@@ -115,9 +115,12 @@ async fn slow_propagation_cost_discovery_stops_promptly_on_cancellation() {
+ }
+ 
+ #[tokio::test(start_paused = true)]
+-async fn direct_and_propagated_discovery_fail_at_exact_reference_budget() {
++async fn direct_and_propagated_discovery_fail_at_reference_budget_after_pathless_grace() {
++    // Path-less attempts are free for 120 s (a send just after daemon start used to
++    // fail after 4 requests / 28 s); then the reference budget applies: 7 s waits
++    // count from the 18th request, 86 s waits from the 2nd.
+     for method in [RequestedDeliveryMethod::Direct, RequestedDeliveryMethod::Propagated] {
+-        for (bitrate, seconds, requests) in [(100000, 7, 4), (100, 86, 2)] {
++        for (bitrate, seconds, requests) in [(100000, 7, 22), (100, 86, 4)] {
+             let mut task = delivery_task_for_propagation_cost_lookup(Arc::new(RpcDaemon::test_instance()));
+             task.requested_method = method;
+             let mut channel = task.transport.iface_manager().lock().await.new_channel(16);
+diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
+index 0d16ce5cd..6f8c74295 100644
+--- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
++++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
+@@ -181,7 +181,7 @@ async fn canonical_sdk_delivers_after_real_failed_sends_and_callback_error_and_p
+                 .expect("admit second failure"),
+         ];
+         for id in &failed_ids {
+-            wait_status(&client, id, DeliveryState::Failed, Duration::from_secs(70));
++            wait_status(&client, id, DeliveryState::Failed, Duration::from_secs(190));
+         }
+         let deadline = Instant::now() + Duration::from_secs(3);
+         while callback_sink.attempts.load(Ordering::SeqCst) < 2 {
+@@ -209,7 +209,7 @@ async fn canonical_sdk_delivers_after_real_failed_sends_and_callback_error_and_p
+         }
+         (failed_ids, delivered)
+     });
+-    tokio::time::timeout(Duration::from_secs(80), first_failures)
++    tokio::time::timeout(Duration::from_secs(200), first_failures)
+         .await
+         .expect("normal protocol exhaustion deadline")
+         .expect("callback fault barrier");
