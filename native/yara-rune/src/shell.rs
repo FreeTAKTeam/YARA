@@ -1,5 +1,5 @@
 //! The window frame every YARA screen sits in, as `App.vue` draws it in Rust-daemon mode: the masthead
-//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile, which opens the network view) and the rail (Messages, Settings, About).
+//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile, which opens the network view) and the rail (Messages, Network, Settings, About).
 
 use crate::controllers::{SHELL, choose, pick, text as field};
 use crate::{Modal, Ui};
@@ -21,7 +21,7 @@ pub enum Screen {
     InterfaceForm(Option<String>),
     About,
     ProfileIcon,
-    /// The mesh network view, opened from the Mesh tile.
+    /// The mesh network view, opened from the rail or the Mesh tile.
     Network,
 }
 
@@ -56,7 +56,8 @@ impl Screen {
 
     fn rail(&self) -> Rail {
         match self {
-            Screen::Messages | Screen::Network => Rail::Messages,
+            Screen::Messages => Rail::Messages,
+            Screen::Network => Rail::Network,
             Screen::About | Screen::ProfileIcon => Rail::About,
             _ => Rail::Settings,
         }
@@ -66,6 +67,7 @@ impl Screen {
 #[derive(PartialEq)]
 enum Rail {
     Messages,
+    Network,
     Settings,
     About,
 }
@@ -176,6 +178,7 @@ fn rail(s: &Ui) -> El {
                 .w_full()
                 .gap(6.0)
                 .child(rail_link(s, &icons::MESSAGES, "Messages", Some(unread), at == Rail::Messages, Screen::Messages))
+                .child(rail_link(s, &icons::NETWORK, "Network", None, at == Rail::Network, Screen::Network))
                 .child(rail_link(s, &icons::SETTINGS, "Settings", None, at == Rail::Settings, Screen::Interfaces))
                 .child(rail_link(s, &icons::INFO, "About", None, at == Rail::About, Screen::About)),
         )

@@ -5,6 +5,7 @@
 //! `/api/v1/path-table`, `/api/v1/announces`); this view only places them.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::Ui;
 use crate::controllers::{NETWORK, choose, entity, on};
@@ -13,7 +14,7 @@ use crate::mdi;
 use crate::rem::{self, Btn, tone};
 use crate::screens::settings::{err_text, num, screen, stat, time_ago, txt};
 use digitalrust_client_core::controller::Action;
-use dionysus_visualization::galaxy::{Frame, Galaxy, Target, around};
+use dionysus_visualization::galaxy::{Frame, Galaxy, HUBS_FROM_ZOOM, Target, around};
 use dionysus_visualization::{Edge, EdgeKind, Graph, Node, Point, Property, Viewport, pt};
 use rune::{Color, Drag, El, Key, KeyEvent, LineCap, LiveRegion, Phase, Shape, Tx, WheelEvent, canvas, col, row, text};
 use rune_kit::Kit;
@@ -26,6 +27,55 @@ const DEVICE: &str = "This device";
 const ASPECTS: [(&str, &str); 2] = [("lxmf.delivery", "LXMF peer"), ("nomadnetwork.node", "Nomad Network node")];
 /// MeshChat's auto update period.
 const EVERY: f64 = 5.0;
+/// Below this zoom no star is named and they are too small to tell apart: each cluster is one bubble.
+pub const BUBBLES: f32 = HUBS_FROM_ZOOM;
+/// How fast (radians per second) a star next to its cluster's centre turns; farther ones turn slower.
+const SPIN: f32 = 0.12;
+
+static STILL: AtomicBool = AtomicBool::new(false);
+
+/// The system's Reduce Motion, read where the window is known: the galaxy then stands still.
+pub fn set_still(on: bool) {
+    STILL.store(on, Ordering::Relaxed);
+}
+
+/// Whether the galaxy turns now (the window redraws each frame while it does): on screen, zoomed in
+/// past the bubbles, with stars, and motion allowed. Headless scenes (no daemon link) stand still,
+/// so their screenshots settle and repeat.
+pub fn moving(s: &Ui) -> bool {
+    s.link.is_some() && s.screen == crate::shell::Screen::Network && !STILL.load(Ordering::Relaxed) && s.net.view.is_some_and(|v| v.zoom >= BUBBLES) && !s.net.frame.stars.is_empty()
+}
+
+/// `f` at time `t`: each star turned about its cluster's centre, inner ones faster, as a galaxy turns.
+/// A star keeps its distance from the centre, so it never leaves its rim; links follow their ends.
+pub fn spun(f: &Frame, t: f64) -> Frame {
+    let mut out = f.clone();
+    let mut moved: HashMap<(u32, u32), Point> = HashMap::new();
+    for st in &mut out.stars {
+        let c = f.clusters[st.cluster].centre;
+        let (dx, dy) = (st.at.x - c.x, st.at.y - c.y);
+        let speed = SPIN * 40.0 / (40.0 + dx.hypot(dy));
+        let (sin, cos) = ((t * f64::from(speed)).rem_euclid(std::f64::consts::TAU) as f32).sin_cos();
+        let to = pt(c.x + dx * cos - dy * sin, c.y + dx * sin + dy * cos);
+        moved.insert((st.at.x.to_bits(), st.at.y.to_bits()), to);
+        st.at = to;
+    }
+    let follow = |p: &mut Point| {
+        if let Some(&to) = moved.get(&(p.x.to_bits(), p.y.to_bits())) {
+            *p = to;
+        }
+    };
+    for l in &mut out.links {
+        follow(&mut l.a);
+        follow(&mut l.b);
+    }
+    out
+}
+
+/// The frame as drawn now: turning, unless the galaxy stands still.
+fn shown(s: &Ui) -> Frame {
+    if moving(s) { spun(&s.net.frame, s.now) } else { s.net.frame.clone() }
+}
 
 #[derive(Default)]
 pub struct State {
@@ -201,17 +251,28 @@ fn rebuild(s: &mut Ui) {
     reframe(s);
 }
 
+/// The frame at `zoom`; zoomed out past [`BUBBLES`], every cluster folded into its bubble.
+fn frame_at(n: &State, zoom: f32) -> Frame {
+    let w = weights(&n.graph);
+    if zoom >= BUBBLES {
+        return n.galaxy.frame(&n.graph, Some(&w), zoom);
+    }
+    let mut all = n.galaxy.clone();
+    all.collapsed.extend(all.clusters().into_iter().map(|(k, _)| k));
+    all.frame(&n.graph, Some(&w), zoom)
+}
+
 fn reframe(s: &mut Ui) {
     let n = &mut s.net;
     let zoom = n.view.map_or(1.0, |v| v.zoom);
-    n.frame = n.galaxy.frame(&n.graph, Some(&weights(&n.graph)), zoom);
+    n.frame = frame_at(n, zoom);
     match &mut n.view {
         Some(v) => v.clamp(&n.frame.bounds),
         None if n.size.0 > 0.0 && !n.graph.nodes.is_empty() => {
             n.view = Some(Viewport::fit(n.size, &n.frame.bounds));
             // Names depend on the zoom the fit chose.
             let zoom = n.view.map_or(1.0, |v| v.zoom);
-            n.frame = n.galaxy.frame(&n.graph, Some(&weights(&n.graph)), zoom);
+            n.frame = frame_at(n, zoom);
         }
         None => {}
     }
@@ -237,6 +298,17 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             }
         }
         "fold" => {
+            // A bubble opens by zooming into it, centred.
+            let bounds = s.net.frame.bounds;
+            let centre = s.net.frame.clusters.iter().find(|c| c.key == e).map(|c| c.centre);
+            if let (Some(v), Some(c)) = (s.net.view.as_mut().filter(|v| v.zoom < BUBBLES), centre) {
+                v.zoom_at(BUBBLES * 1.6 / v.zoom, v.to_screen(c), &bounds);
+                let at = v.to_screen(c);
+                v.pan_by(v.size.0 / 2.0 - at.x, v.size.1 / 2.0 - at.y, &bounds);
+                s.net.galaxy.collapsed.remove(&e);
+                reframe(s);
+                return;
+            }
             if !s.net.galaxy.collapsed.remove(&e) {
                 s.net.galaxy.collapsed.insert(e);
             }
@@ -311,7 +383,7 @@ fn drag(s: &mut Ui, g: &mut Drag, _: &mut Tx) {
     match g.phase {
         Phase::Down => s.net.grab = v.pan,
         Phase::Move => pan(s, s.net.grab.x + g.dx - v.pan.x, s.net.grab.y + g.dy - v.pan.y),
-        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match s.net.frame.hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
+        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match shown(s).hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
             Some(Target::Star(i)) => on(&NETWORK, "select", s.net.graph.nodes[i].id.clone())(s),
             Some(Target::Cluster(c)) => on(&NETWORK, "fold", s.net.frame.clusters[c].key.clone())(s),
             None => s.net.selected = None,
@@ -334,14 +406,15 @@ fn online(n: &Node) -> Option<bool> {
     n.id.starts_with("if:").then(|| n.note == "Online")
 }
 
-fn shape(s: &Ui, v: Viewport) -> Shape {
-    let (f, g, hue) = (&s.net.frame, &s.net.graph, hues());
+fn shape(s: &Ui, f: &Frame, v: Viewport) -> Shape {
+    let (g, hue) = (&s.net.graph, hues());
+    let bubbles = v.zoom < BUBBLES;
     let mut sh = Shape::new();
     for c in &f.clusters {
         let p = v.to_screen(c.centre);
         let colour = hue[c.hue % hue.len()];
-        let r = c.rim * v.zoom * if c.collapsed { 0.45 } else { 1.0 };
-        sh = sh.fill(disc(p.x, p.y, r, 64), colour.alpha(if c.collapsed { 0.3 } else { 0.06 })).stroke(disc(p.x, p.y, c.rim * v.zoom, 64), 1.0, colour.alpha(0.45));
+        let r = c.rim * v.zoom * if c.collapsed && !bubbles { 0.45 } else { 1.0 };
+        sh = sh.fill(disc(p.x, p.y, r, 64), colour.alpha(if bubbles { 0.24 } else if c.collapsed { 0.3 } else { 0.06 })).stroke(disc(p.x, p.y, c.rim * v.zoom, 64), 1.0, colour.alpha(0.45));
     }
     for l in &f.links {
         let (a, b) = (v.to_screen(l.a), v.to_screen(l.b));
@@ -366,8 +439,8 @@ fn shape(s: &Ui, v: Viewport) -> Shape {
 }
 
 fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
-    let (f, g, hue) = (&s.net.frame, &s.net.graph, hues());
-    let mut els = vec![canvas(shape(s, v)).absolute(0.0, 0.0).size(v.size.0, v.size.1).a11y_hidden()];
+    let (f, g, hue) = (&shown(s), &s.net.graph, hues());
+    let mut els = vec![canvas(shape(s, f, v)).absolute(0.0, 0.0).size(v.size.0, v.size.1).a11y_hidden()];
     let at: HashMap<usize, usize> = f.stars.iter().enumerate().map(|(k, st)| (st.node, k)).collect();
     let sel = selected(s);
     for c in &f.clusters {
@@ -375,7 +448,7 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
         let words = format!("{} · {}", c.key, c.members.len());
         let (r, w) = (c.rim * v.zoom, words.chars().count() as f32 * 7.0 + 22.0);
         let y = if c.collapsed { p.y - 11.0 } else if r > 40.0 { p.y - r + 4.0 } else { p.y - r - 24.0 };
-        let state = if c.collapsed { "folded, press to unfold" } else { "press to fold" };
+        let state = if v.zoom < BUBBLES { "press to zoom in" } else if c.collapsed { "folded, press to unfold" } else { "press to fold" };
         els.push(
             row()
                 .key(format!("cluster-{}", c.key))
@@ -399,7 +472,9 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             let Some(st) = at.get(&i).map(|&k| &f.stars[k]) else { continue };
             let n = &g.nodes[i];
             let p = v.to_screen(st.at);
-            let badge = s.net.peers.get(&n.id).and_then(|(a, _)| mdi::badge(&a["lxmf_user_icon"], 2.0 * (st.r * v.zoom).max(11.0)));
+            let own = || json!({"icon_name": s.cfg("lxmf_user_icon_name"), "foreground_colour": s.cfg("lxmf_user_icon_foreground_colour"), "background_colour": s.cfg("lxmf_user_icon_background_colour")});
+            let chosen = if n.id == ME { Some(own()) } else { s.net.peers.get(&n.id).map(|(a, _)| a["lxmf_user_icon"].clone()) };
+            let badge = chosen.and_then(|j| mdi::badge(&j, 2.0 * (st.r * v.zoom).max(11.0)));
             let r = (st.r * v.zoom).max(if badge.is_some() { 11.0 } else { 7.0 });
             let on_it = sel == Some(i);
             let mut e = row().key(format!("star-{}", n.id)).absolute(p.x - r, p.y - r).size(2.0 * r, 2.0 * r).radius(r);
@@ -534,6 +609,42 @@ mod tests {
         assert_eq!(g.nodes[3].note, "LXMF peer, 1 hop");
         assert_eq!(g.nodes[4].properties[2].value, "4 hops via client 1");
         assert_eq!(weights(&g), [60.0, 30.0, 30.0, 8.0, 2.0]);
+    }
+
+    fn sample() -> State {
+        let stats = [json!({"name": "LAN", "status": true}), json!({"name": "WAN", "status": true})];
+        let paths = [json!({"hash": "aa", "hops": 1, "interface": "LAN"}), json!({"hash": "bb", "hops": 3, "interface": "WAN"}), json!({"hash": "cc", "hops": 2, "interface": "LAN"})];
+        let mut n = State::default();
+        let (g, c) = snapshot("me", &stats, &paths, &peers());
+        n.galaxy.update(&g, &c);
+        (n.graph, n.cluster) = (g, c);
+        n
+    }
+
+    #[test]
+    fn stars_turn_inside_their_cluster_and_links_follow() {
+        let f = frame_at(&sample(), 1.0);
+        assert_eq!(spun(&f, 0.0), f);
+        let later = spun(&f, 7.5);
+        let dist = |p: Point, q: Point| (p.x - q.x).hypot(p.y - q.y);
+        for (a, b) in f.stars.iter().zip(&later.stars) {
+            let c = f.clusters[a.cluster].centre;
+            assert!((dist(a.at, c) - dist(b.at, c)).abs() < 0.01, "a star keeps its orbit");
+            assert!(dist(a.at, c) < 1.0 || dist(a.at, b.at) > 0.1, "and moves along it");
+        }
+        let ends = |f: &Frame| f.links.iter().flat_map(|l| [l.a, l.b]).all(|p| f.stars.iter().any(|s| dist(s.at, p) < 0.01) || f.clusters.iter().any(|c| dist(c.centre, p) < 0.01));
+        assert!(ends(&later), "every link still ends on a star");
+    }
+
+    #[test]
+    fn zoomed_out_every_cluster_is_a_bubble() {
+        let n = sample();
+        let near = frame_at(&n, 1.0);
+        let far = frame_at(&n, BUBBLES - 0.05);
+        assert!(near.clusters.iter().all(|c| !c.collapsed) && !near.stars.is_empty());
+        assert!(far.clusters.iter().all(|c| c.collapsed) && far.stars.is_empty());
+        assert_eq!(far.clusters.len(), near.clusters.len());
+        assert!(n.galaxy.collapsed.is_empty(), "the bubbles do not fold anything the person unfolded");
     }
 
     #[test]

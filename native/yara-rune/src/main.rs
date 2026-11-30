@@ -402,7 +402,7 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     if !events.is_empty() {
         s.rx_at = Some(now);
     }
-    let timed = shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
+    let timed = screens::network::moving(s) || shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
     let changed = !events.is_empty() || timed;
     for e in events {
         s.apply(e);
@@ -430,8 +430,8 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
         local::stop();
         tx.relaunch();
     }
-    // The splash's bar moves; otherwise a timer tick each second is enough.
-    tx.wake_at(now + if shell::starting(s) { 1.0 / 30.0 } else { 1.0 });
+    // The splash's bar and the turning galaxy move; otherwise a timer tick each second is enough.
+    tx.wake_at(now + if shell::starting(s) || screens::network::moving(s) { 1.0 / 30.0 } else { 1.0 });
     changed
 }
 
@@ -464,6 +464,7 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
 
 pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     rem::set_outdoor(s.style.outdoor(cx.system_dark()));
+    screens::network::set_still(cx.system_reduced_motion());
     rem::set_glass(s.glass.on(rem::weak_platform() || cx.renderer_kind().is_cpu()));
     // The window's own buttons in YARA's colour, as YARA 1.x's titleBarOverlay symbolColor.
     cx.caption_color(rem::tone::button());
