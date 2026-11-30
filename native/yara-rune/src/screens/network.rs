@@ -41,19 +41,25 @@ const GALAXY: f32 = 0.5;
 const FAINT: f32 = 0.12;
 /// From this opacity a star is in scope: named, focusable and pressable.
 const IN_SCOPE: f32 = 0.5;
-/// A peer that last announced this long ago (seconds) or longer is almost dark.
+/// A peer that last announced this long ago (seconds) or longer is almost black.
 const STALE: f64 = 12.0 * 3600.0;
 
-/// How bright a peer is `age` seconds after its last announce: full just after, then dimming fast
-/// at first and slower later, down to almost dark at [`STALE`].
+/// How bright a peer is `age` seconds after its last announce, 1 to 0: full just after, then
+/// dimming fast at first and slower later, to 0 at [`STALE`].
 pub fn brightness(age: f64) -> f32 {
-    1.0 - 0.85 * (age / STALE).clamp(0.0, 1.0).sqrt() as f32
+    1.0 - (age / STALE).clamp(0.0, 1.0).sqrt() as f32
 }
 
-/// Node `id`'s brightness now: by its last announce for a peer, full for this device and its interfaces.
-fn lit(s: &Ui, id: &str) -> f32 {
-    let at = s.net.peers.get(id).and_then(|(a, _)| num(&a["updated_at"]));
-    at.map_or(1.0, |t| brightness(crate::chat::now() as f64 - t))
+/// A star's colour at `brightness`: its cluster colour at the middle, almost white when bright,
+/// almost black when dark.
+pub fn shade(colour: Color, brightness: f32) -> Color {
+    if brightness >= 0.5 { colour.mix(Color::WHITE, (brightness - 0.5) * 2.0 * 0.85) } else { colour.mix(Color::BLACK, (0.5 - brightness) * 2.0 * 0.92) }
+}
+
+/// Peer `id`'s brightness now, by its last announce; None for this device and its interfaces.
+fn lit(s: &Ui, id: &str) -> Option<f32> {
+    let at = s.net.peers.get(id).and_then(|(a, _)| num(&a["updated_at"]))?;
+    Some(brightness(crate::chat::now() as f64 - at))
 }
 
 static STILL: AtomicBool = AtomicBool::new(false);
@@ -549,13 +555,19 @@ fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
         let p = v.to_screen(st.at);
         let r = (st.r * v.zoom).max(2.5);
         let colour = hue[f.clusters[st.cluster].hue % hue.len()];
-        // A soft glow, then the star: as faint as its layer is out of scope, and dimmer the longer
-        // since the peer last announced.
-        let a = alpha[k] * lit(s, &g.nodes[st.node].id);
-        sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), colour.alpha(0.10 * a)).fill(disc(p.x, p.y, r * 1.5, 24), colour.alpha(0.18 * a));
+        // As faint as its layer is out of scope; almost white when the peer announced just now,
+        // almost black (no glow, a thin ring in its cluster colour) after 12 hours.
+        let a = alpha[k];
+        let b = lit(s, &g.nodes[st.node].id);
+        let (core, glow) = b.map_or((colour, 1.0), |b| (shade(colour, b), b));
+        sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), core.alpha(0.14 * a * glow)).fill(disc(p.x, p.y, r * 1.5, 24), core.alpha(0.24 * a * glow));
         // Nomad Network nodes are diamonds, as MeshChat draws them as servers and peers as people.
         let sides = if g.nodes[st.node].note.starts_with(ASPECTS[1].1) { 4 } else { 14 };
-        sh = sh.fill(disc(p.x, p.y, r * if sides == 4 { 1.3 } else { 1.0 }, sides), colour.alpha(a));
+        let star = disc(p.x, p.y, r * if sides == 4 { 1.3 } else { 1.0 }, sides);
+        sh = sh.fill(star.clone(), core.alpha(a));
+        if b.is_some_and(|b| b < 0.35) {
+            sh = sh.stroke(star, 1.0, colour.alpha(0.45 * a));
+        }
         // An interface's ring says online (green) or offline (red), as MeshChat's edge colours do.
         if let Some(on) = online(&g.nodes[st.node]) {
             sh = sh.stroke(disc(p.x, p.y, r + 3.0, 20), 2.0, if on { tone::granted() } else { tone::alert() });
@@ -805,7 +817,11 @@ mod tests {
         assert_eq!(brightness(0.0), 1.0);
         assert!(brightness(10.0 * 60.0) > 0.8, "minutes ago: very bright");
         assert!(brightness(3600.0) > brightness(6.0 * 3600.0));
-        assert!((brightness(STALE) - 0.15).abs() < 1e-6 && brightness(3.0 * STALE) == brightness(STALE), "12 hours or more: almost dark");
+        assert_eq!((brightness(STALE), brightness(3.0 * STALE)), (0.0, 0.0), "12 hours or more: dark");
+        let blue = rune::color::hex("#3b82f6").unwrap();
+        assert!(shade(blue, 1.0).luminance() > 0.8, "newest: almost white");
+        assert!(shade(blue, 0.0).luminance() < 0.02, "oldest: almost black");
+        assert_eq!(shade(blue, 0.5), blue);
     }
 
     #[test]
