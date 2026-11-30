@@ -14,7 +14,7 @@ use crate::rem::{self, Btn, tone};
 use crate::screens::settings::{err_text, num, screen, stat, time_ago, txt};
 use digitalrust_client_core::controller::Action;
 use dionysus_visualization::galaxy::{Frame, Galaxy, Target, around};
-use dionysus_visualization::{Edge, EdgeKind, Graph, Node, Point, Property, Viewport, pt};
+use dionysus_visualization::{Edge, EdgeKind, Graph, MAX_ZOOM, Node, Point, Property, Viewport, pt};
 use rune::{Color, Drag, El, Key, KeyEvent, LineCap, LiveRegion, Phase, Shape, Tx, WheelEvent, canvas, col, row, text};
 use rune_kit::Kit;
 use serde_json::{Value as Json, json};
@@ -37,6 +37,10 @@ const STEP: f32 = 0.35;
 /// Below this level the whole network is the galaxy: each cluster a translucent bubble with only its
 /// first hop showing through. The fitted view starts here.
 const GALAXY: f32 = 0.5;
+/// The opacity of the layer just behind the one in front: there, but plainly not in scope.
+const FAINT: f32 = 0.12;
+/// From this opacity a star is in scope: named, focusable and pressable.
+const IN_SCOPE: f32 = 0.5;
 
 static STILL: AtomicBool = AtomicBool::new(false);
 
@@ -85,9 +89,9 @@ pub fn fade(depth: u32, level: f32) -> f32 {
     if ahead < 0.0 {
         (1.0 + ahead).max(0.0)
     } else if ahead <= 1.0 {
-        1.0 - 0.65 * ahead
+        1.0 - (1.0 - FAINT) * ahead
     } else {
-        (0.35 * (2.0 - ahead)).max(0.0)
+        (FAINT * (2.0 - ahead)).max(0.0)
     }
 }
 
@@ -116,6 +120,20 @@ pub fn spun(f: &Frame, g: &Graph, t: f64) -> Frame {
         follow(&mut l.b);
     }
     out
+}
+
+/// The stars in scope now (in front, or selected): the ones a press can land on.
+fn in_scope(s: &Ui) -> Frame {
+    let (mut f, alpha) = shown(s);
+    let mut a = alpha.into_iter();
+    f.stars.retain(|_| a.next().is_some_and(|a| a >= IN_SCOPE));
+    f
+}
+
+/// The zoom that puts `level` in front: the fitted zoom at the galaxy level (0), one [`STEP`] more
+/// for each hop.
+fn zoom_for(fit: f32, level: u32) -> f32 {
+    fit * (1.0 + STEP * level as f32)
 }
 
 /// `f` keeping only the stars that show at `level` (and the selected one), each with its opacity;
@@ -365,7 +383,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             let (bounds, galaxy, fit) = (s.net.frame.bounds, front(level(s)).is_none(), s.net.fit);
             let centre = s.net.frame.clusters.iter().find(|c| c.key == e).map(|c| c.centre);
             if let (Some(v), Some(c), true) = (s.net.view.as_mut(), centre, galaxy) {
-                v.zoom_at(fit * (1.0 + STEP) / v.zoom, v.to_screen(c), &bounds);
+                v.zoom_at(zoom_for(fit, 1) / v.zoom, v.to_screen(c), &bounds);
                 let at = v.to_screen(c);
                 v.pan_by(v.size.0 / 2.0 - at.x, v.size.1 / 2.0 - at.y, &bounds);
                 s.net.galaxy.collapsed.remove(&e);
@@ -382,6 +400,19 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             let peer = json!({"destination_hash": e, "display_name": ann["display_name"], "custom_display_name": ann["custom_display_name"], "lxmf_user_icon": ann["lxmf_user_icon"]});
             s.go(crate::shell::Screen::Messages);
             crate::screens::messages::select(s, peer);
+        }
+        "level" => {
+            let Ok(l) = e.parse::<u32>() else { return };
+            match s.net.view.as_mut() {
+                // The galaxy is the fitted view, centred as when it opened.
+                Some(_) if l == 0 => s.net.view = None,
+                Some(v) => {
+                    let mid = pt(v.size.0 / 2.0, v.size.1 / 2.0);
+                    v.zoom_at(zoom_for(s.net.fit, l) / v.zoom, mid, &s.net.frame.bounds);
+                }
+                None => return,
+            }
+            reframe(s);
         }
         "reload" => load(s),
         "auto" => s.net.auto ^= true,
@@ -454,7 +485,7 @@ fn drag(s: &mut Ui, g: &mut Drag, _: &mut Tx) {
                 None => s.net.selected = None,
             }
         }
-        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match shown(s).0.hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
+        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match in_scope(s).hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
             Some(Target::Star(i)) => on(&NETWORK, "select", s.net.graph.nodes[i].id.clone())(s),
             Some(Target::Cluster(c)) => on(&NETWORK, "fold", s.net.frame.clusters[c].key.clone())(s),
             None => s.net.selected = None,
@@ -487,9 +518,13 @@ fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
         let r = c.rim * v.zoom * if c.collapsed && !bubbles { 0.45 } else { 1.0 };
         sh = sh.fill(disc(p.x, p.y, r, 64), colour.alpha(if bubbles { 0.16 } else if c.collapsed { 0.3 } else { 0.06 })).stroke(disc(p.x, p.y, c.rim * v.zoom, 64), if bubbles { 1.5 } else { 1.0 }, colour.alpha(if bubbles { 0.7 } else { 0.45 }));
     }
+    // A link is as faint as its fainter star.
+    let seen: HashMap<(u32, u32), f32> = f.stars.iter().zip(alpha).map(|(st, &a)| ((st.at.x.to_bits(), st.at.y.to_bits()), a)).collect();
+    let of = |p: Point| seen.get(&(p.x.to_bits(), p.y.to_bits())).copied().unwrap_or(1.0);
     for l in &f.links {
         let (a, b) = (v.to_screen(l.a), v.to_screen(l.b));
-        sh = sh.line([a.x, a.y], [b.x, b.y], (1.0 + (l.count as f32).ln()).min(4.0), LineCap::Round, tone::muted().alpha(if l.across { 0.35 } else { 0.22 }));
+        let fade = of(l.a).min(of(l.b));
+        sh = sh.line([a.x, a.y], [b.x, b.y], (1.0 + (l.count as f32).ln()).min(4.0), LineCap::Round, tone::muted().alpha(fade * if l.across { 0.35 } else { 0.22 }));
     }
     let sel = selected(s);
     // Farthest layer first, so nearer stars are drawn over farther ones.
@@ -498,11 +533,10 @@ fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
     for k in order {
         let st = &f.stars[k];
         let p = v.to_screen(st.at);
-        let far = depth(&g.nodes[st.node]).max(1) as f32;
         let r = (st.r * v.zoom).max(2.5);
         let colour = hue[f.clusters[st.cluster].hue % hue.len()];
-        // A soft glow, then the star: dimmer the farther it is, and while it fades in.
-        let a = alpha[k] * (1.15 - 0.15 * far);
+        // A soft glow, then the star, as faint as its layer is out of scope.
+        let a = alpha[k];
         sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), colour.alpha(0.10 * a)).fill(disc(p.x, p.y, r * 1.5, 24), colour.alpha(0.18 * a));
         // Nomad Network nodes are diamonds, as MeshChat draws them as servers and peers as people.
         let sides = if g.nodes[st.node].note.starts_with(ASPECTS[1].1) { 4 } else { 14 };
@@ -554,7 +588,8 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             continue;
         }
         for &i in &c.members {
-            let Some(st) = at.get(&i).map(|&k| &f.stars[k]) else { continue };
+            // Out of scope (a faint layer): drawn, but neither named nor pressable.
+            let Some(st) = at.get(&i).filter(|&&k| alpha[k] >= IN_SCOPE).map(|&k| &f.stars[k]) else { continue };
             let n = &g.nodes[i];
             let p = v.to_screen(st.at);
             let r = (st.r * v.zoom).max(7.0);
@@ -573,6 +608,14 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             );
         }
     }
+    // Jump to a level: the galaxy, or a hop in front. A hop the zoom cannot reach here is greyed.
+    let now = front(lv).map(|h| h.round() as u32).unwrap_or(0);
+    let deepest = g.nodes.iter().map(depth).max().unwrap_or(0);
+    let pick = |l: u32| {
+        let name = if l == 0 { "Galaxy".to_owned() } else { format!("Hop {l}") };
+        rem::btn(&name, if l == now { Btn::Cta } else { Btn::Plain }, l == 0 || zoom_for(s.net.fit, l) <= MAX_ZOOM + 0.001, on(&NETWORK, "level", l.to_string()))
+    };
+    els.push((0..=deepest).fold(row().key("levels").absolute(12.0, 12.0).gap(6.0).role("group").label("Level"), |r, l| r.child(pick(l))));
     let at_level = front(lv).map_or("Galaxy".to_owned(), |h| format!("Hop {} in front", h.round()));
     els.push(text(format!("Zoom {:.0} % · {at_level}", v.zoom * 100.0)).font(rem::mono(12.0)).color(tone::muted()).absolute(10.0, v.size.1 - 24.0).live_region(LiveRegion::Polite));
     els
@@ -619,7 +662,7 @@ fn controls(s: &Ui) -> El {
     if let Some(e) = &s.net.error {
         c = c.child(rem::note(e.clone(), tone::alert()));
     }
-    c.child(text("Tab moves between nodes; Return selects. Zoom in to see peers more hops away. Arrows pan, + and − zoom, 0 fits.").font(rem::ui(11.5, 500.0)).color(tone::muted()).wrap())
+    c.child(text("Tab moves between nodes; Return selects. Zoom in, or pick a level, to bring farther hops to the front. Arrows pan, + and − zoom, 0 fits.").font(rem::ui(11.5, 500.0)).color(tone::muted()).wrap())
 }
 
 pub fn view(s: &Ui, _k: &Kit) -> El {
@@ -729,8 +772,9 @@ mod tests {
         };
         let o = |id: &str, a: f32| (id.to_owned(), a);
         assert_eq!(peers(0.0, None), [o("aa", 0.8)], "galaxy: the first hop through the bubbles");
-        assert_eq!(peers(1.0, None), [o("aa", 1.0), o("cc", 0.35)], "hop 1 in front, hop 2 in the distance");
-        assert_eq!(peers(2.0, None), [o("bb", 0.35), o("cc", 1.0)], "hop 2 in front, hop 3 behind, hop 1 passed");
+        assert_eq!(peers(1.0, None), [o("aa", 1.0), o("cc", FAINT)], "hop 1 in front, hop 2 faint in the distance");
+        assert_eq!(peers(2.0, None), [o("bb", FAINT), o("cc", 1.0)], "hop 2 in front, hop 3 faint, hop 1 passed");
+        assert!(FAINT < IN_SCOPE && zoom_for(0.8, 0) == 0.8 && zoom_for(1.0, 2) == 1.0 + 2.0 * STEP);
         assert_eq!(peers(3.0, None), [o("bb", 1.0)]);
         assert!(peers(1.5, None).iter().all(|(_, a)| *a > 0.0 && *a < 1.0), "between levels every layer is mid-fade");
         assert!(peers(0.0, n.graph.node_index("bb")).contains(&o("bb", 1.0)), "the selected star always shows");
