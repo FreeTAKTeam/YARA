@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use crate::Ui;
 use crate::controllers::{NETWORK, choose, entity, on};
 use crate::daemon::{Reply, Req};
+use crate::mdi;
 use crate::rem::{self, Btn, tone};
 use crate::screens::settings::{err_text, num, screen, stat, time_ago, txt};
 use digitalrust_client_core::controller::Action;
@@ -398,9 +399,13 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             let Some(st) = at.get(&i).map(|&k| &f.stars[k]) else { continue };
             let n = &g.nodes[i];
             let p = v.to_screen(st.at);
-            let r = (st.r * v.zoom).max(7.0);
+            let badge = s.net.peers.get(&n.id).and_then(|(a, _)| mdi::badge(&a["lxmf_user_icon"], 2.0 * (st.r * v.zoom).max(11.0)));
+            let r = (st.r * v.zoom).max(if badge.is_some() { 11.0 } else { 7.0 });
             let on_it = sel == Some(i);
             let mut e = row().key(format!("star-{}", n.id)).absolute(p.x - r, p.y - r).size(2.0 * r, 2.0 * r).radius(r);
+            if let Some(b) = badge {
+                e = e.child(b);
+            }
             if st.named || on_it {
                 e = e.child(text(n.name.clone()).font(rem::ui(12.0, if on_it { 700.0 } else { 500.0 })).color(tone::strong()).absolute(2.0 * r + 4.0, r - 8.0).size(180.0, 16.0).a11y_hidden());
             }
@@ -491,7 +496,8 @@ pub fn scene_network(s: &mut Ui) {
         let h = format!("{i:02x}{}", "5a".repeat(15));
         let via = if i % 5 == 0 { "Local UDP" } else { "R3AKT Server" };
         paths.push(json!({"hash": h, "hops": 1 + i % 4, "interface": via}));
-        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": "1796063860"});
+        let icon = if i % 3 == 1 { json!({"icon_name": "account-hard-hat", "foreground_colour": "#ffffff", "background_colour": "#1597ee"}) } else { Json::Null };
+        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": "1796063860", "lxmf_user_icon": icon});
         if i % 9 == 4 { nomad.push(a) } else { lxmf.push(a) }
     }
     s.answer("/api/v1/interface-stats", Reply::Ok(stats));
@@ -528,6 +534,13 @@ mod tests {
         assert_eq!(g.nodes[3].note, "LXMF peer, 1 hop");
         assert_eq!(g.nodes[4].properties[2].value, "4 hops via client 1");
         assert_eq!(weights(&g), [60.0, 30.0, 30.0, 8.0, 2.0]);
+    }
+
+    #[test]
+    fn a_peer_with_a_custom_icon_gets_a_badge() {
+        assert!(mdi::badge(&json!({"icon_name": "radio-tower", "foreground_colour": "#fff", "background_colour": "#000"}), 22.0).is_some());
+        assert!(mdi::badge(&Json::Null, 22.0).is_none());
+        assert!(mdi::badge(&json!({"icon_name": ""}), 22.0).is_none());
     }
 
     #[test]
