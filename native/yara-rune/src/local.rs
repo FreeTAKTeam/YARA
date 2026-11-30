@@ -46,9 +46,10 @@ pub fn quiet(program: &Path) -> Command {
     c
 }
 
-/// Prepares the selected profile and starts the daemon on `address`. `Ok` carries a first-start
-/// notice to show; `Err` the reason it could not start.
-pub fn start(daemon: &Path, address: &str) -> Result<Option<String>, String> {
+/// Prepares the selected profile and starts the daemon on `address`, announcing every
+/// `announce_secs` (0 = only when asked). `Ok` carries a first-start notice to show; `Err` the
+/// reason it could not start.
+pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<String>, String> {
     let root = profiles::root();
     let active = profiles::read(&root)?.active;
     let profile = profiles::dir(&root, &active);
@@ -79,6 +80,7 @@ pub fn start(daemon: &Path, address: &str) -> Result<Option<String>, String> {
     } else {
         c.args(["--rpc", "127.0.0.1:0"]);
     }
+    c.arg("--announce-interval-secs").arg(announce_secs.to_string());
     let spawned = c.args(["--meshchat-bind", address, "--meshchat-assets"]).arg(assets).spawn().map_err(|e| format!("The daemon could not start ({}): {e}", daemon.display()))?;
     *child() = Some(spawned);
     Ok(notice)

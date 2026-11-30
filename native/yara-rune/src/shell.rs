@@ -282,6 +282,13 @@ pub fn dispatch(s: &mut Ui, a: Action) {
                 s.alert(format!("The glass setting applies now but could not be saved for the next start: {e}"));
             }
         }
+        "announce_every" => {
+            let Ok(h) = field(&a, "hours").parse::<u64>() else { return };
+            s.announce_hours = h;
+            if let Err(e) = std::fs::write(crate::announce_file(), h.to_string()) {
+                s.alert(format!("The announce interval could not be saved: {e}"));
+            }
+        }
         "style" => {
             let Some(st) = rem::Style::parse(field(&a, "to")) else { return };
             s.style = st;
