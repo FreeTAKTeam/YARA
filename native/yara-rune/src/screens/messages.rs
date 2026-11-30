@@ -833,6 +833,7 @@ pub fn identity_settings(s: &Ui, k: &Kit) -> El {
                 .child(row().w_full().gap(8.0).center_y().child(rem::input(k, &s.msg.name_edit, "Display name", "Anonymous Peer", |s: &mut Ui| &mut s.msg.name_edit).grow(1.0)).child(rem::btn("Save", Btn::Plain, !s.msg.name_edit.text.trim().is_empty(), submit(&MESSAGES, "save_display_name", |s| (None, draft("display_name", s.msg.name_edit.text.as_str()))))))
                 .child(row().gap(8.0).child(rem::btn("Change profile icon", Btn::Plain, true, pick(&SHELL, "go", "to", "profile")))),
         )
+        .child(auto_announce(s))
         .child(
             rem::panel("identity-keys").w_full().gap(8.0)
                 .child(rem::label("Identity hash"))
@@ -846,6 +847,33 @@ pub fn identity_settings(s: &Ui, k: &Kit) -> El {
                 .child(rem::muted("Each profile keeps its own identity, messages and settings."))
                 .child(row().child(rem::btn("Manage identities", Btn::Plain, true, choose(&crate::controllers::IDENTITIES, "open", None)))),
         )
+}
+
+/// Settings › Identity › Automatic announce: the bundled daemon announces this identity on a timer,
+/// set when it starts, so a change applies after a restart.
+fn auto_announce(s: &Ui) -> El {
+    let h = s.announce_hours;
+    let seg = |name: &str, to: u64| rem::tab("announce-every", name, h == to, pick(&SHELL, "announce_every", "hours", to.to_string()));
+    let picker = rem::bar("announce-every").w_full().padding(4.0).gap(4.0).role("tablist").label("Automatic announce")
+        .child(seg("Off", 0))
+        .child(seg("1 h", 1))
+        .child(seg("3 h", 3))
+        .child(seg("6 h", 6))
+        .child(seg("12 h", 12))
+        .child(seg("24 h", 24));
+    let note = match h {
+        0 => "Off: YARA announces only when you press Announce.".to_string(),
+        1 => "YARA announces this identity every hour while it runs.".to_string(),
+        h => format!("YARA announces this identity every {h} hours while it runs."),
+    };
+    let p = rem::panel("auto-announce").w_full().gap(12.0).child(rem::label("Automatic announce")).child(picker).child(rem::muted(note));
+    if !s.managed {
+        p.child(rem::muted("This window uses a daemon it did not start, so that daemon's own setting applies."))
+    } else if h != s.announce_started {
+        p.child(rem::banner("Restart YARA to apply the new interval.").child(col().grow(1.0)).child(rem::btn("Restart Now", Btn::Plain, true, choose(&SHELL, "restart", None))))
+    } else {
+        p
+    }
 }
 
 fn sidebar(s: &Ui, k: &Kit) -> El {

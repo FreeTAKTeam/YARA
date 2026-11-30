@@ -76,6 +76,10 @@ pub struct Ui {
     pub style: rem::Style,
     /// Night ops' frosted glass: Auto (off on weak platforms), On or Off (Settings › Appearance).
     pub glass: rem::Glass,
+    /// Automatic announce every so many hours, 0 = off (Settings › Identity), and the value the
+    /// running daemon was started with: a change applies when YARA restarts.
+    pub announce_hours: u64,
+    pub announce_started: u64,
     /// A window button pressed (minimize, maximize, close), for the frame loop to carry out.
     pub window_op: Option<shell::WindowOp>,
     /// When the daemon last sent something over the WebSocket: the Mesh tile pulses after it.
@@ -121,6 +125,8 @@ impl Ui {
             restart: false,
             style: rem::Style::default(),
             glass: rem::Glass::default(),
+            announce_hours: DEFAULT_ANNOUNCE_HOURS,
+            announce_started: DEFAULT_ANNOUNCE_HOURS,
             window_op: None,
             rx_at: None,
             now: 0.0,
@@ -310,6 +316,17 @@ pub fn glass_file() -> std::path::PathBuf {
     profiles::root().join("yara-2-glass")
 }
 
+pub const DEFAULT_ANNOUNCE_HOURS: u64 = 6;
+
+/// The automatic announce interval chosen in Settings, in hours, for every profile on this machine.
+pub fn announce_file() -> std::path::PathBuf {
+    profiles::root().join("yara-2-announce")
+}
+
+fn saved_announce_hours() -> u64 {
+    std::fs::read_to_string(announce_file()).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(DEFAULT_ANNOUNCE_HOURS)
+}
+
 fn init() -> Ui {
     let args = rune::extra_args();
     // `--daemon ADDR` only connects (a daemon run elsewhere); otherwise YARA runs its bundled daemon.
@@ -317,12 +334,15 @@ fn init() -> Ui {
     let address = given.clone().or_else(|| std::env::var("RUST_POC_BIND").ok()).unwrap_or_else(|| DEFAULT_DAEMON.into());
     // Headless evidence scenes feed their own answers; they never touch a daemon.
     let headless = std::env::args().any(|a| a == "--scene");
+    let announce_hours = if headless { DEFAULT_ANNOUNCE_HOURS } else { saved_announce_hours() };
     // A daemon already answering (YARA 1.x) is shared as it is; a source build has none bundled.
     let started = match local::bundled() {
-        Some(d) if !headless && given.is_none() && !local::up(&address) => Some(local::start(&d, &address)),
+        Some(d) if !headless && given.is_none() && !local::up(&address) => Some(local::start(&d, &address, announce_hours * 3600)),
         _ => None,
     };
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(&address))), &address);
+    s.announce_hours = announce_hours;
+    s.announce_started = announce_hours;
     match started {
         Some(Ok(notice)) => {
             s.managed = true;
