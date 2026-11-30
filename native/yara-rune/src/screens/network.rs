@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crate::Ui;
 use crate::controllers::{NETWORK, choose, entity, on};
 use crate::daemon::{Reply, Req};
-use crate::mdi;
 use crate::rem::{self, Btn, tone};
 use crate::screens::settings::{err_text, num, screen, stat, time_ago, txt};
 use digitalrust_client_core::controller::Action;
@@ -31,6 +30,11 @@ const EVERY: f64 = 5.0;
 pub const BUBBLES: f32 = HUBS_FROM_ZOOM;
 /// How fast (radians per second) a star next to its cluster's centre turns; farther ones turn slower.
 const SPIN: f32 = 0.12;
+/// Depth layers: this device and its interfaces, then peers by hop count, the last layer holding
+/// everything at least this many hops away.
+const LAYERS: u32 = 4;
+/// How much more than the fitted zoom each layer past the first hop needs to fade fully in.
+const STEP: f32 = 0.3;
 
 static STILL: AtomicBool = AtomicBool::new(false);
 
@@ -46,15 +50,36 @@ pub fn moving(s: &Ui) -> bool {
     s.link.is_some() && s.screen == crate::shell::Screen::Network && !STILL.load(Ordering::Relaxed) && s.net.view.is_some_and(|v| v.zoom >= BUBBLES) && !s.net.frame.stars.is_empty()
 }
 
-/// `f` at time `t`: each star turned about its cluster's centre, inner ones faster, as a galaxy turns.
-/// A star keeps its distance from the centre, so it never leaves its rim; links follow their ends.
-pub fn spun(f: &Frame, t: f64) -> Frame {
+/// A node's depth: 0 for this device and its interfaces, else its hop count, at most [`LAYERS`].
+pub fn depth(n: &Node) -> u32 {
+    if n.id == ME || n.id.starts_with("if:") {
+        return 0;
+    }
+    // The note ends in "N hop" or "N hops" (see `snapshot`).
+    let hops = n.note.rsplit(", ").next().and_then(|h| h.split(' ').next()).and_then(|h| h.parse().ok()).unwrap_or(LAYERS);
+    hops.clamp(1, LAYERS)
+}
+
+/// How much of a star at `depth` shows when zoomed `reach` times the fitted zoom: the nearest
+/// layers always, each farther one fading in over the next [`STEP`] of zoom, as nearer stars of a
+/// real galaxy show first and farther ones only when you look closer.
+pub fn fade(depth: u32, reach: f32) -> f32 {
+    if depth <= 1 {
+        return 1.0;
+    }
+    ((reach - 1.0 - STEP * (depth - 2) as f32) / STEP).clamp(0.0, 1.0)
+}
+
+/// `f` at time `t`: each star turned about its cluster's centre, inner and nearer ones faster, as a
+/// galaxy turns. A star keeps its distance from the centre, so it never leaves its rim; links follow.
+pub fn spun(f: &Frame, g: &Graph, t: f64) -> Frame {
     let mut out = f.clone();
     let mut moved: HashMap<(u32, u32), Point> = HashMap::new();
     for st in &mut out.stars {
         let c = f.clusters[st.cluster].centre;
         let (dx, dy) = (st.at.x - c.x, st.at.y - c.y);
-        let speed = SPIN * 40.0 / (40.0 + dx.hypot(dy));
+        let far = depth(&g.nodes[st.node]).max(1) as f32;
+        let speed = SPIN * 40.0 / (40.0 + dx.hypot(dy)) / (0.5 + 0.5 * far);
         let (sin, cos) = ((t * f64::from(speed)).rem_euclid(std::f64::consts::TAU) as f32).sin_cos();
         let to = pt(c.x + dx * cos - dy * sin, c.y + dx * sin + dy * cos);
         moved.insert((st.at.x.to_bits(), st.at.y.to_bits()), to);
@@ -72,9 +97,31 @@ pub fn spun(f: &Frame, t: f64) -> Frame {
     out
 }
 
-/// The frame as drawn now: turning, unless the galaxy stands still.
-fn shown(s: &Ui) -> Frame {
-    if moving(s) { spun(&s.net.frame, s.now) } else { s.net.frame.clone() }
+/// `f` keeping only the stars that show at `reach` (and the selected one), each with its opacity;
+/// links to a star not shown go too.
+pub fn layered(mut f: Frame, g: &Graph, reach: f32, sel: Option<usize>) -> (Frame, Vec<f32>) {
+    let key = |p: Point| (p.x.to_bits(), p.y.to_bits());
+    let mut gone = std::collections::HashSet::new();
+    let mut alpha = Vec::new();
+    f.stars.retain(|st| {
+        let a = if sel == Some(st.node) { 1.0 } else { fade(depth(&g.nodes[st.node]), reach) };
+        if a <= 0.0 {
+            gone.insert(key(st.at));
+            return false;
+        }
+        alpha.push(a);
+        true
+    });
+    f.links.retain(|l| !gone.contains(&key(l.a)) && !gone.contains(&key(l.b)));
+    (f, alpha)
+}
+
+/// The frame as drawn now, with each star's opacity: turning unless the galaxy stands still, and
+/// only as deep as the zoom reaches.
+fn shown(s: &Ui) -> (Frame, Vec<f32>) {
+    let f = if moving(s) { spun(&s.net.frame, &s.net.graph, s.now) } else { s.net.frame.clone() };
+    let reach = s.net.view.map_or(1.0, |v| v.zoom / s.net.fit.max(0.01));
+    layered(f, &s.net.graph, reach, selected(s))
 }
 
 #[derive(Default)]
@@ -95,6 +142,8 @@ pub struct State {
     pub frame: Frame,
     /// The camera; None until the canvas is laid out and the first snapshot placed.
     pub view: Option<Viewport>,
+    /// The zoom that fits the whole network: farther layers show as the zoom passes it.
+    fit: f32,
     size: (f32, f32),
     /// A node id, kept across refreshes.
     pub selected: Option<String>,
@@ -237,9 +286,9 @@ pub fn snapshot(me: &str, stats: &[Json], paths: &[Json], peers: &HashMap<String
     (g, cluster)
 }
 
-/// Star sizes: this device largest, interfaces next, peers one hop away larger than farther ones.
+/// Star sizes: this device largest, interfaces next, then peers, smaller the more hops away.
 fn weights(g: &Graph) -> Vec<f32> {
-    g.nodes.iter().map(|n| if n.id == ME { 60.0 } else if n.id.starts_with("if:") { 30.0 } else if n.note.ends_with(", 1 hop") { 8.0 } else { 2.0 }).collect()
+    g.nodes.iter().map(|n| if n.id == ME { 60.0 } else if n.id.starts_with("if:") { 30.0 } else { 10.0 / depth(n) as f32 }).collect()
 }
 
 fn rebuild(s: &mut Ui) {
@@ -272,6 +321,7 @@ fn reframe(s: &mut Ui) {
             n.view = Some(Viewport::fit(n.size, &n.frame.bounds));
             // Names depend on the zoom the fit chose.
             let zoom = n.view.map_or(1.0, |v| v.zoom);
+            n.fit = zoom;
             n.frame = frame_at(n, zoom);
         }
         None => {}
@@ -383,7 +433,7 @@ fn drag(s: &mut Ui, g: &mut Drag, _: &mut Tx) {
     match g.phase {
         Phase::Down => s.net.grab = v.pan,
         Phase::Move => pan(s, s.net.grab.x + g.dx - v.pan.x, s.net.grab.y + g.dy - v.pan.y),
-        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match shown(s).hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
+        Phase::Up if !g.cancelled() && g.dx.abs() < 4.0 && g.dy.abs() < 4.0 => match shown(s).0.hit(v.to_world(pt(g.x, g.y)), 6.0 / v.zoom) {
             Some(Target::Star(i)) => on(&NETWORK, "select", s.net.graph.nodes[i].id.clone())(s),
             Some(Target::Cluster(c)) => on(&NETWORK, "fold", s.net.frame.clusters[c].key.clone())(s),
             None => s.net.selected = None,
@@ -406,7 +456,7 @@ fn online(n: &Node) -> Option<bool> {
     n.id.starts_with("if:").then(|| n.note == "Online")
 }
 
-fn shape(s: &Ui, f: &Frame, v: Viewport) -> Shape {
+fn shape(s: &Ui, f: &Frame, alpha: &[f32], v: Viewport) -> Shape {
     let (g, hue) = (&s.net.graph, hues());
     let bubbles = v.zoom < BUBBLES;
     let mut sh = Shape::new();
@@ -421,12 +471,21 @@ fn shape(s: &Ui, f: &Frame, v: Viewport) -> Shape {
         sh = sh.line([a.x, a.y], [b.x, b.y], (1.0 + (l.count as f32).ln()).min(4.0), LineCap::Round, tone::muted().alpha(if l.across { 0.35 } else { 0.22 }));
     }
     let sel = selected(s);
-    for st in &f.stars {
+    // Farthest layer first, so nearer stars are drawn over farther ones.
+    let mut order: Vec<usize> = (0..f.stars.len()).collect();
+    order.sort_by_key(|&k| std::cmp::Reverse(depth(&g.nodes[f.stars[k].node])));
+    for k in order {
+        let st = &f.stars[k];
         let p = v.to_screen(st.at);
+        let far = depth(&g.nodes[st.node]).max(1) as f32;
         let r = (st.r * v.zoom).max(2.5);
+        let colour = hue[f.clusters[st.cluster].hue % hue.len()];
+        // A soft glow, then the star: dimmer the farther it is, and while it fades in.
+        let a = alpha[k] * (1.15 - 0.15 * far);
+        sh = sh.fill(disc(p.x, p.y, r * 2.4, 24), colour.alpha(0.10 * a)).fill(disc(p.x, p.y, r * 1.5, 24), colour.alpha(0.18 * a));
         // Nomad Network nodes are diamonds, as MeshChat draws them as servers and peers as people.
         let sides = if g.nodes[st.node].note.starts_with(ASPECTS[1].1) { 4 } else { 14 };
-        sh = sh.fill(disc(p.x, p.y, r * if sides == 4 { 1.3 } else { 1.0 }, sides), hue[f.clusters[st.cluster].hue % hue.len()]);
+        sh = sh.fill(disc(p.x, p.y, r * if sides == 4 { 1.3 } else { 1.0 }, sides), colour.alpha(a));
         // An interface's ring says online (green) or offline (red), as MeshChat's edge colours do.
         if let Some(on) = online(&g.nodes[st.node]) {
             sh = sh.stroke(disc(p.x, p.y, r + 3.0, 20), 2.0, if on { tone::granted() } else { tone::alert() });
@@ -439,26 +498,29 @@ fn shape(s: &Ui, f: &Frame, v: Viewport) -> Shape {
 }
 
 fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
-    let (f, g, hue) = (&shown(s), &s.net.graph, hues());
-    let mut els = vec![canvas(shape(s, f, v)).absolute(0.0, 0.0).size(v.size.0, v.size.1).a11y_hidden()];
+    let (f, alpha) = shown(s);
+    let (f, g, hue) = (&f, &s.net.graph, hues());
+    let mut els = vec![canvas(shape(s, f, &alpha, v)).absolute(0.0, 0.0).size(v.size.0, v.size.1).a11y_hidden()];
     let at: HashMap<usize, usize> = f.stars.iter().enumerate().map(|(k, st)| (st.node, k)).collect();
     let sel = selected(s);
     for c in &f.clusters {
         let p = v.to_screen(c.centre);
-        let words = format!("{} · {}", c.key, c.members.len());
-        let (r, w) = (c.rim * v.zoom, words.chars().count() as f32 * 7.0 + 22.0);
-        let y = if c.collapsed { p.y - 11.0 } else if r > 40.0 { p.y - r + 4.0 } else { p.y - r - 24.0 };
+        let colour = hue[c.hue % hue.len()];
+        // The label: a translucent disc holding the node count, the cluster's name beside it.
+        let (d, r) = (26.0, c.rim * v.zoom);
+        let w = d + 6.0 + c.key.chars().count() as f32 * 7.2;
+        let y = if c.collapsed { p.y - d / 2.0 } else if r > 40.0 { p.y - r + 4.0 } else { p.y - r - d - 2.0 };
         let state = if v.zoom < BUBBLES { "press to zoom in" } else if c.collapsed { "folded, press to unfold" } else { "press to fold" };
+        let count = row().size(d, d).radius(d / 2.0).center().fill(colour.alpha(0.32)).border(1.0, colour.alpha(0.75)).child(text(c.members.len().to_string()).font(rem::ui(11.5, 700.0)).color(tone::strong()));
         els.push(
             row()
                 .key(format!("cluster-{}", c.key))
                 .absolute(p.x - w / 2.0, y)
-                .size(w, 22.0)
-                .center()
-                .radius(11.0)
-                .fill(rem::raised())
-                .border(1.0, hue[c.hue % hue.len()])
-                .child(text(words).font(rem::ui(12.0, 600.0)).color(tone::strong()))
+                .size(w, d)
+                .gap(6.0)
+                .center_y()
+                .child(count)
+                .child(text(c.key.clone()).font(rem::ui(12.5, 600.0)).color(tone::strong()))
                 .role("button")
                 .label(format!("{}, {} nodes, {state}", c.key, c.members.len()))
                 .focusable(true)
@@ -472,15 +534,9 @@ fn drawing(s: &Ui, v: Viewport) -> Vec<El> {
             let Some(st) = at.get(&i).map(|&k| &f.stars[k]) else { continue };
             let n = &g.nodes[i];
             let p = v.to_screen(st.at);
-            let own = || json!({"icon_name": s.cfg("lxmf_user_icon_name"), "foreground_colour": s.cfg("lxmf_user_icon_foreground_colour"), "background_colour": s.cfg("lxmf_user_icon_background_colour")});
-            let chosen = if n.id == ME { Some(own()) } else { s.net.peers.get(&n.id).map(|(a, _)| a["lxmf_user_icon"].clone()) };
-            let badge = chosen.and_then(|j| mdi::badge(&j, 2.0 * (st.r * v.zoom).max(11.0)));
-            let r = (st.r * v.zoom).max(if badge.is_some() { 11.0 } else { 7.0 });
+            let r = (st.r * v.zoom).max(7.0);
             let on_it = sel == Some(i);
             let mut e = row().key(format!("star-{}", n.id)).absolute(p.x - r, p.y - r).size(2.0 * r, 2.0 * r).radius(r);
-            if let Some(b) = badge {
-                e = e.child(b);
-            }
             if st.named || on_it {
                 e = e.child(text(n.name.clone()).font(rem::ui(12.0, if on_it { 700.0 } else { 500.0 })).color(tone::strong()).absolute(2.0 * r + 4.0, r - 8.0).size(180.0, 16.0).a11y_hidden());
             }
@@ -539,7 +595,7 @@ fn controls(s: &Ui) -> El {
     if let Some(e) = &s.net.error {
         c = c.child(rem::note(e.clone(), tone::alert()));
     }
-    c.child(text("Tab moves between nodes; Return selects. Arrows pan, + and − zoom, 0 fits.").font(rem::ui(11.5, 500.0)).color(tone::muted()).wrap())
+    c.child(text("Tab moves between nodes; Return selects. Zoom in to see peers more hops away. Arrows pan, + and − zoom, 0 fits.").font(rem::ui(11.5, 500.0)).color(tone::muted()).wrap())
 }
 
 pub fn view(s: &Ui, _k: &Kit) -> El {
@@ -571,8 +627,7 @@ pub fn scene_network(s: &mut Ui) {
         let h = format!("{i:02x}{}", "5a".repeat(15));
         let via = if i % 5 == 0 { "Local UDP" } else { "R3AKT Server" };
         paths.push(json!({"hash": h, "hops": 1 + i % 4, "interface": via}));
-        let icon = if i % 3 == 1 { json!({"icon_name": "account-hard-hat", "foreground_colour": "#ffffff", "background_colour": "#1597ee"}) } else { Json::Null };
-        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": "1796063860", "lxmf_user_icon": icon});
+        let a = json!({"destination_hash": h, "display_name": format!("{} {}", names[i as usize % names.len()], i / 12 + 1), "updated_at": "1796063860"});
         if i % 9 == 4 { nomad.push(a) } else { lxmf.push(a) }
     }
     s.answer("/api/v1/interface-stats", Reply::Ok(stats));
@@ -608,7 +663,7 @@ mod tests {
         assert_eq!(ends, [("me", "if:R3AKT Server"), ("if:R3AKT Server", "if:client 1"), ("if:R3AKT Server", "aa"), ("if:client 1", "bb")]);
         assert_eq!(g.nodes[3].note, "LXMF peer, 1 hop");
         assert_eq!(g.nodes[4].properties[2].value, "4 hops via client 1");
-        assert_eq!(weights(&g), [60.0, 30.0, 30.0, 8.0, 2.0]);
+        assert_eq!(weights(&g), [60.0, 30.0, 30.0, 10.0, 2.5], "4 hops: the farthest layer");
     }
 
     fn sample() -> State {
@@ -623,9 +678,10 @@ mod tests {
 
     #[test]
     fn stars_turn_inside_their_cluster_and_links_follow() {
-        let f = frame_at(&sample(), 1.0);
-        assert_eq!(spun(&f, 0.0), f);
-        let later = spun(&f, 7.5);
+        let n = sample();
+        let f = frame_at(&n, 1.0);
+        assert_eq!(spun(&f, &n.graph, 0.0), f);
+        let later = spun(&f, &n.graph, 7.5);
         let dist = |p: Point, q: Point| (p.x - q.x).hypot(p.y - q.y);
         for (a, b) in f.stars.iter().zip(&later.stars) {
             let c = f.clusters[a.cluster].centre;
@@ -637,6 +693,27 @@ mod tests {
     }
 
     #[test]
+    fn farther_peers_show_as_the_zoom_reaches_them() {
+        let n = sample();
+        let f = frame_at(&n, 1.0);
+        let shown = |reach, sel| {
+            let (f, a) = layered(f.clone(), &n.graph, reach, sel);
+            (f.stars.iter().map(|s| n.graph.nodes[s.node].id.clone()).collect::<Vec<_>>(), a, f.links.len())
+        };
+        // me, LAN, WAN, aa (1 hop), cc (2 hops), bb (3 hops)
+        let (ids, _, links) = shown(1.0, None);
+        assert!(ids.contains(&"aa".to_owned()) && !ids.contains(&"cc".to_owned()) && !ids.contains(&"bb".to_owned()));
+        assert_eq!(links, 3, "me to each interface, LAN to aa");
+        let (ids, a, _) = shown(1.0 + STEP / 2.0, None);
+        assert!(ids.contains(&"cc".to_owned()) && !ids.contains(&"bb".to_owned()));
+        assert!(a.iter().any(|&x| x > 0.0 && x < 1.0), "two hops is fading in");
+        assert_eq!(shown(1.0 + 2.0 * STEP, None).0.len(), 6, "all in");
+        let bb = n.graph.node_index("bb");
+        assert!(shown(1.0, bb).0.contains(&"bb".to_owned()), "the selected star always shows");
+        assert_eq!((depth(&n.graph.nodes[0]), fade(LAYERS, 0.5)), (0, 0.0));
+    }
+
+    #[test]
     fn zoomed_out_every_cluster_is_a_bubble() {
         let n = sample();
         let near = frame_at(&n, 1.0);
@@ -645,13 +722,6 @@ mod tests {
         assert!(far.clusters.iter().all(|c| c.collapsed) && far.stars.is_empty());
         assert_eq!(far.clusters.len(), near.clusters.len());
         assert!(n.galaxy.collapsed.is_empty(), "the bubbles do not fold anything the person unfolded");
-    }
-
-    #[test]
-    fn a_peer_with_a_custom_icon_gets_a_badge() {
-        assert!(mdi::badge(&json!({"icon_name": "radio-tower", "foreground_colour": "#fff", "background_colour": "#000"}), 22.0).is_some());
-        assert!(mdi::badge(&Json::Null, 22.0).is_none());
-        assert!(mdi::badge(&json!({"icon_name": ""}), 22.0).is_none());
     }
 
     #[test]
