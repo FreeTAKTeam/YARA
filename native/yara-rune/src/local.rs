@@ -73,6 +73,13 @@ pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<
     } else {
         quiet(daemon)
     };
+    // The daemon's defaults are one worker per core and huge pages for its allocator: 47 MB at idle
+    // against 13 MB with these (LXMF-rs #709). A value already in the environment wins.
+    for (k, v) in [("TOKIO_WORKER_THREADS", "2"), ("MIMALLOC_ALLOW_THP", "0")] {
+        if std::env::var_os(k).is_none() {
+            c.env(k, v);
+        }
+    }
     c.arg("--db").arg(profile.join("reticulum.db")).arg("--identity").arg(profile.join("identity")).arg("--config").arg(profile.join("managed-config.toml"));
     // Unix: the RPC socket in the YARA folder, as YARA 1.x; Windows has no Unix sockets.
     if cfg!(unix) {
