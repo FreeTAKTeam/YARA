@@ -15,9 +15,11 @@ publish = false
 unsafe_code = "forbid"
 
 [dependencies]
-# DUK's renderer-independent client contracts, pinned to DigitalRust main (private repository).
-digitalrust-core = { git = "https://github.com/FreeTAKTeam/DigitalRust", rev = "dfbb7c32ccaba9c8128b7928c82be57c8f7abae4" }
-digitalrust-client-core = { git = "https://github.com/FreeTAKTeam/DigitalRust", rev = "dfbb7c32ccaba9c8128b7928c82be57c8f7abae4" }
+# DUK's renderer-independent client contracts and GalaxyView's layout (the network view), pinned to
+# DigitalRust's GalaxyView commit (private repository; FreeTAKTeam/DigitalRust#71).
+digitalrust-core = { git = "https://github.com/FreeTAKTeam/DigitalRust", rev = "3de91f811878f9f96b9215bb5120c80922b0a998" }
+digitalrust-client-core = { git = "https://github.com/FreeTAKTeam/DigitalRust", rev = "3de91f811878f9f96b9215bb5120c80922b0a998" }
+dionysus-visualization = { git = "https://github.com/FreeTAKTeam/DigitalRust", rev = "3de91f811878f9f96b9215bb5120c80922b0a998" }
 # Same Rune `dev` revision DigitalRust qualified (clients/dionysus-rune-spike/PHASE0.md). Bump all ten together.
 # native-file-dialog: attachments, interface import/export (rfd over the XDG portal; no GTK).
 rune = { git = "https://github.com/anomalyco/rune", rev = "c8424ac797a2a7097a3530607c9ecadef37deec6", features = ["native-file-dialog"] }

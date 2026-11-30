@@ -125,6 +125,7 @@ pub const SCENES: &[(&str, Scene)] = &[
         screens::messages::compose(s, None);
     }),
     ("about", screens::about::scene_about),
+    ("network", screens::network::scene_network),
     ("profile", screens::profile::scene_profile),
     ("profile-search", screens::profile::scene_profile_search),
     ("interfaces", screens::settings::scene_interfaces),

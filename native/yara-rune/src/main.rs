@@ -65,6 +65,7 @@ pub struct Ui {
     pub settings: screens::settings::State,
     pub form: screens::interface_form::State,
     pub prop: screens::propagation::State,
+    pub net: screens::network::State,
     pub about: screens::about::State,
     pub profile: screens::profile::State,
     pub ids: screens::identities::State,
@@ -118,6 +119,7 @@ impl Ui {
             settings: Default::default(),
             form: Default::default(),
             prop: Default::default(),
+            net: Default::default(),
             about: Default::default(),
             profile: Default::default(),
             ids: Default::default(),
@@ -194,6 +196,7 @@ impl Ui {
             Screen::Interfaces => screens::settings::enter(self),
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
+            Screen::Network => screens::network::enter(self),
             Screen::Identity | Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
             Screen::ProfileIcon => screens::profile::enter(self),
@@ -269,6 +272,7 @@ impl Ui {
         match self.screen {
             Screen::Interfaces => screens::settings::tick(self),
             Screen::Propagation => screens::propagation::tick(self),
+            Screen::Network => screens::network::tick(self),
             _ => {}
         }
     }
@@ -474,6 +478,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
         Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
+        Screen::Network => screens::network::view(s, k),
         Screen::ProfileIcon => screens::profile::view(s, k),
     };
     let mut layer = Vec::new();

@@ -353,6 +353,11 @@ fn every_screen_loads_from_a_live_daemon() {
     u.go(Screen::Propagation);
     pump(&mut u, "propagation nodes", |u| u.prop.nodes.is_some() || u.prop.nodes_error.is_some());
     assert!(u.prop.nodes_error.is_none(), "{:?}", u.prop.nodes_error);
+    u.go(Screen::Network);
+    pump(&mut u, "the network view", |u| u.waiting().is_empty() && !u.net.graph.nodes.is_empty());
+    assert!(u.net.error.is_none(), "{:?}", u.net.error);
+    assert!(u.net.graph.nodes.iter().any(|n| n.id.starts_with("if:")), "interfaces are shown");
+    eprintln!("network: {} nodes, {} links, path table supported: {}", u.net.graph.nodes.len(), u.net.graph.edges.len(), !u.net.unsupported);
     for to in [Screen::About, Screen::ProfileIcon, Screen::InterfaceForm(None), Screen::Messages] {
         u.go(to);
         pump(&mut u, "the screen's reads", |u| u.waiting().is_empty());
@@ -367,7 +372,7 @@ fn every_screen_loads_from_a_live_daemon() {
 fn views_only_emit_gestures_to_their_controller() {
     // Every handler a view attaches is built by `controllers::{choose, on, submit, pick}`; the only
     // hand-written closures left are draft accessors (`|s: &mut Ui| &mut s.…`). No view opens a dialog.
-    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs"];
+    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs", "src/screens/network.rs"];
     let mut bad = Vec::new();
     for f in files {
         let src = std::fs::read_to_string(f).unwrap();

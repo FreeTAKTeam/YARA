@@ -1,5 +1,5 @@
 //! The window frame every YARA screen sits in, as `App.vue` draws it in Rust-daemon mode: the masthead
-//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile) and the rail (Messages, Settings, About).
+//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile, which opens the network view) and the rail (Messages, Settings, About).
 
 use crate::controllers::{SHELL, choose, pick, text as field};
 use crate::{Modal, Ui};
@@ -21,6 +21,8 @@ pub enum Screen {
     InterfaceForm(Option<String>),
     About,
     ProfileIcon,
+    /// The mesh network view, opened from the Mesh tile.
+    Network,
 }
 
 impl Screen {
@@ -36,6 +38,7 @@ impl Screen {
             Screen::InterfaceForm(Some(_)) => "edit_interface",
             Screen::About => "about",
             Screen::ProfileIcon => "profile",
+            Screen::Network => "network",
         }
     }
 
@@ -47,12 +50,13 @@ impl Screen {
             Screen::InterfaceForm(Some(_)) => "Edit interface",
             Screen::About => "About",
             Screen::ProfileIcon => "Profile icon",
+            Screen::Network => "Mesh network",
         }
     }
 
     fn rail(&self) -> Rail {
         match self {
-            Screen::Messages => Rail::Messages,
+            Screen::Messages | Screen::Network => Rail::Messages,
             Screen::About | Screen::ProfileIcon => Rail::About,
             _ => Rail::Settings,
         }
@@ -101,7 +105,8 @@ fn masthead(s: &Ui, chrome: rune::ChromeInsets, maximized: bool) -> El {
         Reach::Unknown => (tone::warning(), "Connecting to the mesh"),
         Reach::Down { .. } => (tone::alert(), "Mesh out of reach"),
     };
-    let mesh = rem::status_tile(dot, name, receiving(s));
+    // The tile opens the network view (MeshChat's Network Visualiser).
+    let mesh = rem::status_tile(dot, name, receiving(s)).role("button").label(format!("{name}, show the network")).help(format!("{name} · Show the network")).focusable(true).press_on_return().on_press(pick(&SHELL, "go", "to", "network"));
     let sync = rem::tool_btn(crate::mdi::get("sync"), if syncing { "Syncing…" } else { "Sync messages" }, !syncing, choose(&SHELL, "sync", None));
     let mut tools = row()
         .grow(1.0)
@@ -261,6 +266,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             "add_interface" => s.go(Screen::InterfaceForm(None)),
             "about" => s.go(Screen::About),
             "profile" => s.go(Screen::ProfileIcon),
+            "network" => s.go(Screen::Network),
             other => s.alert(format!("No screen called {other}")),
         },
         "sync" => s.sync_messages(),
