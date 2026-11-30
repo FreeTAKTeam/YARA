@@ -1,42 +1,25 @@
-YARA v2.0.0-alpha.2 is the second build of YARA 2, the native Rust rebuild of the YARA chat client. This alpha adds voice messages, identity management, an Outdoor style and frosted glass, puts the window buttons inside YARA's own top bar, and runs the daemon inside the app. It also moves the daemon to LXMF-rs v0.17.0, with a fix for messages that failed when sent right after YARA started.
+YARA v2.0.0-alpha.3 is the third build of YARA 2, the native Rust rebuild of the YARA chat client. It makes YARA 2 smooth on a busy mesh: alpha.2 could drop to about 18 frames a second there, even on a fast computer.
 
 **This is an alpha for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x stays the supported version; it continues on the `main` branch and YARA 2 develops on the `yara-2` branch.
 
-## What's new since alpha.1
+## What's new since alpha.2
 
-- **Messages:**
-  - **Voice messages:** record, send and play them. Codec2 and Opus are supported, as in MeshChat.
-  - **Sending right after start works:** a message sent while YARA is still finding a route to the peer now waits for the route, for up to 2 minutes. Before, it failed with "Link delivery attempts exhausted".
-  - **Opening a conversation by address** shows the right peer. Before, it could show whichever peer announced first.
-  - **Times** are shown in your computer's time zone, not UTC.
-- **Identities:**
-  - **Settings › Identity:** your display name, identity hash and LXMF address, your profile icon, and **Manage identities**.
-  - **Manage identities**, as in YARA 1.x: keep several identities as separate profiles, import an identity file or a MeshChat folder, and pick the one YARA starts with. YARA 1.x's profiles are used as they are.
-  - **Restart Now** applies interface and identity changes without closing YARA yourself.
-- **Look and feel:**
-  - **Settings › Appearance › Style:** Night ops, Outdoor (R3AKT's field palette, black-green with phosphor green, amber and red, for use in daylight), or Follow system, which uses Outdoor while your system is light and Night ops while it is dark. The window icon turns green in Outdoor.
-  - **Glass effect** (Night ops): REM's grid and blue glows behind see-through, frosted panels. Auto, the default, turns it off on a Raspberry Pi and when the window draws on the CPU.
-  - **Window buttons inside the app**, as in YARA 1.x: the top bar is the window's title bar. Drag it to move the window. On Windows and GNOME, YARA draws its own minimize, maximize and close buttons in it; macOS keeps its traffic lights.
-  - **Top bar:** Announce and Sync are icon buttons whose names show on hover. The **Mesh** tile shows the daemon's state as a dot (green, amber or red) and pulses while data arrives.
-  - **Motion:** screens fade and slide in, a conversation slides in when opened, and the highlight of the current tab glides to the one you pick. Under the system's Reduce Motion these become fades.
-  - A **splash screen** while the daemon starts.
-- **About** describes the version and has **Check for Updates**, which looks for newer YARA 2 releases on GitHub.
-- **One app:** YARA starts its bundled daemon itself and stops it when it quits or restarts. On Linux the daemon also stops if YARA crashes. In alpha.1 a start script ran both, and closing the window could leave the daemon running.
-- **Daemon:** LXMF-rs v0.17.0. YARA's MeshChat history import and Backbone Client patches are now part of it. YARA adds three patches: contact names, sending voice messages, and waiting for a route before failing a send.
-- **Raspberry Pi:**
-  - The Pi's GPU driver draws YARA garbled ([#6](https://github.com/FreeTAKTeam/YARA/issues/6)), so on a Pi 4/5 YARA now uses Mesa's CPU renderer by itself. `YARA_GPU=1` tries the GPU anyway.
-  - A slow daemon start no longer makes YARA give up after 15 s ([#7](https://github.com/FreeTAKTeam/YARA/issues/7)).
-- **Windows:** the first start imports a MeshChat identity and history, as on Linux and macOS.
+- **Smooth on a busy mesh:** the Announces and Conversations lists and the chat history now build only the rows you can see.
+  - **Announces:** with the 500 peers a busy mesh lists, YARA 2 built every one of them, about 18,000 elements, and each frame took about 55 ms. Now a frame takes about 3 ms.
+  - **Chat history:** scrolling costs about 40% less per frame. It no longer slows down as older messages load: with 810 messages loaded, a frame costs what it does with 30.
+  - **Images** in a conversation are decoded only while they are on screen.
+
+Everything else is as in alpha.2: voice messages, identity management, the Outdoor style and frosted glass, window buttons in the top bar, and the daemon run inside the app ([alpha.2 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-alpha.2)).
 
 ## Running it
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-alpha.2-linux-x64.tar.gz` (39.2 MB, daemon included) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.2-linux-arm64.tar.gz` (37.3 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-alpha.2-windows-x64.zip` (47.5 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.2-macos-arm64.zip` (36.6 MB) | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-alpha.2-macos-x64.zip` (38.8 MB) | `YARA 2.app` |
+| Linux x64 | `YARA-2.0.0-alpha.3-linux-x64.tar.gz` (39.2 MB, daemon included) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.3-linux-arm64.tar.gz` (37.3 MB) | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-alpha.3-windows-x64.zip` (47.5 MB) | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.3-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-alpha.3-macos-x64.zip` | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
@@ -72,10 +55,12 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
   - two peers exchange a message, which arrives once through the live update.
 - The daemon's own tests pass with the path-wait patch.
 
-**By hand:** used on Linux (GNOME on Wayland) through this alpha's development, including the Style switch following the system's light/dark setting.
+**Speed:** measured on Linux (Intel Arc graphics) with Rune's frame trace: the Announces tab against a real mesh daemon with 500 peers, and scrolling a 2,000-message conversation from YARA's benchmark profile.
+
+**By hand:** used on Linux (GNOME on Wayland) through YARA 2's development.
 
 **Not checked:**
-- **Windows, Raspberry Pi and macOS** builds of this alpha have not been opened by a person yet. Running the daemon inside the app is new in this alpha, so please report problems there. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
+- **Windows, Raspberry Pi and macOS** builds of this alpha have not been opened by a person yet, and the speed-up was measured on Linux only. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
 - **The send-after-start fix** passes the daemon's tests but has not been tried with real peers yet.
 - **Screen reader:** not checked by a person.
 - **Physical radios:** not tested here.
