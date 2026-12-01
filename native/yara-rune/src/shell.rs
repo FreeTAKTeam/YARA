@@ -17,6 +17,7 @@ pub enum Screen {
     Identity,
     /// Settings › Appearance: the style.
     Appearance,
+    GoTenna,
     /// Add (None) or edit the named interface.
     InterfaceForm(Option<String>),
     About,
@@ -34,6 +35,7 @@ impl Screen {
             Screen::Propagation => "propagation",
             Screen::Identity => "identity",
             Screen::Appearance => "appearance",
+            Screen::GoTenna => "gotenna",
             Screen::InterfaceForm(None) => "add_interface",
             Screen::InterfaceForm(Some(_)) => "edit_interface",
             Screen::About => "about",
@@ -45,7 +47,7 @@ impl Screen {
     pub fn title(&self) -> &'static str {
         match self {
             Screen::Messages => "Messages",
-            Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => "Settings",
+            Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance | Screen::GoTenna => "Settings",
             Screen::InterfaceForm(None) => "Add interface",
             Screen::InterfaceForm(Some(_)) => "Edit interface",
             Screen::About => "About",

@@ -51,6 +51,25 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 
 **Dialogs:** alert, confirm and prompt, with the same texts as the web build (`main.rs`).
 
+### goTenna Mesh on Linux
+
+Start the goTenna Rust radio service before opening **Settings → goTenna Mesh**.
+From the `gotenna-test` checkout on the same machine:
+
+```bash
+cargo +stable build --manifest-path rust-backend/Cargo.toml --release
+./rust-backend/target/release/gotenna-web-backend --host 127.0.0.1 --port 8766
+```
+
+Use **Scan for radios**, then choose the radio's **Connect** button. YARA shows
+battery status and the service's public Shout history. Use **Send public
+Shout** to transmit. An accepted Shout means the radio accepted the command.
+goTenna and LXMF are separate conversations with no automatic forwarding.
+For maps, location pins and diagnostics, build the service's web UI
+(`npm --prefix webui ci` and `npm --prefix webui run build` in `gotenna-test`)
+and choose **Open map and radio tools**. Both clients share the same radio
+session. Disconnect in either client or stop the foreground service with Ctrl+C.
+
 **Not rebuilt, on purpose:**
 - **Hidden when YARA runs the Rust daemon:** Nomad Network, Network visualiser, Tools/Ping, the Python-only Settings page and Calls. Their daemon routes don't exist there.
 
