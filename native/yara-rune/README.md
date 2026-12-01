@@ -197,7 +197,7 @@ This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) con
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
 - the start script (`yara-2.sh`; on Windows, `yara-2.cmd`), which only opens the client: the client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
-- a `reticulumd` built from LXMF-rs v0.17.0 with YARA's patches;
+- a `reticulumd` built from LXMF-rs `f7d3935e` (main after v0.17.0) with YARA's patches;
 - the web assets that daemon serves;
 - every license.
 
@@ -225,7 +225,7 @@ Use the app as before: a release build, or from source as in [Run from source](.
 | Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
 | Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
 | Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
-| Daemon | LXMF-rs v0.17.0 (`99fc770e`), which includes the MeshChat history import and Backbone Client, with YARA's three remaining patches in `patches/` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
+| Daemon | LXMF-rs `f7d3935e` (main after v0.17.0), which includes the MeshChat history import, Backbone Client, peer icons, announce aspects and the path table, with YARA's three remaining patches in `patches/` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
 | Rust | 1.99.1 |
 
 The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.

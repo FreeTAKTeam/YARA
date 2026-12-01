@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: FreeTAKTeam/LXMF-rs
-          ref: 99fc770e83ed56eec81a23d8b4b864fe2cfde80e # v0.17.0
+          ref: f7d3935ec45b7b28b89a7734d76d4e9fd1723dad # main after v0.17.0: peer icons, announce aspects, path table
           path: lxmf-rs
       - name: Apply YARA's daemon patches
         working-directory: lxmf-rs

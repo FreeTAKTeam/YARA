@@ -1,11 +1,11 @@
 diff --git a/crates/libs/meshchat-api/src/chat.rs b/crates/libs/meshchat-api/src/chat.rs
-index 85664db0..e800fcf8 100644
+index 4d6ca1f..c77e23b 100644
 --- a/crates/libs/meshchat-api/src/chat.rs
 +++ b/crates/libs/meshchat-api/src/chat.rs
-@@ -256,7 +256,16 @@ pub(super) async fn conversations(State(state): State<Arc<AppState>>) -> ApiResu
-         .get("conversations")
+@@ -266,7 +266,16 @@ pub(super) async fn conversations(State(state): State<Arc<AppState>>) -> ApiResu
          .and_then(Value::as_array)
          .ok_or_else(|| ApiError::unavailable("daemon conversation list is malformed"))?;
+     let icons = peer_icons(&state).await?;
 -    let local = state.local.read().await;
 +    let mut local = state.local.write().await;
 +    let mut learned = false;
@@ -20,7 +20,7 @@ index 85664db0..e800fcf8 100644
      let conversations: Vec<Value> = entries.iter().map(|entry| {
          let destination = entry.get("peer_destination_hex").and_then(Value::as_str).unwrap_or_default();
          // The legacy daemon field is named *_ms but is populated from its seconds timestamp.
-@@ -264,13 +273,17 @@ pub(super) async fn conversations(State(state): State<Arc<AppState>>) -> ApiResu
+@@ -274,13 +283,17 @@ pub(super) async fn conversations(State(state): State<Arc<AppState>>) -> ApiResu
          let read = local.read_at.get(destination).copied().unwrap_or_default();
          json!({
              "destination_hash":destination,
@@ -29,7 +29,7 @@ index 85664db0..e800fcf8 100644
 +            "display_name":local.peer_name(destination).unwrap_or(destination),
              "custom_display_name":local.display_names.get(destination),
              "is_unread":entry.get("unread_count").and_then(Value::as_u64).unwrap_or_default()>0 && updated as i64>read,
-             "failed_messages_count":0,"lxmf_user_icon":null,
+             "failed_messages_count":0,"lxmf_user_icon":icons.get(destination),
              "updated_at":updated.to_string(),
          })
      }).collect();
@@ -40,13 +40,13 @@ index 85664db0..e800fcf8 100644
  }
  
 diff --git a/crates/libs/meshchat-api/src/control.rs b/crates/libs/meshchat-api/src/control.rs
-index cda20f23..9713a7c7 100644
+index 5be5be0..f7020ae 100644
 --- a/crates/libs/meshchat-api/src/control.rs
 +++ b/crates/libs/meshchat-api/src/control.rs
-@@ -256,7 +256,13 @@ pub(super) async fn announces(State(state): State<Arc<AppState>>) -> ApiResult {
-         .get("announces")
-         .and_then(Value::as_array)
-         .ok_or_else(|| ApiError::unavailable("daemon announce list is malformed"))?;
+@@ -265,7 +265,13 @@ pub(super) async fn announces(
+     let aspects = chat::announce_aspects(&state).await?;
+     let wanted = query.get("aspect").map(String::as_str).filter(|aspect| !aspect.is_empty());
+     let icons = chat::peer_icons(&state).await?;
 -    let local = state.local.read().await;
 +    let mut local = state.local.write().await;
 +    let mut learned = false;
@@ -55,12 +55,12 @@ index cda20f23..9713a7c7 100644
 +        let destination = entry.get("peer").and_then(Value::as_str).unwrap_or_default();
 +        learned |= local.remember_peer_name(destination, entry.get("name").and_then(Value::as_str));
 +    }
-     let mapped: Vec<Value> = entries.iter().enumerate().map(|(index, entry)| {
+     let mapped: Vec<Value> = entries.iter().enumerate().filter_map(|(index, entry)| {
          let destination = entry.get("peer").and_then(Value::as_str).unwrap_or_default();
-         let timestamp = entry.get("timestamp").and_then(Value::as_i64).unwrap_or_default().to_string();
-@@ -271,6 +277,9 @@ pub(super) async fn announces(State(state): State<Arc<AppState>>) -> ApiResult {
+         let aspect = aspects.get(&destination.to_ascii_lowercase());
+@@ -284,6 +290,9 @@ pub(super) async fn announces(
              "display_name":entry.get("name"),"custom_display_name":local.display_names.get(destination),
-             "lxmf_user_icon":null,"created_at":first_seen,"updated_at":timestamp})
+             "lxmf_user_icon":icons.get(destination),"created_at":first_seen,"updated_at":timestamp}))
      }).collect();
 +    let persisted = if learned { state.queue_persist(&local)? } else { None };
 +    drop(local);
@@ -69,10 +69,10 @@ index cda20f23..9713a7c7 100644
  }
  
 diff --git a/crates/libs/meshchat-api/src/lib.rs b/crates/libs/meshchat-api/src/lib.rs
-index 514c5bd4..4cb73491 100644
+index 0f76c14..19f62ff 100644
 --- a/crates/libs/meshchat-api/src/lib.rs
 +++ b/crates/libs/meshchat-api/src/lib.rs
-@@ -37,6 +37,33 @@ struct LocalState {
+@@ -38,6 +38,33 @@ struct LocalState {
      favourites: HashMap<String, Value>,
      display_names: HashMap<String, String>,
      read_at: HashMap<String, i64>,
@@ -107,10 +107,10 @@ index 514c5bd4..4cb73491 100644
  
  #[derive(Debug)]
 diff --git a/crates/libs/meshchat-api/src/tests.rs b/crates/libs/meshchat-api/src/tests.rs
-index 4b2dbcea..b21020d3 100644
+index a483e3f..32a135b 100644
 --- a/crates/libs/meshchat-api/src/tests.rs
 +++ b/crates/libs/meshchat-api/src/tests.rs
-@@ -458,3 +458,43 @@ async fn conversation_history_uses_stable_numeric_cursor_for_older_messages() {
+@@ -461,3 +461,43 @@ async fn conversation_history_uses_stable_numeric_cursor_for_older_messages() {
      assert_eq!(next_page["lxmf_messages"][0]["content"], "first");
      assert!(next_page["lxmf_messages"][0]["id"].as_i64().expect("row id") < cursor);
  }
@@ -155,7 +155,7 @@ index 4b2dbcea..b21020d3 100644
 +    assert!(state.peer_names.is_empty());
 +}
 diff --git a/crates/libs/rns-rpc/src/rpc/daemon/dispatch_legacy_messages_parts/rpcdaemon_sections/handle_rpc_legacy_message_catalog.rs b/crates/libs/rns-rpc/src/rpc/daemon/dispatch_legacy_messages_parts/rpcdaemon_sections/handle_rpc_legacy_message_catalog.rs
-index 3c7af1d9..a92e6479 100644
+index 3c7af1d..a92e647 100644
 --- a/crates/libs/rns-rpc/src/rpc/daemon/dispatch_legacy_messages_parts/rpcdaemon_sections/handle_rpc_legacy_message_catalog.rs
 +++ b/crates/libs/rns-rpc/src/rpc/daemon/dispatch_legacy_messages_parts/rpcdaemon_sections/handle_rpc_legacy_message_catalog.rs
 @@ -33,11 +33,11 @@ impl RpcDaemon {

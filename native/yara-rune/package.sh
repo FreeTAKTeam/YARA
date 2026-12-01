@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Packages a YARA 2 alpha: the native client, the yara-2 start script, a daemon and the web assets it
+# Packages a YARA 2 build: the native client, the yara-2 start script, a daemon and the web assets it
 # serves, with every license. Usage:
 #   bash package.sh PLATFORM RETICULUMD [NATIVE_BINARY]
 # PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
 # macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
-# RETICULUMD: LXMF-rs v0.17.0 built with YARA's patches (docs/rust-poc.md, "Run from source"), for PLATFORM.
+# RETICULUMD: LXMF-rs f7d3935e (main after v0.17.0) built with YARA's patches (docs/rust-poc.md, "Run from source"), for PLATFORM.
 #   Its meshchat-import (same build, --bin meshchat-import) must sit beside it: YARA 2's first start uses it
 #   to bring a MeshChat identity and history in.
 # NATIVE_BINARY: default this crate's `cargo zigbuild` output for PLATFORM (target/zig/<triple>/release).
