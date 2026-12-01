@@ -372,7 +372,7 @@ fn every_screen_loads_from_a_live_daemon() {
 fn views_only_emit_gestures_to_their_controller() {
     // Every handler a view attaches is built by `controllers::{choose, on, submit, pick}`; the only
     // hand-written closures left are draft accessors (`|s: &mut Ui| &mut s.…`). No view opens a dialog.
-    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs", "src/screens/network.rs"];
+    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs", "src/screens/network.rs", "src/screens/gotenna.rs"];
     let mut bad = Vec::new();
     for f in files {
         let src = std::fs::read_to_string(f).unwrap();

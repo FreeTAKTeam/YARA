@@ -1,6 +1,7 @@
 //! One module per YARA screen: its state, its controller's actions (`dispatch`) and its view.
 //! Views emit gestures to their controller (`crate::controllers`); `dispatch` carries out the action.
 pub mod about;
+pub mod gotenna;
 pub mod identities;
 pub mod interface_form;
 pub mod messages;
@@ -18,6 +19,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "ShellClient" => crate::shell::dispatch(s, a),
         "MessagesClient" => messages::dispatch(s, a),
         "InterfacesClient" => settings::dispatch(s, a),
+        "GoTennaClient" => gotenna::dispatch(s, a),
         "InterfaceFormClient" => interface_form::dispatch(s, a),
         "PropagationClient" => propagation::dispatch(s, a),
         "AboutClient" => about::dispatch(s, a),

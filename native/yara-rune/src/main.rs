@@ -63,6 +63,7 @@ pub struct Ui {
     pub chat: Chat,
     pub msg: screens::messages::State,
     pub settings: screens::settings::State,
+    pub gotenna: screens::gotenna::State,
     pub form: screens::interface_form::State,
     pub prop: screens::propagation::State,
     pub net: screens::network::State,
@@ -117,6 +118,7 @@ impl Ui {
             sync_busy: false,
             msg: Default::default(),
             settings: Default::default(),
+            gotenna: Default::default(),
             form: Default::default(),
             prop: Default::default(),
             net: Default::default(),
@@ -196,6 +198,7 @@ impl Ui {
             Screen::Interfaces => screens::settings::enter(self),
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
+            Screen::GoTenna => screens::gotenna::enter(self),
             Screen::Network => screens::network::enter(self),
             Screen::Identity | Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
@@ -432,7 +435,7 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     }
     // The splash's bar and the turning galaxy move; otherwise a timer tick each second is enough.
     tx.wake_at(now + if shell::starting(s) || screens::network::moving(s) { 1.0 / 30.0 } else { 1.0 });
-    changed
+    screens::gotenna::poll(s) || changed
 }
 
 fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
@@ -476,7 +479,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     }
     let content = match &s.screen {
         Screen::Messages => screens::messages::view(s, k),
-        Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
+        Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance | Screen::GoTenna => screens::settings::view(s, k, &s.screen),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
         Screen::Network => screens::network::view(s, k),

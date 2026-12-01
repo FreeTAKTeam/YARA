@@ -478,10 +478,16 @@ pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
         .child(seg("Propagation", Screen::Propagation))
         .child(seg("Identity", Screen::Identity))
         .child(seg("Appearance", Screen::Appearance));
+    let tabs = if cfg!(target_os = "linux") {
+        tabs.child(seg("goTenna Mesh", Screen::GoTenna))
+    } else {
+        tabs
+    };
     let body = match tab {
         Screen::Propagation => crate::screens::propagation::view(s, k),
         Screen::Identity => crate::screens::messages::identity_settings(s, k),
         Screen::Appearance => appearance_view(s),
+        Screen::GoTenna => super::gotenna::view(s, k),
         _ => interfaces_view(s, k),
     };
     col().w_full().h_full().gap(12.0).child(tabs).child(col().w_full().grow(1.0).shrink().min_h(0.0).child(body))
@@ -884,6 +890,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             "propagation" => Screen::Propagation,
             "identity" => Screen::Identity,
             "appearance" => Screen::Appearance,
+            "gotenna" if cfg!(target_os = "linux") => Screen::GoTenna,
             _ => Screen::Interfaces,
         }),
         "add_interface" => s.go(Screen::InterfaceForm(None)),
