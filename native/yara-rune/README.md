@@ -22,11 +22,12 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 | Profile icon | `profile/ProfileIconPage.vue`, `ColourPickerDropdown.vue` | `screens/profile.rs` | Background and icon colours (swatches and hex), search over all 7,447 Material Design Icons, the current icon highlighted, and remove icon. |
 
 **Messages:**
-- **Sidebar:** Conversations and Announces tabs with search, unread / failed / new marks, and empty states.
+- **Sidebar:** Conversations, Announces and Contacts tabs (each shows its count on hover) with search, unread / failed / new marks, and empty states.
+- **Contacts:** "Add to Contacts" / "Remove from Contacts" in a conversation's ⋮ menu. The Contacts tab lists them by name (the newest announce's, else the name saved) and short address; pressing one opens its chat, and its ⋮ menu has Remove from Contacts. The daemon keeps no contact list, so YARA saves them in `yara-2-contacts.json` in the YARA folder, per identity (by its LXMF address).
 - **My identity card:** name, address, last announce, and "Edit identity", which opens Settings › Identity. Announcing is in the masthead.
 - **Settings › Identity:** display name, identity hash and LXMF address, profile icon, and Manage identities.
 - **Conversation:**
-  - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (custom display name, delete history).
+  - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (add to / remove from contacts, custom display name, delete history).
   - The paged history has delivery states with Cancel and Retry, and per-message Delete.
   - Attachments are files, images, voice messages (Play/Stop; Codec2 1200–3200 and Opus) and telemetry.
   - The composer takes files, an image at Low/Medium/High/Original quality and a voice message (Add Voice: Codec2 1200, Codec2 3200 or Opus, as MeshChat offers), has a delivery-method menu, and asks before sending anything over 900 KB.

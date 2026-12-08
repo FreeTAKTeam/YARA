@@ -124,7 +124,7 @@ fn sync_without_a_node_goes_to_propagation() {
 #[test]
 fn the_sidebar_shows_both_lists_with_their_states() {
     let rt = runtime(scenes::lists);
-    for want in ["Peer B, new", "Bridge post, failed", "Announces 2", "My identity", "Field Team 1", "Change profile icon", "Announce", "No active chat"] {
+    for want in ["Peer B, new", "Bridge post, failed", "Announces", "My identity", "Field Team 1", "Change profile icon", "Announce", "No active chat"] {
         assert!(shows(&rt, want), "{want} missing: {:#?}", names(&rt));
     }
     let rt = runtime(|s| {
@@ -277,6 +277,37 @@ fn delete_and_custom_name_follow_the_web_flows() {
 }
 
 #[test]
+fn contacts_are_saved_per_identity_listed_and_removed() {
+    let mut rt = runtime(scenes::chat);
+    assert!(click(&mut rt, "Conversation menu"));
+    assert!(click(&mut rt, "Add to Contacts"), "the chat menu adds the peer");
+    assert!(click(&mut rt, "Contacts"));
+    assert!(rt.elements().iter().any(|e| e.label.as_deref() == Some("Contacts") && e.help.as_deref() == Some("1 contact")), "the count shows on hover");
+    assert!(shows(&rt, &format!("<{}...{}>", &B[..8], &B[24..])), "the row shows the short address");
+    let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(messages::contacts_file()).unwrap()).unwrap();
+    assert_eq!(saved[scenes::A][0]["destination_hash"], B, "kept under this identity's address");
+
+    let mut rt = runtime(scenes::chat);
+    assert!(click(&mut rt, "Contacts"));
+    assert!(click(&mut rt, "Peer B actions"), "each row has a menu");
+    assert_eq!(rt.state.last_action, Some(("MessagesClient", "open_menu")), "the button does not open the chat");
+    assert!(click(&mut rt, "Remove from Contacts"));
+    assert!(rt.state.msg.contacts.is_empty() && shows(&rt, "No Contacts"), "the row menu removes it");
+    rt.state.msg.selected = Some(json!({"destination_hash": B, "display_name": "Peer B"}));
+    rt.state.msg.contacts.push(json!({"destination_hash": B, "name": "Peer B"}));
+    messages::config_changed(&mut rt.state);
+    assert!(rt.state.msg.contacts.is_empty(), "the removal was saved");
+    rt.state.gesture(&crate::controllers::MESSAGES, digitalrust_client_core::controller::Gesture::Choose { action: "toggle_contact", entity: None });
+
+    let mut u = ui(scenes::chat);
+    assert_eq!(u.msg.contacts.len(), 1, "a new start reads them back");
+    u.msg.menu = Some(Menu::Peer);
+    u.gesture(&crate::controllers::MESSAGES, digitalrust_client_core::controller::Gesture::Choose { action: "toggle_contact", entity: None });
+    assert!(u.msg.contacts.is_empty(), "the same item removes it");
+    let _ = std::fs::remove_file(messages::contacts_file());
+}
+
+#[test]
 fn keyboard_opens_a_conversation_and_reaches_the_composer() {
     let mut rt = runtime(scenes::lists);
     for _ in 0..40 {
@@ -399,7 +430,7 @@ fn a_click_raises_the_governing_controllers_action() {
     for (label, want) in [
         ("Settings", ("ShellClient", "go")),
         ("Messages · 1", ("ShellClient", "go")),
-        ("Announces 2", ("MessagesClient", "set_tab")),
+        ("Announces", ("MessagesClient", "set_tab")),
         ("Conversations", ("MessagesClient", "set_tab")),
         ("Peer B, new", ("MessagesClient", "open")),
         ("Conversation menu", ("MessagesClient", "open_menu")),
