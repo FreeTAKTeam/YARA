@@ -57,10 +57,13 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 - The daemon serves each announce's aspect and the path table the mesh view uses.
 - The daemon's own tests pass with YARA's three patches.
 
-**By hand:** used on Linux (GNOME on Wayland) through YARA 2's development; contacts were added, opened and removed by hand there.
+**By hand:**
+- **Linux** (GNOME on Wayland): used through YARA 2's development; contacts were added, opened and removed by hand there.
+- **Windows and Raspberry Pi:** beta.1 was used on both. This beta's builds for them are made the same way.
 
 **Not checked:**
-- **Windows, Raspberry Pi and macOS** builds of this beta have not been opened by a person yet. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
+- **This beta on Windows and Raspberry Pi** has not been opened by a person yet (beta.1 was).
+- **macOS** builds have not been opened by a person yet. They come from GitHub's macOS runners, are signed ad hoc and are not notarized.
 - **The memory figures** were measured on Linux only.
 - **Screen reader:** not checked by a person.
 - **Physical radios:** not tested here.
