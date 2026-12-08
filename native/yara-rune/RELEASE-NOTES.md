@@ -1,30 +1,25 @@
-YARA v2.0.0-beta.1 is the first beta of YARA 2, the native Rust rebuild of the YARA chat client. It adds a view of the mesh network, announces your identity on its own, and makes the bundled daemon use far less memory.
+YARA v2.0.0-beta.2 is the second beta of YARA 2, the native Rust rebuild of the YARA chat client. It lets you save peers as contacts.
 
 **This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x continues on the `main` branch; YARA 2 develops on the `yara-2` branch.
 
-## What's new since alpha.3
+## What's new since beta.1
 
-- **Mesh network view:** **Network** in the rail (or the Mesh tile) shows this device, its interfaces and every LXMF peer and Nomad Network node the daemon has a path to, grouped by the interface the path uses.
-  - **Levels:** the fitted view shows each group as a bubble. Zooming in brings one hop into focus at a time, and the Galaxy and Hop 1, 2… buttons jump straight to a level.
-  - **Kinds:** peers are coloured and shaped by what they announce: LXMF peer, Nomad Network node, propagation node, telephony or other. A legend counts each kind.
-  - **Recency:** a star is nearly white just after the peer announced and darkens to nearly black after 12 hours.
-  - **Peer icons:** peers that picked an icon show it on their star.
-  - **Details:** a node's details include its path, and LXMF peers have **Open chat**. **Update** and **Auto update** work as in MeshChat.
-- **Automatic announce:** YARA 2 announces your identity every 6 hours by default. Change it in Settings › Identity (Off, or 1, 3, 6, 12 or 24 hours); the change applies after **Restart Now**.
-- **Missing libraries are named:** on Linux, if the Vulkan loader, a Vulkan driver or ALSA is missing, `yara-2` lists what is missing and how to install it, in a dialog when started from the desktop. `yara-2 --check-deps` checks without starting, and `install-linux.sh` runs that check.
-- **Less memory:** the bundled daemon starts with two worker threads and without transparent huge pages, and it keeps stored announces on disk instead of in memory. Idle, it used 47.4 MB of anonymous memory before the thread and huge-page change and 12.6 MB after it.
+- **Contacts:** a conversation's ⋮ menu has **Add to Contacts** (and **Remove from Contacts** once saved).
+  - **Contacts tab:** beside Conversations and Announces, with search. Each contact shows its icon, name (from its newest announce, else the name saved) and short address; pressing one opens its chat, and its ⋮ menu has **Remove from Contacts**.
+  - **Per identity:** the daemon keeps no contact list, so YARA saves contacts in `yara-2-contacts.json` in the YARA folder, one list for each identity.
+- **Tab counts on hover:** the sidebar tabs say just Conversations, Announces and Contacts; hold the pointer over one to see how many it holds. The counts no longer crowd the tabs on a busy mesh.
 
-Everything else is as in alpha.3: fast lists on a busy mesh, voice messages, identity management, the Outdoor style and frosted glass, and the daemon run inside the app ([alpha.3 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-alpha.3)).
+Everything else is as in beta.1: the mesh network view, automatic announce, named missing libraries and the leaner daemon ([beta.1 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-beta.1)).
 
 ## Running it
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-beta.1-linux-x64.tar.gz` (39.4 MB, daemon included) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.1-linux-arm64.tar.gz` (37.5 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-beta.1-windows-x64.zip` (47.8 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.1-macos-arm64.zip` | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-beta.1-macos-x64.zip` | `YARA 2.app` |
+| Linux x64 | `YARA-2.0.0-beta.2-linux-x64.tar.gz` (39.5 MB, daemon included) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.2-linux-arm64.tar.gz` (37.5 MB) | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-beta.2-windows-x64.zip` (47.8 MB) | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.2-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-beta.2-macos-x64.zip` | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
@@ -55,14 +50,14 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 ## What is checked
 
 **Tests:**
-- 75 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast and how mesh peers are told apart.
+- 76 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, how mesh peers are told apart, and saving, listing and removing contacts.
 - Two live-daemon tests against the bundled daemon:
   - every screen loads from a real daemon;
   - two peers exchange a message, which arrives once through the live update.
 - The daemon serves each announce's aspect and the path table the mesh view uses.
 - The daemon's own tests pass with YARA's three patches.
 
-**By hand:** used on Linux (GNOME on Wayland) through YARA 2's development.
+**By hand:** used on Linux (GNOME on Wayland) through YARA 2's development; contacts were added, opened and removed by hand there.
 
 **Not checked:**
 - **Windows, Raspberry Pi and macOS** builds of this beta have not been opened by a person yet. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
