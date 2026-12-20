@@ -98,15 +98,15 @@ fn an_unreachable_daemon_is_out_of_reach_not_empty() {
 fn rail_and_masthead_reach_every_screen_by_keyboard() {
     let mut rt = runtime(scenes::lists);
     let mut stops = Vec::new();
-    for _ in 0..8 {
+    for _ in 0..9 {
         press(&mut rt, Key::Tab);
         stops.push(focused(&rt));
     }
-    for want in ["Announce", "Sync messages", "New message", "Messages · 1", "Settings", "About"] {
+    for want in ["Announce", "Sync messages", "New message", "Messages · 1", "Topics", "Settings", "About"] {
         assert!(stops.iter().any(|s| s == want), "{want} not reached: {stops:?}");
     }
     let mut u = ui(scenes::lists);
-    for (to, title) in [(Screen::Interfaces, "Settings"), (Screen::Propagation, "Settings"), (Screen::About, "About"), (Screen::ProfileIcon, "Profile icon"), (Screen::InterfaceForm(None), "Add interface")] {
+    for (to, title) in [(Screen::Interfaces, "Settings"), (Screen::Propagation, "Settings"), (Screen::TopicHub, "Settings"), (Screen::Topics, "Topics"), (Screen::About, "About"), (Screen::ProfileIcon, "Profile icon"), (Screen::InterfaceForm(None), "Add interface")] {
         u.go(to.clone());
         assert_eq!(u.screen.title(), title);
     }

@@ -8,6 +8,7 @@ pub mod network;
 pub mod profile;
 pub mod propagation;
 pub mod settings;
+pub mod topics;
 
 use crate::Ui;
 use digitalrust_client_core::controller::Action;
@@ -24,6 +25,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
         "NetworkClient" => network::dispatch(s, a),
         "ProfileClient" => profile::dispatch(s, a),
         "IdentitiesClient" => identities::dispatch(s, a),
+        "TopicsClient" => topics::dispatch(s, a),
         other => unreachable!("no screen owns controller {other}"),
     }
 }

@@ -96,6 +96,25 @@ fn selected_hash(s: &Ui) -> Option<String> {
     s.msg.selected.as_ref().map(|p| hash_of(p).to_owned())
 }
 
+/// The RCH topic an open conversation shows, if it is one: its hub's history, filtered to the topic.
+fn topic_of(p: &Json) -> Option<&str> {
+    p["topic_id"].as_str()
+}
+
+fn selected_topic(s: &Ui) -> Option<String> {
+    s.msg.selected.as_ref().and_then(topic_of).map(str::to_owned)
+}
+
+/// Whether message `m` belongs in the open conversation: a topic shows only its posts; a peer's own
+/// chat hides topic posts and the hub's command replies (field 10/13 `mission-sync`).
+fn belongs(m: &Json, topic: Option<&str>) -> bool {
+    let f = &m["fields"];
+    match topic {
+        Some(t) => f["topic_id"].as_str() == Some(t),
+        None => f["topic_id"].is_null() && f["command_result"].is_null() && f["event"].is_null(),
+    }
+}
+
 /// A list record as the peer object the conversation pane works with.
 fn peer_of(r: &Record) -> Json {
     let icon = if text_of(r, "icon").is_empty() {
@@ -261,7 +280,7 @@ pub fn on_ws(s: &mut Ui, kind: &str) {
 /// Opens a peer: route, history, path, stamp and signal facts.
 pub fn select(s: &mut Ui, peer: Json) {
     let h = hash_of(&peer).to_owned();
-    let same = selected_hash(s).as_deref() == Some(h.as_str());
+    let same = selected_hash(s).as_deref() == Some(h.as_str()) && selected_topic(s).as_deref() == topic_of(&peer);
     s.msg.selected = Some(peer);
     if same {
         return;
@@ -431,6 +450,10 @@ fn post_send(s: &mut Ui, h: &str) {
     }
     if let Some((mode, b, _)) = &s.msg.audio {
         fields["audio"] = json!({"audio_mode": mode, "audio_bytes": B64.encode(b)});
+    }
+    if let Some(t) = selected_topic(s) {
+        // The hub relays a message carrying its topic to everyone subscribed to it.
+        fields["topic_id"] = json!(t);
     }
     let body = json!({"delivery_method": s.msg.method, "lxmf_message": {"destination_hash": h, "content": s.msg.draft.text.to_string(), "fields": fields}});
     s.msg.sending = true;
@@ -783,7 +806,7 @@ fn virtual_list(key: &str, rows: Rc<[usize]>, records: fn(&Ui) -> Option<&[Recor
 
 fn conversation_row(s: &Ui, r: &Record) -> El {
     let peer = peer_of(r);
-    let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str());
+    let active = s.msg.selected.as_ref().is_some_and(|p| hash_of(p) == r.id.as_str() && topic_of(p).is_none());
     let (unread, failed) = (flag(r, "unread"), int_of(r, "failed"));
     let name = text_of(r, "name").to_owned();
     let badge = if unread { Some(rem::pill("New", None, tone::accent())) } else if failed > 0 { Some(text("FAILED").font(rem::ui(12.0, 700.0)).color(tone::alert())) } else { None };
@@ -799,6 +822,28 @@ fn conversation_row(s: &Ui, r: &Record) -> El {
         line = line.child(b);
     }
     row_card(format!("c-{h}"), active, a11y, pick_on(&MESSAGES, "open", &h, "from", "conversations")).child(line)
+}
+
+/// The subscribed topics of the chosen hub, as conversation rows above the peers.
+fn topic_rows(s: &Ui) -> El {
+    let Some(hub) = crate::screens::topics::hub(s) else { return col() };
+    let q = s.msg.search.text.trim().to_lowercase();
+    let mut list = col().w_full().gap(8.0);
+    for id in crate::screens::topics::subscribed(s) {
+        let name = format!("# {}", crate::screens::topics::topic_name(s, &hub, &id));
+        if !q.is_empty() && !name.to_lowercase().contains(&q) {
+            continue;
+        }
+        let active = s.msg.selected.as_ref().is_some_and(|p| topic_of(p) == Some(id.as_str()));
+        let line = row()
+            .w_full()
+            .gap(10.0)
+            .center_y()
+            .child(mdi::from_json(&crate::screens::topics::topic_icon()))
+            .child(col().grow(1.0).shrink().gap(2.0).child(text(name.clone()).font(rem::ui(16.0, 700.0)).color(tone::strong())).child(text(format!("Topic on {}", crate::screens::topics::hub_name(s, &hub))).font(rem::body(12.5)).color(tone::muted()).truncate()));
+        list = list.child(row_card(format!("tc-{id}"), active, name, on(&crate::controllers::TOPICS, "open_topic", id.clone())).child(line));
+    }
+    list
 }
 
 fn announces(s: &Ui) -> El {
@@ -1004,7 +1049,7 @@ fn sidebar(s: &Ui, k: &Kit) -> El {
         pane = pane.child(rem::input(k, &s.msg.search, "Search", &ph, |s: &mut Ui| &mut s.msg.search));
     }
     let list = match tab {
-        Tab::Conversations => conversations(s),
+        Tab::Conversations => col().w_full().gap(8.0).child(topic_rows(s)).child(conversations(s)),
         Tab::Announces => announces(s),
         Tab::Contacts => contacts(s),
     };
@@ -1042,7 +1087,25 @@ fn stamp_time(cost: i64) -> &'static str {
     }
 }
 
+fn topic_header(s: &Ui, p: &Json, topic: &str) -> El {
+    let hub = hash_of(p);
+    let facts = row().gap(8.0).center_y().child(text(format!("Topic on {}", crate::screens::topics::hub_name(s, hub))).font(rem::body(13.0)).color(tone::muted())).child(text("•").color(tone::muted())).child(text(format!("<{hub}>")).font(rem::mono(12.0)).color(tone::muted()));
+    row()
+        .key("chat-header")
+        .w_full()
+        .padding(14.0)
+        .gap(10.0)
+        .center_y()
+        .child(mdi::from_json(&p["lxmf_user_icon"]))
+        .child(col().grow(1.0).shrink().gap(2.0).child(text(peer_name(p)).font(rem::ui(20.8, 700.0)).color(tone::strong()).role("heading").help(topic.to_owned())).child(facts))
+        .child(col().key("peer-menu-btn").child(rem::icon_btn(&icons::MORE, "Conversation menu", pick(&MESSAGES, "open_menu", "menu", "peer"))))
+        .child(rem::icon_btn(&icons::CLOSE, "Close conversation", choose(&MESSAGES, "close", None)))
+}
+
 fn header(s: &Ui, p: &Json) -> El {
+    if let Some(t) = topic_of(p) {
+        return topic_header(s, p, t);
+    }
     let h = hash_of(p);
     let mut facts = row().gap(8.0).center_y().child(text(format!("<{h}>")).font(rem::mono(12.0)).color(tone::muted()));
     if let Some(path) = &s.msg.path {
@@ -1161,7 +1224,12 @@ fn bubble(s: &Ui, m: &Json) -> El {
     if matches!(state, "cancelled" | "failed") {
         b = b.border(1.0, tone::alert());
     }
-    if let Some(c) = m["content"].as_str().filter(|c| !c.is_empty()) {
+    if !outbound && let Some(sender) = f["sender_id"].as_str() {
+        b = b.child(text(sender_name(s, sender)).font(rem::ui(13.5, 700.0)).color(tone::accent()).help(sender.to_owned()));
+    }
+    // A hub relay starts with "nick > " for clients without the sender label; shown above, so drop it.
+    let content = m["content"].as_str().map(|c| if f["sender_id"].is_string() { c.split_once(" > ").map_or(c, |x| x.1) } else { c });
+    if let Some(c) = content.filter(|c| !c.is_empty()) {
         b = b.child(text(c).font(rem::body(14.5)).color(tone::text()).wrap());
     }
     let t = &f["telemetry"];
@@ -1217,6 +1285,13 @@ fn bubble(s: &Ui, m: &Json) -> El {
     let column = col().gap(4.0).child(b).child(under);
     let line = row().w_full().pt(12.0);
     if outbound { line.justify_end().pl(64.0).child(column.items_end()) } else { line.pr(64.0).child(column) }
+}
+
+/// Who posted a topic message the hub relayed: the peer's name if YARA has heard of them.
+fn sender_name(s: &Ui, h: &str) -> String {
+    let known = s.chat.conversations.records().into_iter().chain(s.chat.peers.records()).flatten().find(|r| r.id.as_str() == h).map(|r| text_of(r, "name").to_owned());
+    let saved = s.msg.contacts.iter().find(|c| hash_of(c) == h).and_then(|c| c["name"].as_str()).map(str::to_owned);
+    known.or(saved).filter(|n| !n.is_empty() && n != h).unwrap_or_else(|| if h.len() == 32 { format!("<{}…{}>", &h[..8], &h[24..]) } else { h.to_owned() })
 }
 
 /// Play / Stop for the voice message `which` (a message hash, or `draft`).
@@ -1339,7 +1414,8 @@ fn pane(s: &Ui, k: &Kit) -> El {
     }
     let h = hash_of(p);
     // Built only where it shows (Rune's virtual rows), as the sidebar lists: a long history stays cheap.
-    let rows: Rc<[usize]> = (0..s.msg.messages.len()).filter(|&i| s.msg.messages[i]["source_hash"] == h || s.msg.messages[i]["destination_hash"] == h).collect();
+    let topic = topic_of(p);
+    let rows: Rc<[usize]> = (0..s.msg.messages.len()).filter(|&i| (s.msg.messages[i]["source_hash"] == h || s.msg.messages[i]["destination_hash"] == h) && belongs(&s.msg.messages[i], topic)).collect();
     let keys = rows.clone();
     list = list.child(col().key("message-rows").w_full().growth(GrowthSpec::default()).virtual_rows(
         rows.len(),
@@ -1395,6 +1471,11 @@ pub fn overlays(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
         let contact_anchor = format!("contact-menu-{}", s.msg.menu_contact);
         let (anchor, side, items): (&str, Side, Vec<El>) = match m {
             Menu::Contact => (&contact_anchor, Side::Bottom, vec![menu_item("Remove from Contacts", true, on(&MESSAGES, "remove_contact", s.msg.menu_contact.clone()))]),
+            Menu::Peer if selected_topic(s).is_some() => {
+                let id = selected_topic(s).unwrap_or_default();
+                let t = &crate::controllers::TOPICS;
+                ("peer-menu-btn", Side::Bottom, vec![menu_item("Show in Topics", false, choose(t, "show_topic", None)), rem::divider(), menu_item("Leave topic", true, on(t, "leave_topic", id))])
+            }
             Menu::Peer => {
                 let saved = selected_hash(s).is_some_and(|h| is_contact(s, &h));
                 let contact = menu_item(if saved { "Remove from Contacts" } else { "Add to Contacts" }, false, choose(&MESSAGES, "toggle_contact", None));

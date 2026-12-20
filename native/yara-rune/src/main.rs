@@ -69,6 +69,7 @@ pub struct Ui {
     pub about: screens::about::State,
     pub profile: screens::profile::State,
     pub ids: screens::identities::State,
+    pub topics: screens::topics::State,
     /// This window started the bundled daemon (`local`), so it can restart both.
     pub managed: bool,
     /// "Restart Now": the frame loop stops the daemon and starts YARA again.
@@ -123,6 +124,7 @@ impl Ui {
             about: Default::default(),
             profile: Default::default(),
             ids: Default::default(),
+            topics: Default::default(),
             managed: false,
             restart: false,
             style: rem::Style::default(),
@@ -142,7 +144,11 @@ impl Ui {
         self.next_req += 1;
         let id = self.next_req;
         if let Some(l) = &self.link {
-            l.request(id, r.clone());
+            if screens::topics::is_hub_request(&r) {
+                l.request_slow(id, r.clone());
+            } else {
+                l.request(id, r.clone());
+            }
         }
         self.pending.insert(id, (r, Box::new(then)));
         id
@@ -182,6 +188,7 @@ impl Ui {
     pub fn set_config(&mut self, c: Json) {
         self.config = Some(c);
         screens::messages::config_changed(self);
+        screens::topics::config_changed(self);
         screens::profile::config_changed(self);
     }
 
@@ -197,6 +204,8 @@ impl Ui {
             Screen::InterfaceForm(name) => screens::interface_form::enter(self, name),
             Screen::Propagation => screens::propagation::enter(self),
             Screen::Network => screens::network::enter(self),
+            Screen::Topics => screens::topics::enter(self),
+            Screen::TopicHub => screens::topics::enter_hub(self),
             Screen::Identity | Screen::Appearance => {}
             Screen::About => screens::about::enter(self),
             Screen::ProfileIcon => screens::profile::enter(self),
@@ -476,7 +485,8 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     }
     let content = match &s.screen {
         Screen::Messages => screens::messages::view(s, k),
-        Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
+        Screen::Interfaces | Screen::Propagation | Screen::TopicHub | Screen::Identity | Screen::Appearance => screens::settings::view(s, k, &s.screen),
+        Screen::Topics => screens::topics::view(s, k),
         Screen::InterfaceForm(_) => screens::interface_form::view(s, k),
         Screen::About => screens::about::view(s, k),
         Screen::Network => screens::network::view(s, k),

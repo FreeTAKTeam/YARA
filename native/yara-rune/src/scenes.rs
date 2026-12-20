@@ -137,4 +137,11 @@ pub const SCENES: &[(&str, Scene)] = &[
     ("edit-interface", screens::interface_form::scene_edit),
     ("propagation", screens::propagation::scene_propagation),
     ("propagation-empty", screens::propagation::scene_propagation_empty),
+    ("topics", screens::topics::scene_topics),
+    ("topic-hub", screens::topics::scene_topic_hub),
+    ("topic-chat", screens::topics::scene_topic_chat),
+    ("topic-menu", |s| {
+        screens::topics::scene_topic_chat(s);
+        s.msg.menu = Some(screens::messages::Menu::Peer);
+    }),
 ];

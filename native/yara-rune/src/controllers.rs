@@ -57,6 +57,11 @@ pub static INTERFACE_FORM: Client = Client { name: "InterfaceFormClient", requir
 pub static PROPAGATION: Client = Client { name: "PropagationClient", required: &[("use_address", "address")], on_entity: &["use_node"] };
 pub static ABOUT: Client = Client { name: "AboutClient", required: &[("show_in_folder", "path"), ("open_link", "url")], on_entity: &[] };
 pub static NETWORK: Client = Client { name: "NetworkClient", required: &[], on_entity: &["select", "fold", "open_chat", "level"] };
+pub static TOPICS: Client = Client {
+    name: "TopicsClient",
+    required: &[("use_hub_address", "address")],
+    on_entity: &["select_topic", "subscribe", "open_topic", "leave_topic", "use_hub"],
+};
 pub static IDENTITIES: Client = Client { name: "IdentitiesClient", required: &[], on_entity: &["use_profile"] };
 pub static PROFILE: Client = Client {
     name: "ProfileClient",
