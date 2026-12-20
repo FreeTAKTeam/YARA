@@ -160,11 +160,13 @@ import and otherwise create/use their own identity. `YARA_IMPORT_MESHCHAT=0`
 disables the offer and import. To test migration separately, use a new
 `RUST_POC_STATE_DIR` and retain your original profile.
 
-From source, YARA 2 builds LXMF-rs `f7d3935e` (main after v0.17.0), which already
+From source, YARA 2 builds the latest Fabric release (`scripts/fabric-ref.sh`;
+set `FABRIC_REF` to rebuild an older one exactly), which already
 includes the MeshChat history import (`meshchat-import`), the Backbone Client API,
 peer icons, announce aspects and the path table, with YARA's three
 remaining patches in `patches/`: contact names, sending voice messages, and
-waiting for a path before failing a send. Both native binaries, `reticulumd` and
+waiting for a path before failing a send. `scripts/apply-fabric-patches.sh`
+skips a patch Fabric already contains and fails if one no longer applies. Both native binaries, `reticulumd` and
 `meshchat-import`, are built from that patched source, and the release stages both.
 
 ## Run from source
@@ -176,10 +178,8 @@ change an existing `../LXMF-rs` checkout:
 
 ```bash
 git clone https://github.com/FreeTAKTeam/LXMF-rs.git ../LXMF-rs-yara
-git -C ../LXMF-rs-yara checkout f7d3935ec45b7b28b89a7734d76d4e9fd1723dad
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-peer-names.patch"
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-audio-send.patch"
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-path-wait.patch"
+git -C ../LXMF-rs-yara checkout "$(bash scripts/fabric-ref.sh)"
+bash scripts/apply-fabric-patches.sh ../LXMF-rs-yara
 (cd ../LXMF-rs-yara && cargo build --locked -p reticulumd --bin reticulumd --bin meshchat-import)
 npm ci
 npm run build-frontend

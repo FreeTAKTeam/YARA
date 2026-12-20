@@ -4,7 +4,9 @@
 #   bash package.sh PLATFORM RETICULUMD [NATIVE_BINARY]
 # PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
 # macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
-# RETICULUMD: LXMF-rs f7d3935e (main after v0.17.0) built with YARA's patches (docs/rust-poc.md, "Run from source"), for PLATFORM.
+# RETICULUMD: the latest Fabric release (`scripts/fabric-ref.sh`), LXMF-rs, built with YARA's patches
+#   (`scripts/apply-fabric-patches.sh`; docs/rust-poc.md, "Run from source"), for PLATFORM. build/rust/FABRIC_VERSION
+#   must hold "<tag> <commit>" of that build: it goes into the package.
 #   Its meshchat-import (same build, --bin meshchat-import) must sit beside it: YARA 2's first start uses it
 #   to bring a MeshChat identity and history in.
 # NATIVE_BINARY: default this crate's `cargo zigbuild` output for PLATFORM (target/zig/<triple>/release).
@@ -52,6 +54,7 @@ importer="$(dirname "$daemon")/meshchat-import$exe"
 [ -x "$importer" ] || [ -f "$importer" ] || { echo "No meshchat-import beside $daemon: build it with the daemon (--bin meshchat-import)" >&2; exit 1; }
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -1)
 name="YARA-$version-$platform"
+[ -f "$repo/build/rust/FABRIC_VERSION" ] || { echo "Write build/rust/FABRIC_VERSION (\"<tag> <commit>\" of the daemon's Fabric build) first" >&2; exit 1; }
 [ -f "$repo/public/index.html" ] || { echo "Build the frontend first (npm run build-frontend): the daemon serves public/" >&2; exit 1; }
 out="$here/target/package"
 rm -rf "${out:?}/$name" && mkdir -p "$out/$name/licenses"
@@ -93,6 +96,7 @@ PLIST
   cp "$repo/build/rust/LICENSE-LXMF-rs" "$out/$name/licenses/LXMF-rs-LICENSE"
   cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* "$out/$name/licenses/"
   cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
+  cp "$repo/build/rust/FABRIC_VERSION" "$out/$name/"
   file="$name.zip"
   rm -f "$out/$file" && ditto -c -k --keepParent "$out/$name" "$out/$file"
   (cd "$out" && shasum -a 256 "$file" > "$file.sha256")
@@ -114,6 +118,7 @@ cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"
 cp "$repo/build/rust/LICENSE-LXMF-rs" "$out/$name/licenses/LXMF-rs-LICENSE"
 cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* "$out/$name/licenses/"
 cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
+cp "$repo/build/rust/FABRIC_VERSION" "$out/$name/"
 if [ -n "$exe" ]; then
   file="$name.zip"
   rm -f "$out/$file" && (cd "$out" && zip -qr "$file" "$name")
