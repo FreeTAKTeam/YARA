@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Two disposable daemons joined over loopback TCP, for trying the native client and its live test.
 # Usage: bash two-peers.sh DIR   (DIR is created; nothing else is touched). Ctrl+C stops both.
-# The daemon is the one bundled with the Electron build; set RETICULUMD to use another.
+# The daemon is build/rust/reticulumd (the one package.sh bundles); set RETICULUMD to use another.
 set -euo pipefail
 dir=$1
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/../.." && pwd)
-bin=${RETICULUMD:-$repo/dist/linux-unpacked/resources/bin/reticulumd}
+bin=${RETICULUMD:-$repo/build/rust/reticulumd}
 [ -x "$bin" ] || { echo "reticulumd not found at $bin; set RETICULUMD" >&2; exit 1; }
 [ -f "$repo/public/index.html" ] || { echo "Build the frontend first (npm run build-frontend): the daemon serves it" >&2; exit 1; }
 mkdir -p "$dir/a" "$dir/b" && chmod 700 "$dir/a" "$dir/b"

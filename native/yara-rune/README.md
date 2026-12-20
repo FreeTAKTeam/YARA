@@ -99,24 +99,6 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
 
 Three rune-kit callbacks also hand over a `Tx`: `Select::on_choose`, `TextInput::on_submit` and `on_link`. Each has a one-line adapter that only fires the matching gesture.
 
-## Side by side with the Electron app
-
-Both frontends run on **one daemon and one profile**, so anything you do in one appears in the other. This was checked by renaming the identity in the native window: Electron showed the new name live.
-
-```bash
-bash side-by-side.sh
-```
-
-This starts the packaged Electron YARA (`dist/linux-unpacked/yara-reticulum`) with a **disposable** profile in `/tmp`, its own daemon and its own Electron user-data folder. Then it opens the native client on the same daemon. Your `~/.yara` is not touched. Ctrl+C closes both.
-
-To compare against the YARA you already run (it must be on `127.0.0.1:9337`), open only the native client next to it:
-
-```bash
-bash side-by-side.sh --mine
-```
-
-Note that `dist/linux-unpacked` holds whatever `npm run dist` last built; here that was v1.0.0-beta.2. Use `--mine` to compare against your installed version.
-
 ## How it is built
 
 | Part | File | What it does |
@@ -159,11 +141,11 @@ Against another daemon:
 cargo run -- --daemon 127.0.0.1:9441
 ```
 
-The native client and the Electron UI can use the same daemon at the same time, as two browser tabs would. Don't start a second daemon on the same profile.
+The native client and the web UI can use the same daemon at the same time, as two browser tabs would. Don't start a second daemon on the same profile.
 
 ### Two disposable peers
 
-`two-peers.sh` starts two throwaway daemons joined over loopback TCP. It uses the `reticulumd` from the Electron build, or the binary named by `RETICULUMD`. It prints both addresses and the exact commands for the window and the live tests.
+`two-peers.sh` starts two throwaway daemons joined over loopback TCP. It uses `build/rust/reticulumd` (the daemon `package.sh` bundles), or the binary named by `RETICULUMD`. It prints both addresses and the exact commands for the window and the live tests.
 
 ```bash
 bash two-peers.sh /tmp/yara-peers
@@ -192,7 +174,7 @@ The two live tests need the peers from `two-peers.sh`:
 
 ## Releases (YARA 2)
 
-This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) continues on `main`. The release notes are in `RELEASE-NOTES.md`.
+This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) remains on `main`. The release notes are in `RELEASE-NOTES.md`.
 
 `package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
@@ -207,12 +189,6 @@ The exact build commands for each platform are at the top of `package.sh`. Linux
 ```bash
 bash package.sh windows-x64 /path/to/reticulumd.exe
 ```
-
-The Electron release workflow (`.github/workflows/build.yml`) skips `v2.*` tags, so YARA 2 releases are published from this bundle.
-
-## Fallback
-
-Use the app as before: a release build, or from source as in [Run from source](../../docs/rust-poc.md#run-from-source). Nothing in this folder is involved, and deleting it removes the experiment.
 
 ## Pins and licenses
 

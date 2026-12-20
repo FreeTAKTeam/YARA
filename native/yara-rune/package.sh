@@ -70,8 +70,8 @@ if [[ "$platform" == macos-* ]]; then
   iconset="$out/YARA.iconset"
   rm -rf "$iconset" && mkdir -p "$iconset"
   for px in 16 32 128 256 512; do
-    sips -z $px $px "$repo/electron/build/icon.png" --out "$iconset/icon_${px}x${px}.png" > /dev/null
-    sips -z $((px * 2)) $((px * 2)) "$repo/electron/build/icon.png" --out "$iconset/icon_${px}x${px}@2x.png" > /dev/null
+    sips -z $px $px "$here/assets/icons/yara-mac-1000.png" --out "$iconset/icon_${px}x${px}.png" > /dev/null
+    sips -z $((px * 2)) $((px * 2)) "$here/assets/icons/yara-mac-1000.png" --out "$iconset/icon_${px}x${px}@2x.png" > /dev/null
   done
   iconutil -c icns "$iconset" -o "$app/Contents/Resources/YARA.icns"
   cat > "$app/Contents/Info.plist" <<PLIST

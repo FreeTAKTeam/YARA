@@ -76,11 +76,11 @@ source locations, consent and limitations.
 
 ## Current integration
 
-The first implementation imports the MeshChat source at commit `df5aea9`
-plus the local Rust compatibility changes. Its Python backend and unused
-application features remain in the source snapshot for now; Rust mode hides
-features outside this trial. This import is a starting point for testing the
-daemon API, not a commitment to maintain every upstream feature.
+This repository holds YARA 2: the native client in
+[native/yara-rune](native/yara-rune/README.md), and the Vue web UI in
+`src/frontend` (imported from MeshChat at commit `df5aea9`) that its bundled
+daemon serves. The YARA 1.x Electron app and MeshChat's Python backend were
+removed; they remain in the git history and on `main`.
 
 ## Related projects
 

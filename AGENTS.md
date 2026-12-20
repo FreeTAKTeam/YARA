@@ -17,15 +17,15 @@ This supplements the existing architecture, safety, toolchain, and workflow rule
 
 ## Repository map
 
-- `src/frontend/`: existing Vue JavaScript UI and its adapters/helpers.
-- `electron/`: desktop launcher, narrow preload bridge, and native settings.
-- `src/backend/`, `meshchat.py`, and `database.py`: retained Python comparison path.
-- `scripts/run-rust-poc.sh`: documented Rust-daemon launch flow.
+- `native/yara-rune/`: YARA 2, the native Rust client; `package.sh` builds its bundles.
+- `src/frontend/`: Vue JavaScript web UI, built into `public/` and served by the daemon.
+- `patches/`, `scripts/fabric-ref.sh`, `scripts/apply-fabric-patches.sh`: the
+  Fabric (LXMF-rs) daemon build that YARA 2 bundles.
 - `src/frontend/public/`: static assets, including vendored flasher dependencies.
 
 Keep domain/protocol rules and authoritative message state in the selected
 daemon. Views own presentation and draft interaction. Do not reimplement the
-daemon in JavaScript stores/services or in the Electron launcher. Preserve
+daemon in JavaScript stores/services or in the native client. Preserve
 compatible REST/WebSocket semantics and explicit unsupported-capability states.
 Retain upstream copyright and license notices in reused source.
 
@@ -45,9 +45,9 @@ Use the existing npm manifest and lockfile; inspect scripts before running them.
 Reuse installed dependencies. Do not change the module format, introduce a new
 package manager, or convert the app to TypeScript as incidental cleanup.
 
-`npm run build-frontend` checks the existing UI build. `npm run test:launcher`
-checks the launcher, not the Vue UI or daemon interoperability. The current
-manifest has no general UI unit-test/lint/typecheck script. Use focused tests
+`npm run build-frontend` checks the web UI build; `npm run test:profile-icon`
+and `npm run test:rnode-presets` are focused UI tests. `native/yara-rune` uses
+`cargo test`. The manifest has no general UI lint/typecheck script. Use focused tests
 and real affected UI flows when code changes. Claims about send/receive,
 delivery, reconnect, or restart require a real compatible daemon test.
 
