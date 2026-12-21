@@ -1,25 +1,25 @@
-YARA v2.0.0-beta.2 is the second beta of YARA 2, the native Rust rebuild of the YARA chat client. It lets you save peers as contacts.
+YARA v2.0.0-beta.3 is the third beta of YARA 2, the native Rust rebuild of the YARA chat client. It lets you follow Reticulum Community Hub topics like channels.
 
-**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x continues on the `main` branch; YARA 2 develops on the `yara-2` branch.
+**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x continues on the `main` branch; YARA 2 develops on the `yara-2` branch, which no longer carries YARA 1.
 
-## What's new since beta.1
+## What's new since beta.2
 
-- **Contacts:** a conversation's ⋮ menu has **Add to Contacts** (and **Remove from Contacts** once saved).
-  - **Contacts tab:** beside Conversations and Announces, with search. Each contact shows its icon, name (from its newest announce, else the name saved) and short address; pressing one opens its chat, and its ⋮ menu has **Remove from Contacts**.
-  - **Per identity:** the daemon keeps no contact list, so YARA saves contacts in `yara-2-contacts.json` in the YARA folder, one list for each identity.
-- **Tab counts on hover:** the sidebar tabs say just Conversations, Announces and Contacts; hold the pointer over one to see how many it holds. The counts no longer crowd the tabs on a busy mesh.
+- **Topics:** a Topics tab lists the topics of a Reticulum Community Hub (RCH) and lets you subscribe to them.
+  - **In Messages:** a subscribed topic chats as a "# name" conversation, showing the hub's history for that topic with each post labelled by its sender. Its menu shows it in Topics or leaves it.
+  - **Choosing the hub:** Settings has a Topics tab to pick the hub. Hub requests get a longer timeout, since a hub can take a minute to answer over radio.
+- **Bundled daemon:** YARA 2 now builds against Fabric's latest release, Fabric v0.19.0, which adds RNS 1.6.1 network stamps and the hub topic API the Topics tab uses.
 
-Everything else is as in beta.1: the mesh network view, automatic announce, named missing libraries and the leaner daemon ([beta.1 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-beta.1)).
+Everything else is as in beta.2: contacts, tab counts on hover, the mesh network view and automatic announce ([beta.2 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-beta.2)).
 
 ## Running it
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-beta.2-linux-x64.tar.gz` (39.5 MB, daemon included) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.2-linux-arm64.tar.gz` (37.5 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-beta.2-windows-x64.zip` (47.8 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.2-macos-arm64.zip` | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-beta.2-macos-x64.zip` | `YARA 2.app` |
+| Linux x64 | `YARA-2.0.0-beta.3-linux-x64.tar.gz` (daemon included) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.3-linux-arm64.tar.gz` | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-beta.3-windows-x64.zip` | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.3-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-beta.3-macos-x64.zip` | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
@@ -49,25 +49,11 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 
 ## What is checked
 
-**Tests:**
-- 76 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, how mesh peers are told apart, and saving, listing and removing contacts.
-- Two live-daemon tests against the bundled daemon:
-  - every screen loads from a real daemon;
-  - two peers exchange a message, which arrives once through the live update.
-- The daemon serves each announce's aspect and the path table the mesh view uses.
-- The daemon's own tests pass with YARA's three patches.
-
-**By hand:**
-- **Linux** (GNOME on Wayland): used through YARA 2's development; contacts were added, opened and removed by hand there.
-- **Windows and Raspberry Pi:** beta.1 was used on both. This beta's builds for them are made the same way.
-
 **Not checked:**
-- **This beta on Windows and Raspberry Pi** has not been opened by a person yet (beta.1 was).
-- **macOS** builds have not been opened by a person yet. They come from GitHub's macOS runners, are signed ad hoc and are not notarized.
-- **The memory figures** were measured on Linux only.
+- **This beta's builds** have not been opened by a person yet on Linux, Windows, Raspberry Pi or macOS. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
 - **Screen reader:** not checked by a person.
 - **Physical radios:** not tested here.
 
-The bundled daemon is LXMF-rs `f7d3935e` (main after v0.17.0, with peer icons, announce aspects, the path table and the memory fixes) with YARA's contact-name, voice-send and path-wait patches.
+The bundled daemon is Fabric v0.19.0 with those of YARA's contact-name, voice-send and path-wait patches that Fabric does not already contain.
 
 This is an unsigned beta. Back up `~/.yara` before trying it. Voice calls and NomadNet are outside YARA's scope.
