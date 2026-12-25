@@ -1523,7 +1523,7 @@ pub fn overlays(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
         }
         layer.push(panel);
     }
-    message_menu::overlay(s, k, layer);
+    message_menu::overlay(s, layer);
     if let Some((_, img)) = &s.msg.viewer {
         rune_kit::Dialog::new("viewer", "Image").open(true).fit().on_close(choose(&MESSAGES, "close_viewer", None)).child(col().padding(12.0).child(image_el(s, img, 720.0, 520.0))).build(k, layer);
     }

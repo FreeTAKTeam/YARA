@@ -236,6 +236,20 @@ pub fn kit() -> Kit {
     k
 }
 
+/// The kit for a menu that opens over the page's own cards (a message's right-click menu): an accent
+/// outline and the cards' corners, so it reads as on top of them.
+pub fn menu_kit() -> Kit {
+    let mut k = kit();
+    k.c.std_border = tone::accent();
+    k.radius.md = round(14.0);
+    k
+}
+
+/// The surface of that menu: a step brighter than `raised`, which the page's dark cards swallow.
+pub fn menu_fill() -> Color {
+    pick("#0c3260", hud::SELECTED)
+}
+
 const UI: Family = Family::Named("Rajdhani");
 
 /// Rajdhani, as `font-ui`: labels, buttons, headings.
