@@ -2,7 +2,7 @@
 //! so native screens look like the Vue ones. Controls stay keyboard reachable and named.
 
 use rune::{Color, El, Family, Icon, LiveRegion, TextEdit, TextStyle, col, icon, row, text};
-use rune_kit::{Kit, PaletteSeed, TextInput};
+use rune_kit::{Kit, Menu, PaletteSeed, TextInput};
 
 pub fn c(h: &str) -> Color {
     rune::color::hex(h).expect("valid hex")
@@ -233,6 +233,20 @@ pub fn kit() -> Kit {
     k.c.text_contrast = tone::on_cta();
     k.c.icon_contrast = tone::on_cta();
     k.c.border_base = if outdoor() { c(hud::BORDER) } else { ca(75, 118, 185, 0.44) };
+    k
+}
+
+/// A right-click menu, open at a window point. Build it with `menu_kit`: its outline and its fill,
+/// a step brighter than `raised`, set it off from the dark cards it opens over.
+pub fn context_menu(key: &str, label: &str, (x, y): (f32, f32)) -> Menu {
+    Menu::new(key).label(label).open(true).at(x, y).surface_fill(pick("#0c3260", hud::SELECTED)).inner_border(1.5).padding(6.0)
+}
+
+/// The kit for `context_menu`: an accent outline and the cards' corners.
+pub fn menu_kit() -> Kit {
+    let mut k = kit();
+    k.c.std_border = tone::accent();
+    k.radius.md = round(14.0);
     k
 }
 

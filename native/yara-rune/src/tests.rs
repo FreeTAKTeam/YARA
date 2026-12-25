@@ -276,6 +276,94 @@ fn delete_and_custom_name_follow_the_web_flows() {
     assert_eq!(u.msg.selected.as_ref().unwrap()["custom_display_name"], "Bridge team");
 }
 
+/// A right click in the middle of the element that reads `t`.
+fn right_click(rt: &mut Runtime<Ui>, t: &str) {
+    let e = rt.elements().into_iter().find(|e| [&e.label, &e.text].iter().any(|x| x.as_deref() == Some(t))).unwrap_or_else(|| panic!("{t} not on screen"));
+    let [x, y, w, h] = e.rect;
+    let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+    rt.pointer_move(cx, cy);
+    rt.secondary_down(cx, cy);
+    rt.secondary_up(cx, cy);
+    rt.frame(1.0 / 60.0);
+}
+
+/// A chat with the app's frame loop running and a clipboard in memory.
+fn copying(scene: scenes::Scene) -> (Runtime<Ui>, rune::clipboard::MemoryClipboard) {
+    let mut rt = runtime(scene);
+    rt.poll = Some(crate::poll);
+    let board = rune::clipboard::memory();
+    rt.use_clipboard(&board);
+    (rt, board)
+}
+
+fn copied(board: &rune::clipboard::MemoryClipboard) -> Option<String> {
+    board.text().map(|t| t.to_string())
+}
+
+#[test]
+fn a_right_click_on_a_message_copies_its_text() {
+    let (mut rt, board) = copying(scenes::chat);
+    for text in ["Copy that. Holding at the bridge until 18:00.", "Can you confirm the river crossing is clear?"] {
+        right_click(&mut rt, text);
+        assert_eq!(rt.state.last_action, Some(("MessagesClient", "open_message_menu")), "{text}");
+        assert!(rt.state.msg.actions.is_none(), "a right click does not open the Delete bar");
+        assert!(click(&mut rt, "Copy"), "the menu offers Copy");
+        rt.frame(1.0 / 60.0);
+        assert_eq!(copied(&board).as_deref(), Some(text));
+        assert!(rt.state.msg.message_menu.is_none() && rt.state.modal.is_none(), "the menu closes, with no dialog");
+    }
+}
+
+#[test]
+fn the_message_menu_works_by_keyboard_and_escape_closes_it() {
+    let (mut rt, board) = copying(scenes::chat);
+    let reached = (0..80).any(|_| {
+        press(&mut rt, Key::Tab);
+        focused(&rt) == "Message state: Failed"
+    });
+    assert!(reached, "a message's state is reachable by Tab");
+    rt.key(KeyEvent { key: Key::Function(10), mods: Mods { shift: true, ..Mods::default() } });
+    rt.frame(1.0 / 60.0);
+    assert!(rt.state.msg.message_menu.is_some(), "Shift+F10 opens the message's menu");
+    press(&mut rt, Key::Escape);
+    assert!(rt.state.msg.message_menu.is_none(), "Escape closes it");
+    assert_eq!(copied(&board), None, "and copies nothing");
+    press(&mut rt, Key::ContextMenu);
+    assert!(rt.state.msg.message_menu.is_some(), "so does the Menu key");
+    press(&mut rt, Key::Down);
+    press(&mut rt, Key::Enter);
+    rt.frame(1.0 / 60.0);
+    assert_eq!(copied(&board).as_deref(), Some("Moving to grid 4 now"));
+}
+
+#[test]
+fn copy_takes_the_text_as_shown_and_only_where_there_is_text() {
+    use crate::screens::message_menu::words;
+    let topic = json!({"content": "corvo > Bridge is clear > go", "fields": {"sender_id": B}});
+    assert_eq!(words(&topic), Some("Bridge is clear > go"), "without the hub's nick prefix");
+    assert_eq!(words(&json!({"content": "a > b\nc", "fields": {}})), Some("a > b\nc"), "a peer's own text whole");
+    assert_eq!(words(&json!({"content": "", "fields": {"image": {}}})), None);
+
+    // An attachment without text has nothing to copy, so no menu opens.
+    let (mut rt, _) = copying(|s| {
+        scenes::chat(s);
+        s.msg.messages.iter_mut().find(|m| m["hash"] == "h5").unwrap()["content"] = json!("");
+    });
+    right_click(&mut rt, "Save route-card.txt");
+    assert!(rt.state.msg.message_menu.is_none());
+}
+
+#[test]
+fn a_clipboard_that_refuses_the_copy_is_reported() {
+    let (mut rt, board) = copying(scenes::chat);
+    board.fail_writes(Some("clipboard busy"));
+    right_click(&mut rt, "Moving to grid 4 now");
+    assert!(click(&mut rt, "Copy"));
+    rt.frame(1.0 / 60.0);
+    rt.frame(1.0 / 60.0);
+    assert!(alert_text(&rt.state).contains("clipboard busy"), "{}", alert_text(&rt.state));
+}
+
 #[test]
 fn contacts_are_saved_per_identity_listed_and_removed() {
     let mut rt = runtime(scenes::chat);
@@ -403,7 +491,7 @@ fn every_screen_loads_from_a_live_daemon() {
 fn views_only_emit_gestures_to_their_controller() {
     // Every handler a view attaches is built by `controllers::{choose, on, submit, pick}`; the only
     // hand-written closures left are draft accessors (`|s: &mut Ui| &mut s.…`). No view opens a dialog.
-    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs", "src/screens/network.rs"];
+    let files = ["src/main.rs", "src/shell.rs", "src/screens/messages.rs", "src/screens/message_menu.rs", "src/screens/settings.rs", "src/screens/interface_form.rs", "src/screens/propagation.rs", "src/screens/about.rs", "src/screens/profile.rs", "src/screens/network.rs"];
     let mut bad = Vec::new();
     for f in files {
         let src = std::fs::read_to_string(f).unwrap();
@@ -519,4 +607,91 @@ fn window_buttons_ask_the_frame_loop_to_minimize_maximize_and_close() {
         crate::controllers::pick(&crate::controllers::SHELL, "window", "do", op)(&mut u);
         assert_eq!(u.window_op, Some(want), "{op}");
     }
+}
+
+// --- pasting ---
+
+/// The scene in a window tall enough to show every field, with the app's hooks and "PASTED" on the clipboard.
+fn pasting(scene: scenes::Scene) -> Runtime<Ui> {
+    let size = (1280.0, 3000.0);
+    let spec = rune::AppSpec { poll: Some(crate::poll), ..rune::AppSpec::new("YARA", size, || Ui::new(None, crate::DEFAULT_DAEMON), crate::view) };
+    let mut rt = rune::App::new(spec).on_field_menu(crate::field_menu::ask).headless_runtime(size, Env { system_dark: true, scale: 1.0 });
+    scene(&mut rt.state);
+    let board = rune::clipboard::memory();
+    board.set_text("PASTED");
+    rt.use_clipboard(&board);
+    rt.frame(1.0 / 60.0);
+    rt.frame(1.0 / 60.0);
+    rt
+}
+
+/// The text fields on screen that can be edited: label and middle.
+fn fields(rt: &Runtime<Ui>) -> Vec<(String, f32, f32)> {
+    let locked: Vec<String> = rt.accessibility_tree().nodes.iter().filter(|(_, n)| n.is_disabled()).filter_map(|(_, n)| n.label().map(str::to_owned)).collect();
+    let boxes = rt.elements().into_iter().filter(|e| e.role == "textbox" && !e.inert);
+    boxes.filter_map(|e| Some((e.label?, e.rect[0] + e.rect[2] / 2.0, e.rect[1] + e.rect[3] / 2.0))).filter(|(l, ..)| !locked.contains(l)).collect()
+}
+
+/// What the field `label` holds.
+fn value(rt: &Runtime<Ui>, label: &str) -> String {
+    rt.accessibility_tree().nodes.iter().find(|(_, n)| n.label() == Some(label) && format!("{:?}", n.role()).contains("TextInput")).and_then(|(_, n)| n.value().map(str::to_owned)).unwrap_or_default()
+}
+
+/// Pastes with `paste` into every field of every screen, each from a fresh start.
+fn paste_everywhere(paste: impl Fn(&mut Runtime<Ui>, f32, f32)) {
+    let mut seen = std::collections::BTreeSet::new();
+    for (name, scene) in scenes::SCENES {
+        // A menu over the page covers its fields; the same scene without it is tested too.
+        if name.ends_with("-menu") {
+            continue;
+        }
+        let first = pasting(*scene);
+        for (label, ..) in fields(&first) {
+            if !seen.insert((first.state.screen.title(), label.clone())) {
+                continue;
+            }
+            let mut rt = pasting(*scene);
+            let (_, x, y) = fields(&rt).into_iter().find(|f| f.0 == label).unwrap();
+            paste(&mut rt, x, y);
+            assert!(value(&rt, &label).contains("PASTED"), "{name}: {label} holds {:?}", value(&rt, &label));
+        }
+    }
+    let labels: std::collections::BTreeSet<&str> = seen.iter().map(|(_, l)| l.as_str()).collect();
+    for want in ["Message", "Search", "Enter LXMF Address", "Display name", "Name", "Target Host", "Target Port", "Frequency MHz", "Network Name", "Background colour hex", "Search icons", "Or enter a node address", "Or enter a hub address"] {
+        assert!(labels.contains(want), "{want} was not tested: {labels:?}");
+    }
+}
+
+#[test]
+fn every_text_field_takes_a_paste_from_the_keyboard() {
+    paste_everywhere(|rt, x, y| {
+        rt.pointer_move(x, y);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+        rt.key(KeyEvent { key: Key::Command('v'), mods: Mods { cmd: true, ..Mods::default() } });
+        rt.frame(1.0 / 60.0);
+        rt.frame(1.0 / 60.0);
+    });
+}
+
+/// Windows and macOS open their own menu over a field; YARA draws one elsewhere.
+#[test]
+fn a_right_click_in_every_text_field_offers_paste() {
+    if rune::popup_menu_supported() {
+        return;
+    }
+    paste_everywhere(|rt, x, y| {
+        rt.pointer_move(x, y);
+        rt.secondary_down(x, y);
+        rt.secondary_up(x, y);
+        rt.frame(1.0 / 60.0);
+        for item in ["Cut", "Copy", "Paste", "Select All"] {
+            assert!(shows(rt, &format!("MenuItem {item}")), "{item} missing: {:#?}", names(rt));
+        }
+        assert!(click(rt, "Paste"));
+        rt.frame(1.0 / 60.0);
+        rt.frame(1.0 / 60.0);
+        assert!(rt.state.field_menu.is_none(), "the menu closes");
+    });
 }
