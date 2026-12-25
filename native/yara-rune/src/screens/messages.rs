@@ -7,6 +7,7 @@ use crate::chat::{flag, int_of, now, text_of};
 use crate::daemon::{Reply, Req};
 use crate::rem::{self, Btn, icons, tone};
 use crate::controllers::{self, MESSAGES, SHELL, choose, on, pick, submit};
+use crate::screens::message_menu;
 use crate::{Ui, mdi};
 use digitalrust_client_core::controller::Action;
 use digitalrust_core::id::Id;
@@ -74,6 +75,8 @@ pub struct State {
     /// The message whose action bar (Delete) is open.
     pub actions: Option<String>,
     pub menu: Option<Menu>,
+    /// The message menu (Copy), while it is open.
+    pub message_menu: Option<message_menu::Open>,
     pub name_edit: TextEdit,
     /// A full-size image being viewed.
     pub viewer: Option<(String, Vec<u8>)>,
@@ -658,6 +661,8 @@ pub fn dispatch(s: &mut Ui, a: Action) {
     if a.name != "open_menu" {
         s.msg.menu = None;
     }
+    // Every action closes the message menu, its own Copy included.
+    s.msg.message_menu = None;
     match a.name {
         "open" => {
             let rec = s.chat.conversations.records().into_iter().chain(s.chat.peers.records()).flatten().find(|r| r.id.as_str() == e).map(peer_of);
@@ -719,6 +724,8 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             }
         }
         "delete_message" => delete_message(s, e),
+        "open_message_menu" => s.msg.message_menu = Some(message_menu::Open { hash: e, at: controllers::point(&a) }),
+        "copy_message" => message_menu::copy(s, &e),
         "toggle_actions" => s.msg.actions = if s.msg.actions.as_deref() == Some(e.as_str()) { None } else { Some(e) },
         "view_image" => {
             let img = s.msg.messages.iter().find(|m| m["hash"] == e.as_str()).and_then(|m| {
@@ -1227,9 +1234,7 @@ fn bubble(s: &Ui, m: &Json) -> El {
     if !outbound && let Some(sender) = f["sender_id"].as_str() {
         b = b.child(text(sender_name(s, sender)).font(rem::ui(13.5, 700.0)).color(tone::accent()).help(sender.to_owned()));
     }
-    // A hub relay starts with "nick > " for clients without the sender label; shown above, so drop it.
-    let content = m["content"].as_str().map(|c| if f["sender_id"].is_string() { c.split_once(" > ").map_or(c, |x| x.1) } else { c });
-    if let Some(c) = content.filter(|c| !c.is_empty()) {
+    if let Some(c) = message_menu::words(m) {
         b = b.child(text(c).font(rem::body(14.5)).color(tone::text()).wrap());
     }
     let t = &f["telemetry"];
@@ -1282,7 +1287,7 @@ fn bubble(s: &Ui, m: &Json) -> El {
         let when_ = ago(secs(&m["created_at"]));
         text(when_.clone()).font(rem::body(12.5)).color(tone::muted()).role("button").label(format!("Received {when_}")).focusable(true).press_on_return().on_press(pick(&MESSAGES, "explain", "text", info))
     };
-    let column = col().gap(4.0).child(b).child(under);
+    let column = message_menu::opens_on(col().gap(4.0).child(b).child(under), m);
     let line = row().w_full().pt(12.0);
     if outbound { line.justify_end().pl(64.0).child(column.items_end()) } else { line.pr(64.0).child(column) }
 }
@@ -1518,6 +1523,7 @@ pub fn overlays(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
         }
         layer.push(panel);
     }
+    message_menu::overlay(s, k, layer);
     if let Some((_, img)) = &s.msg.viewer {
         rune_kit::Dialog::new("viewer", "Image").open(true).fit().on_close(choose(&MESSAGES, "close_viewer", None)).child(col().padding(12.0).child(image_el(s, img, 720.0, 520.0))).build(k, layer);
     }

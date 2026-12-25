@@ -3,6 +3,7 @@
 pub mod about;
 pub mod identities;
 pub mod interface_form;
+pub mod message_menu;
 pub mod messages;
 pub mod network;
 pub mod profile;

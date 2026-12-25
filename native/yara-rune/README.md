@@ -29,6 +29,7 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 - **Conversation:**
   - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (add to / remove from contacts, custom display name, delete history).
   - The paged history has delivery states with Cancel and Retry, and per-message Delete.
+  - A right click on a message, or the Menu key (Shift+F10) on one of its controls, opens a menu with Copy, which puts the message's text on the clipboard.
   - Attachments are files, images, voice messages (Play/Stop; Codec2 1200–3200 and Opus) and telemetry.
   - The composer takes files, an image at Low/Medium/High/Original quality and a voice message (Add Voice: Codec2 1200, Codec2 3200 or Opus, as MeshChat offers), has a delivery-method menu, and asks before sending anything over 900 KB.
 - **Compose by LXMF address:** from New message or "Enter an LXMF address".
@@ -72,7 +73,7 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
   - A missing target is refused before anything is sent.
   - So is empty required text: a message, an interface name, a node address.
 - **Dispatch:** the screen's `dispatch` carries the action out. That is UI flow, or one request to the daemon.
-- **Views stay thin:** they never call the daemon, an action function or a file dialog. Actions ask for dialogs, and the frame loop opens them.
+- **Views stay thin:** they never call the daemon, an action function or a file dialog. Actions ask for dialogs and clipboard writes, and the frame loop carries them out.
 - **Enforced by tests:** `views_only_emit_gestures_to_their_controller` fails on any hand-written handler. `a_click_raises_the_governing_controllers_action` clicks real buttons and checks which action they raised.
 
 | Controller | Screen | Actions |
@@ -88,7 +89,7 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
 **`MessagesClient` actions:**
 - Lists and identity: `open`, `set_tab`, `toggle_identity`, `announce`, `save_display_name`, `compose`.
 - Conversation: `custom_name`, `delete_history`, `close`, `open_menu`, `explain`.
-- Messages: `cancel_message`, `retry_message`, `delete_message`, `toggle_actions`, `view_image`, `close_viewer`, `save_attachment`, `load_previous`.
+- Messages: `cancel_message`, `retry_message`, `delete_message`, `open_message_menu`, `copy_message`, `close_message_menu`, `toggle_actions`, `view_image`, `close_viewer`, `save_attachment`, `load_previous`.
 - Composer: `send_message`, `set_method`, `remove_image`, `remove_file`, `add_files`, `add_image`.
 
 **`InterfacesClient` actions:**

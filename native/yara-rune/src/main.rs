@@ -54,6 +54,8 @@ pub struct Ui {
     pub modal: Option<Modal>,
     /// A file dialog an action asked for; the frame loop opens it.
     pub file_ask: Option<controllers::FileAsk>,
+    /// Text an action asked to copy; the frame loop puts it on the clipboard.
+    pub copy: Option<String>,
     /// The last action a controller raised (controller, action), for tests and evidence.
     pub last_action: Option<(&'static str, &'static str)>,
     /// The daemon's config (`GET /api/v1/config`, WS `config`); None until it arrives.
@@ -112,6 +114,7 @@ impl Ui {
             pending: BTreeMap::new(),
             modal: None,
             file_ask: None,
+            copy: None,
             last_action: None,
             config: None,
             app_info: None,
@@ -422,6 +425,7 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     }
     bench(s);
     controllers::run_file_ask(s, tx);
+    controllers::run_copy(s, tx);
     match s.window_op.take() {
         Some(shell::WindowOp::Minimize) => tx.minimize(),
         Some(shell::WindowOp::Maximize) => tx.toggle_maximized(),

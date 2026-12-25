@@ -106,6 +106,10 @@ pub const SCENES: &[(&str, Scene)] = &[
         chat(s);
         s.msg.actions = Some("h3".into());
     }),
+    ("message-menu", |s| {
+        chat(s);
+        s.msg.message_menu = Some(screens::message_menu::Open { hash: "h3".into(), at: (600.0, 276.0) });
+    }),
     ("empty", |s| {
         s.apply(Event::Link(true));
         s.answer("/api/v1/config", Reply::Ok(json!({"config": config()})));
