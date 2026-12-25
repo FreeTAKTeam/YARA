@@ -56,6 +56,8 @@ If the answer is no, leave it out. YARA stays small on purpose.
 
 ## Get started
 
+Using a Chromebook? Follow the [ChromeOS installation walkthrough](docs/chromeos.md).
+
 Download a build from [YARA releases](https://github.com/FreeTAKTeam/YARA/releases).
 The application includes the Rust daemon and frontend; Python, Node.js, and a
 separate daemon installation are not required. Builds are available for Windows
