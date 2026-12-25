@@ -94,6 +94,10 @@ pub const SCENES: &[(&str, Scene)] = &[
         lists(s);
         s.go(crate::shell::Screen::Identity);
     }),
+    ("gotenna", |s| {
+        lists(s);
+        s.go(crate::shell::Screen::GoTenna);
+    }),
     ("peer-menu", |s| {
         chat(s);
         s.msg.menu = Some(screens::messages::Menu::Peer);
