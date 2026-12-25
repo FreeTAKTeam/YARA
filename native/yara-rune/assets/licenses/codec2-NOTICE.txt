@@ -5,5 +5,5 @@ the LGPL 2.1 text is in LGPL-2.1.txt beside this file.
 
 The crate is linked statically into yara-rune. YARA's complete source, including the
 exact dependency versions in native/yara-rune/Cargo.lock, is published at
-https://github.com/FreeTAKTeam/YARA (branch yara-2), so the program can be rebuilt
+https://github.com/FreeTAKTeam/YARA (branch main), so the program can be rebuilt
 and relinked with a modified version of the library, as LGPL 2.1 section 6 requires.

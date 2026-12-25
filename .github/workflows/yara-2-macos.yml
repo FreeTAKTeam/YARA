@@ -1,14 +1,13 @@
 name: YARA 2 macOS
 
 # Builds YARA 2 (the native client, native/yara-rune) for Apple Silicon and Intel Macs on GitHub's
-# macOS runners. A push to yara-2 that touches the client keeps "YARA 2.app" as run artifacts; a v2.*
-# tag also attaches them to that tag's release (which must exist). It lives only on yara-2, so it is
-# not started by hand (GitHub lists manual workflows from the default branch only).
+# macOS runners. A push to main that touches the client keeps "YARA 2.app" as run artifacts; a v2.*
+# tag also attaches them to that tag's release (which must exist). It has no manual trigger.
 # The client's Cargo.toml fetches FreeTAKTeam/DigitalRust. While that repository is private, set the
 # repository secret DIGITALRUST_TOKEN (read access to it); once it is public, no secret is needed.
 on:
   push:
-    branches: [yara-2]
+    branches: [main]
     tags: ['v2.*']
     paths:
       - native/yara-rune/**

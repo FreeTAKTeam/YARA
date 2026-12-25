@@ -1,6 +1,6 @@
 YARA v2.0.0-beta.4 is the fourth beta of YARA 2, the native Rust rebuild of the YARA chat client. It fixes the Topics list staying empty on some Reticulum Community Hubs.
 
-**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x continues on the `main` branch; YARA 2 develops on the `yara-2` branch, which no longer carries YARA 1.
+**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 2 develops on the `main` branch, which no longer carries YARA 1; YARA 1.x stays available from its `v1.*` tags.
 
 ## What's new since beta.3
 
