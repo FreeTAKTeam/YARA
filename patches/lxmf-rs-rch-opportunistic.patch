@@ -1,0 +1,14 @@
+diff --git a/crates/libs/meshchat-api/src/rch.rs b/crates/libs/meshchat-api/src/rch.rs
+index 5904fb94..917744ec 100644
+--- a/crates/libs/meshchat-api/src/rch.rs
++++ b/crates/libs/meshchat-api/src/rch.rs
+@@ -162,6 +162,9 @@ async fn command(state: &AppState, hub: &str, name: &str, args: Value) -> ApiRes
+             "send_message_v2",
+             Some(json!({
+                 "id":hex::encode(message_id),"source":source,"destination":hub,"title":"","content":"",
++                // YARA: one packet, no Link. A hub that never proves a Link request (seen on a
++                // public RCH) still answers this in seconds; a command always fits one packet.
++                "method":"opportunistic",
+                 "fields":{"9":[{"command_type":name,"args":args,"command_id":command_id}]}
+             })),
+         )

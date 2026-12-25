@@ -1,5 +1,5 @@
 //! The window frame every YARA screen sits in, as `App.vue` draws it in Rust-daemon mode: the masthead
-//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile, which opens the network view) and the rail (Messages, Network, Settings, About).
+//! (logo, page title, Announce and Sync icon buttons, New message, the Mesh tile, which opens the network view) and the rail (Messages, Topics, Network, Settings, About).
 
 use crate::controllers::{SHELL, choose, pick, text as field};
 use crate::{Modal, Ui};
@@ -13,6 +13,10 @@ pub enum Screen {
     Messages,
     Interfaces,
     Propagation,
+    /// Settings › Topics: the Reticulum Community Hub whose topics YARA shows.
+    TopicHub,
+    /// The topics of the chosen hub, to browse and subscribe; a subscribed topic chats in Messages.
+    Topics,
     /// Settings › Identity: display name, hashes, profile icon, Manage identities.
     Identity,
     /// Settings › Appearance: the style.
@@ -32,6 +36,8 @@ impl Screen {
             Screen::Messages => "messages",
             Screen::Interfaces => "interfaces",
             Screen::Propagation => "propagation",
+            Screen::TopicHub => "topic_hub",
+            Screen::Topics => "topics",
             Screen::Identity => "identity",
             Screen::Appearance => "appearance",
             Screen::InterfaceForm(None) => "add_interface",
@@ -45,7 +51,8 @@ impl Screen {
     pub fn title(&self) -> &'static str {
         match self {
             Screen::Messages => "Messages",
-            Screen::Interfaces | Screen::Propagation | Screen::Identity | Screen::Appearance => "Settings",
+            Screen::Topics => "Topics",
+            Screen::Interfaces | Screen::Propagation | Screen::TopicHub | Screen::Identity | Screen::Appearance => "Settings",
             Screen::InterfaceForm(None) => "Add interface",
             Screen::InterfaceForm(Some(_)) => "Edit interface",
             Screen::About => "About",
@@ -57,6 +64,7 @@ impl Screen {
     fn rail(&self) -> Rail {
         match self {
             Screen::Messages => Rail::Messages,
+            Screen::Topics => Rail::Topics,
             Screen::Network => Rail::Network,
             Screen::About | Screen::ProfileIcon => Rail::About,
             _ => Rail::Settings,
@@ -67,6 +75,7 @@ impl Screen {
 #[derive(PartialEq)]
 enum Rail {
     Messages,
+    Topics,
     Network,
     Settings,
     About,
@@ -178,6 +187,7 @@ fn rail(s: &Ui) -> El {
                 .w_full()
                 .gap(6.0)
                 .child(rail_link(s, &icons::MESSAGES, "Messages", Some(unread), at == Rail::Messages, Screen::Messages))
+                .child(rail_link(s, &icons::TOPICS, "Topics", None, at == Rail::Topics, Screen::Topics))
                 .child(rail_link(s, &icons::NETWORK, "Network", None, at == Rail::Network, Screen::Network))
                 .child(rail_link(s, &icons::SETTINGS, "Settings", None, at == Rail::Settings, Screen::Interfaces))
                 .child(rail_link(s, &icons::INFO, "About", None, at == Rail::About, Screen::About)),
@@ -264,6 +274,8 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             "messages" => s.go(Screen::Messages),
             "interfaces" => s.go(Screen::Interfaces),
             "propagation" => s.go(Screen::Propagation),
+            "topic_hub" => s.go(Screen::TopicHub),
+            "topics" => s.go(Screen::Topics),
             "identity" => s.go(Screen::Identity),
             "appearance" => s.go(Screen::Appearance),
             "add_interface" => s.go(Screen::InterfaceForm(None)),

@@ -13,6 +13,7 @@ on:
     paths:
       - native/yara-rune/**
       - patches/**
+      - scripts/*fabric*.sh
       - .github/workflows/yara-2-macos.yml
 
 permissions:
@@ -32,18 +33,19 @@ jobs:
     steps:
       - name: Check out YARA 2
         uses: actions/checkout@v4
-      - name: Check out LXMF-rs with the MeshChat API
+      - name: Find Fabric's latest release
+        id: fabric
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "ref=$(bash scripts/fabric-ref.sh)" >> "$GITHUB_OUTPUT"
+      - name: Check out Fabric (LXMF-rs) with the MeshChat API
         uses: actions/checkout@v4
         with:
           repository: FreeTAKTeam/LXMF-rs
-          ref: 99fc770e83ed56eec81a23d8b4b864fe2cfde80e # v0.17.0
+          ref: ${{ steps.fabric.outputs.ref }}
           path: lxmf-rs
       - name: Apply YARA's daemon patches
-        working-directory: lxmf-rs
-        run: |
-          git apply ../patches/lxmf-rs-peer-names.patch
-          git apply ../patches/lxmf-rs-audio-send.patch
-          git apply ../patches/lxmf-rs-path-wait.patch
+        run: bash scripts/apply-fabric-patches.sh lxmf-rs
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -58,6 +60,7 @@ jobs:
         run: |
           mkdir -p build/rust
           cp lxmf-rs/LICENSE build/rust/LICENSE-LXMF-rs
+          echo "${{ steps.fabric.outputs.ref }} $(git -C lxmf-rs rev-parse HEAD)" > build/rust/FABRIC_VERSION
       - name: Build the web assets the daemon serves
         run: |
           npm ci

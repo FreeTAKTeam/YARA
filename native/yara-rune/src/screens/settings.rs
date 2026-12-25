@@ -476,10 +476,12 @@ pub fn view(s: &Ui, k: &Kit, tab: &Screen) -> El {
         .label("Settings")
         .child(seg("Interfaces", Screen::Interfaces))
         .child(seg("Propagation", Screen::Propagation))
+        .child(seg("Topics", Screen::TopicHub))
         .child(seg("Identity", Screen::Identity))
         .child(seg("Appearance", Screen::Appearance));
     let body = match tab {
         Screen::Propagation => crate::screens::propagation::view(s, k),
+        Screen::TopicHub => crate::screens::topics::hub_view(s, k),
         Screen::Identity => crate::screens::messages::identity_settings(s, k),
         Screen::Appearance => appearance_view(s),
         _ => interfaces_view(s, k),
@@ -882,6 +884,7 @@ pub fn dispatch(s: &mut Ui, a: Action) {
     match a.name {
         "show_tab" => s.go(match field(&a, "tab") {
             "propagation" => Screen::Propagation,
+            "topic_hub" => Screen::TopicHub,
             "identity" => Screen::Identity,
             "appearance" => Screen::Appearance,
             _ => Screen::Interfaces,

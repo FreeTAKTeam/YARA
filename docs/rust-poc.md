@@ -160,10 +160,13 @@ import and otherwise create/use their own identity. `YARA_IMPORT_MESHCHAT=0`
 disables the offer and import. To test migration separately, use a new
 `RUST_POC_STATE_DIR` and retain your original profile.
 
-From source, YARA 2 builds LXMF-rs v0.17.0, which already includes the MeshChat
-history import (`meshchat-import`) and the Backbone Client API, with YARA's three
+From source, YARA 2 builds the latest Fabric release (`scripts/fabric-ref.sh`;
+set `FABRIC_REF` to rebuild an older one exactly), which already
+includes the MeshChat history import (`meshchat-import`), the Backbone Client API,
+peer icons, announce aspects and the path table, with YARA's three
 remaining patches in `patches/`: contact names, sending voice messages, and
-waiting for a path before failing a send. Both native binaries, `reticulumd` and
+waiting for a path before failing a send. `scripts/apply-fabric-patches.sh`
+skips a patch Fabric already contains and fails if one no longer applies. Both native binaries, `reticulumd` and
 `meshchat-import`, are built from that patched source, and the release stages both.
 
 ## Run from source
@@ -175,34 +178,16 @@ change an existing `../LXMF-rs` checkout:
 
 ```bash
 git clone https://github.com/FreeTAKTeam/LXMF-rs.git ../LXMF-rs-yara
-git -C ../LXMF-rs-yara checkout v0.17.0
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-peer-names.patch"
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-audio-send.patch"
-git -C ../LXMF-rs-yara apply "$(pwd)/patches/lxmf-rs-path-wait.patch"
+git -C ../LXMF-rs-yara checkout "$(bash scripts/fabric-ref.sh)"
+bash scripts/apply-fabric-patches.sh ../LXMF-rs-yara
 (cd ../LXMF-rs-yara && cargo build --locked -p reticulumd --bin reticulumd --bin meshchat-import)
 npm ci
 npm run build-frontend
-RUST_POC_LXMF_RS_ROOT="$(pwd)/../LXMF-rs-yara" ./scripts/run-rust-poc.sh tcp
 ```
 
-Open `http://127.0.0.1:9337` in a browser; Ctrl+C stops the daemon. To use
-the Electron shell instead, run
-`RUST_POC_LXMF_RS_ROOT="$(pwd)/../LXMF-rs-yara" npm run electron:rust-poc`.
-The launcher normally looks for `../LXMF-rs/target/debug/reticulumd`;
-`RUST_POC_RETICULUMD_BIN` can instead specify an executable directly.
-
-Source launches default to `storage/rust-poc/`, separate from the packaged
-profile. Set `RUST_POC_STATE_DIR` to choose another profile and
-`RUST_POC_BIND=127.0.0.1:PORT` to choose another local port. The `tcp`, `rnode`,
-and `bridge` launch modes only seed a new managed config; switching modes or
-changing seed environment variables does not replace an existing config. Use
-the Interfaces page to change an existing profile. For an initial RNode or
-bridge profile, set `RUST_POC_RNODE_PORT`, `RUST_POC_RNODE_FREQUENCY`,
-`RUST_POC_RNODE_BANDWIDTH`, `RUST_POC_RNODE_SPREADING_FACTOR`,
-`RUST_POC_RNODE_CODING_RATE`, and `RUST_POC_RNODE_TX_POWER` before launching;
-bridge also seeds TCP and enables transport. These settings must match the
-actual device and network. TCP defaults can be changed on first launch with
-`RUST_POC_TCP_HOST` and `RUST_POC_TCP_PORT`.
+Then build and run the native client as described in
+[native/yara-rune](../native/yara-rune/README.md#build-and-run), or package it
+with `native/yara-rune/package.sh`.
 
 ## Scope and testing
 
@@ -216,9 +201,7 @@ exchange messages in both directions, inspect delivery states, and restart to
 check that history reloads. Do not infer radio or cross-platform delivery from a
 successful build alone.
 
-An experimental native frontend on Rune lives in
-[native/yara-rune](../native/yara-rune/README.md). It is opt-in, not packaged, and
-does not replace the Electron app.
+YARA 2, the native client, lives in [native/yara-rune](../native/yara-rune/README.md).
 
 ## Historical field-trial notes (2026-09-27)
 

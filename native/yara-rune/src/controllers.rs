@@ -46,7 +46,7 @@ pub static SHELL: Client = Client { name: "ShellClient", required: &[], on_entit
 pub static MESSAGES: Client = Client {
     name: "MessagesClient",
     required: &[("send_message", "content"), ("save_display_name", "display_name")],
-    on_entity: &["open", "send_message", "cancel_message", "retry_message", "delete_message", "mark_read", "save_attachment", "view_image", "play_audio"],
+    on_entity: &["open", "send_message", "cancel_message", "retry_message", "delete_message", "open_message_menu", "copy_message", "mark_read", "save_attachment", "view_image", "play_audio"],
 };
 pub static INTERFACES: Client = Client {
     name: "InterfacesClient",
@@ -57,6 +57,11 @@ pub static INTERFACE_FORM: Client = Client { name: "InterfaceFormClient", requir
 pub static PROPAGATION: Client = Client { name: "PropagationClient", required: &[("use_address", "address")], on_entity: &["use_node"] };
 pub static ABOUT: Client = Client { name: "AboutClient", required: &[("show_in_folder", "path"), ("open_link", "url")], on_entity: &[] };
 pub static NETWORK: Client = Client { name: "NetworkClient", required: &[], on_entity: &["select", "fold", "open_chat", "level"] };
+pub static TOPICS: Client = Client {
+    name: "TopicsClient",
+    required: &[("use_hub_address", "address")],
+    on_entity: &["select_topic", "subscribe", "open_topic", "leave_topic", "use_hub"],
+};
 pub static IDENTITIES: Client = Client { name: "IdentitiesClient", required: &[], on_entity: &["use_profile"] };
 pub static PROFILE: Client = Client {
     name: "ProfileClient",
@@ -87,6 +92,21 @@ pub fn submit(c: &'static Client, action: &'static str, draft: impl Fn(&Ui) -> (
 pub fn pick(c: &'static Client, action: &'static str, field: &'static str, value: impl Into<String>) -> impl Fn(&mut Ui) + Clone + 'static {
     let value = value.into();
     move |s: &mut Ui| s.gesture(c, Gesture::Submit { action, entity: None, draft: Fields::from([(field.to_owned(), Value::text(value.clone()))]) })
+}
+
+/// A right click on an entity: the gesture carries the point (window points, `x` and `y`) its menu opens at.
+pub fn at_point(c: &'static Client, action: &'static str, entity: impl Into<String>) -> impl Fn(&mut Ui, rune::PointerPress, &mut rune::Tx) + Clone + 'static {
+    let entity = Id::from_text(entity.into());
+    move |s: &mut Ui, p, _| {
+        let draft = Fields::from([("x", p.x), ("y", p.y)].map(|(f, v)| (f.to_owned(), Value::Int(v.round() as i64))));
+        s.gesture(c, Gesture::Submit { action, entity: Some(entity.clone()), draft });
+    }
+}
+
+/// The point an `at_point` gesture carried.
+pub fn point(a: &Action) -> (f32, f32) {
+    let at = |f: &str| if let Some(Value::Int(v)) = a.input.get(f) { *v as f32 } else { 0.0 };
+    (at("x"), at("y"))
 }
 
 pub fn text<'a>(a: &'a Action, field: &str) -> &'a str {
@@ -143,6 +163,17 @@ pub fn refusal_text(r: &Refusal) -> String {
         Refusal::UnknownValue { value, .. } => format!("Nothing was sent: {value}."),
         r => r.to_string(),
     }
+}
+
+/// Puts the text an action asked to copy on the system clipboard, with the frame's `Tx`.
+pub fn run_copy(s: &mut Ui, tx: &mut rune::Tx) {
+    let Some(text) = s.copy.take() else { return };
+    tx.copy_then(text, |s: &mut Ui, r, _| {
+        // A newer copy winning is no failure.
+        if let Err(rune::CopyError::Failed(e)) = r {
+            s.alert(format!("Could not copy the message: {e}"));
+        }
+    });
 }
 
 /// Opens a requested file dialog with the frame's `Tx`, then hands the answer back to the action.

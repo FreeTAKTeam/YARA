@@ -2,7 +2,7 @@
 //! so native screens look like the Vue ones. Controls stay keyboard reachable and named.
 
 use rune::{Color, El, Family, Icon, LiveRegion, TextEdit, TextStyle, col, icon, row, text};
-use rune_kit::{Kit, PaletteSeed, TextInput};
+use rune_kit::{Kit, Menu, PaletteSeed, TextInput};
 
 pub fn c(h: &str) -> Color {
     rune::color::hex(h).expect("valid hex")
@@ -233,6 +233,20 @@ pub fn kit() -> Kit {
     k.c.text_contrast = tone::on_cta();
     k.c.icon_contrast = tone::on_cta();
     k.c.border_base = if outdoor() { c(hud::BORDER) } else { ca(75, 118, 185, 0.44) };
+    k
+}
+
+/// A right-click menu, open at a window point. Build it with `menu_kit`: its outline and its fill,
+/// a step brighter than `raised`, set it off from the dark cards it opens over.
+pub fn context_menu(key: &str, label: &str, (x, y): (f32, f32)) -> Menu {
+    Menu::new(key).label(label).open(true).at(x, y).surface_fill(pick("#0c3260", hud::SELECTED)).inner_border(1.5).padding(6.0)
+}
+
+/// The kit for `context_menu`: an accent outline and the cards' corners.
+pub fn menu_kit() -> Kit {
+    let mut k = kit();
+    k.c.std_border = tone::accent();
+    k.radius.md = round(14.0);
     k
 }
 
@@ -526,6 +540,11 @@ pub mod icons {
     pub static LOGO_HUD: Icon = Icon::svg(
         "yara-hud",
         r##"<svg viewBox="0 0 24 24" fill="none" stroke="#3DFF7A" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4H19M5 4 12 20.5M19 4 12 20.5" stroke-width="1" opacity="0.45"/><path d="M5 4 12 12.5 19 4M12 12.5V20.5" stroke-width="2.4"/><circle cx="5" cy="4" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="19" cy="4" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="12" cy="20.5" r="2" fill="#0A0F0B" stroke-width="1.6"/><circle cx="12" cy="12.5" r="1.7" fill="#3DFF7A" stroke="none"/></svg>"##,
+    );
+    /// Heroicons `hashtag` (outline), as the rail's other items: the Topics tab.
+    pub static TOPICS: Icon = Icon::svg(
+        "topics",
+        r#"<svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M5.25 8.25h15m-16.5 7.5h15m-1.8-13.5-3.6 19.5m-2.1-19.5-3.6 19.5"/></svg>"#,
     );
     pub static MESSAGES: Icon = Icon::svg(
         "messages",

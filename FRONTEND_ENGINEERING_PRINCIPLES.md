@@ -275,7 +275,7 @@ No AGENTS.md existed at the reviewed revision; one is added with this policy.
 ### Ownership and implementation direction
 
 Retain the small reference/interoperability application scope in README.md.
-Use the existing Vue JavaScript components, Vite build, and Electron launcher.
+Use the existing Vue JavaScript components and Vite build.
 Do not initiate a wholesale TypeScript/Composition API conversion or introduce
 Pinia, React, a new UI library, or another application architecture by default.
 Use JSDoc, explicit module contracts, validated payloads, and focused tests in JS.
@@ -290,20 +290,20 @@ acceptance. Never display submitted/queued as delivered without that event.
 As the conversation screen is changed, extract the touched message API/events,
 draft interaction, or display concern through narrow functions/objects. Preserve
 reconnect/restart semantics and remove event handlers on disposal. Keep unsupported
-Rust-mode capabilities explicit; do not fabricate backend success. Preserve the
-legacy Python comparison path when required without expanding YARA's scope.
+Rust-mode capabilities explicit; do not fabricate backend success.
 
-Keep launcher/process/settings behavior in `electron/` and the existing launcher
-module; the renderer must not gain arbitrary shell/filesystem/IPC access. Maintain
+Keep launcher/process/settings behavior in the native client (`native/yara-rune`);
+the web UI must not gain arbitrary shell/filesystem/IPC access. Maintain
 upstream copyright/license notices. No optional-feature purge is authorized by
 this policy.
 
 ### Relevant local checks for later code changes
 
-Use `npm run build-frontend` for the existing UI build and
-`npm run test:launcher` when Electron/launcher behavior changes. The reviewed
-manifest has no general UI unit-test, lint, or typecheck script; do not claim
+Use `npm run build-frontend` for the existing UI build, the focused
+`npm run test:profile-icon` and `npm run test:rnode-presets` tests, and
+`cargo test` in `native/yara-rune` when the native client changes. The reviewed
+manifest has no general UI lint or typecheck script; do not claim
 those checks ran. Add a focused regression with suitable existing facilities
 when implementing a change rather than introducing a broad test migration here.
 Use the live daemon flow in `docs/rust-poc.md` when claiming compatibility;
-launcher tests and a successful Vite build do not establish it.
+unit tests and a successful Vite build do not establish it.

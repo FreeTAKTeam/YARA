@@ -43,7 +43,7 @@ cat > "$data/applications/$id.desktop" <<DESKTOP
 Type=Application
 Name=YARA 2
 GenericName=Reticulum Chat
-Comment=Superfast, lightweight Reticulum chat client (native alpha)
+Comment=Superfast, lightweight Reticulum chat client (native beta)
 Exec="$dest/yara-2"
 Icon=$id
 Terminal=false

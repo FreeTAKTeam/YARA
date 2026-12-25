@@ -22,14 +22,17 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 | Profile icon | `profile/ProfileIconPage.vue`, `ColourPickerDropdown.vue` | `screens/profile.rs` | Background and icon colours (swatches and hex), search over all 7,447 Material Design Icons, the current icon highlighted, and remove icon. |
 
 **Messages:**
-- **Sidebar:** Conversations and Announces tabs with search, unread / failed / new marks, and empty states.
+- **Sidebar:** Conversations, Announces and Contacts tabs (each shows its count on hover) with search, unread / failed / new marks, and empty states.
+- **Contacts:** "Add to Contacts" / "Remove from Contacts" in a conversation's ⋮ menu. The Contacts tab lists them by name (the newest announce's, else the name saved) and short address; pressing one opens its chat, and its ⋮ menu has Remove from Contacts. The daemon keeps no contact list, so YARA saves them in `yara-2-contacts.json` in the YARA folder, per identity (by its LXMF address).
 - **My identity card:** name, address, last announce, and "Edit identity", which opens Settings › Identity. Announcing is in the masthead.
 - **Settings › Identity:** display name, identity hash and LXMF address, profile icon, and Manage identities.
 - **Conversation:**
-  - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (custom display name, delete history).
+  - The header shows path, SNR and stamp cost, each of which explains itself when pressed, plus a ⋮ menu (add to / remove from contacts, custom display name, delete history).
   - The paged history has delivery states with Cancel and Retry, and per-message Delete.
+  - A right click on a message, or the Menu key (Shift+F10) on one of its controls, opens a menu with Copy, which puts the message's text on the clipboard.
   - Attachments are files, images, voice messages (Play/Stop; Codec2 1200–3200 and Opus) and telemetry.
   - The composer takes files, an image at Low/Medium/High/Original quality and a voice message (Add Voice: Codec2 1200, Codec2 3200 or Opus, as MeshChat offers), has a delivery-method menu, and asks before sending anything over 900 KB.
+- **Text fields, on every screen:** Ctrl+V (Cmd+V on macOS) pastes, and a right click offers Cut, Copy, Paste and Select All. On Windows and macOS that menu is the system's; elsewhere YARA draws it.
 - **Compose by LXMF address:** from New message or "Enter an LXMF address".
 
 **Interfaces:**
@@ -71,7 +74,7 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
   - A missing target is refused before anything is sent.
   - So is empty required text: a message, an interface name, a node address.
 - **Dispatch:** the screen's `dispatch` carries the action out. That is UI flow, or one request to the daemon.
-- **Views stay thin:** they never call the daemon, an action function or a file dialog. Actions ask for dialogs, and the frame loop opens them.
+- **Views stay thin:** they never call the daemon, an action function or a file dialog. Actions ask for dialogs and clipboard writes, and the frame loop carries them out.
 - **Enforced by tests:** `views_only_emit_gestures_to_their_controller` fails on any hand-written handler. `a_click_raises_the_governing_controllers_action` clicks real buttons and checks which action they raised.
 
 | Controller | Screen | Actions |
@@ -87,7 +90,7 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
 **`MessagesClient` actions:**
 - Lists and identity: `open`, `set_tab`, `toggle_identity`, `announce`, `save_display_name`, `compose`.
 - Conversation: `custom_name`, `delete_history`, `close`, `open_menu`, `explain`.
-- Messages: `cancel_message`, `retry_message`, `delete_message`, `toggle_actions`, `view_image`, `close_viewer`, `save_attachment`, `load_previous`.
+- Messages: `cancel_message`, `retry_message`, `delete_message`, `open_message_menu`, `copy_message`, `close_message_menu`, `toggle_actions`, `view_image`, `close_viewer`, `save_attachment`, `load_previous`.
 - Composer: `send_message`, `set_method`, `remove_image`, `remove_file`, `add_files`, `add_image`.
 
 **`InterfacesClient` actions:**
@@ -98,24 +101,6 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
 
 Three rune-kit callbacks also hand over a `Tx`: `Select::on_choose`, `TextInput::on_submit` and `on_link`. Each has a one-line adapter that only fires the matching gesture.
 
-## Side by side with the Electron app
-
-Both frontends run on **one daemon and one profile**, so anything you do in one appears in the other. This was checked by renaming the identity in the native window: Electron showed the new name live.
-
-```bash
-bash side-by-side.sh
-```
-
-This starts the packaged Electron YARA (`dist/linux-unpacked/yara-reticulum`) with a **disposable** profile in `/tmp`, its own daemon and its own Electron user-data folder. Then it opens the native client on the same daemon. Your `~/.yara` is not touched. Ctrl+C closes both.
-
-To compare against the YARA you already run (it must be on `127.0.0.1:9337`), open only the native client next to it:
-
-```bash
-bash side-by-side.sh --mine
-```
-
-Note that `dist/linux-unpacked` holds whatever `npm run dist` last built; here that was v1.0.0-beta.2. Use `--mine` to compare against your installed version.
-
 ## How it is built
 
 | Part | File | What it does |
@@ -123,6 +108,7 @@ Note that `dist/linux-unpacked` holds whatever `npm run dist` last built; here t
 | Frame and app state | `main.rs`, `shell.rs` | Routes screens. Keeps one request registry (`Ui::fetch`), the dialogs and the timers. |
 | Screens | `screens/*.rs` | Each owns its state, its actions (the requests) and its view. Views never call the daemon; they call actions. |
 | Lists | `chat.rs` | Conversations and announces through DUK's `Transport` and `ChatClient` (DUK `Controller`), reread whole and never patched. |
+| Text field menu | `field_menu.rs` | Cut, Copy, Paste and Select All on a right click in a field, where the system draws no menu for it. |
 | Adapter | `daemon.rs` | DUK `Transport` for the lists, plain JSON requests for everything else, and the `/ws` listener. All run on worker threads. |
 | Look | `rem.rs`, `mdi.rs`, `fonts/`, `assets/` | REM tokens and surfaces, the Rajdhani and Chakra Petch fonts, Heroicons, and Material Design Icons. |
 
@@ -158,11 +144,11 @@ Against another daemon:
 cargo run -- --daemon 127.0.0.1:9441
 ```
 
-The native client and the Electron UI can use the same daemon at the same time, as two browser tabs would. Don't start a second daemon on the same profile.
+The native client and the web UI can use the same daemon at the same time, as two browser tabs would. Don't start a second daemon on the same profile.
 
 ### Two disposable peers
 
-`two-peers.sh` starts two throwaway daemons joined over loopback TCP. It uses the `reticulumd` from the Electron build, or the binary named by `RETICULUMD`. It prints both addresses and the exact commands for the window and the live tests.
+`two-peers.sh` starts two throwaway daemons joined over loopback TCP. It uses `build/rust/reticulumd` (the daemon `package.sh` bundles), or the binary named by `RETICULUMD`. It prints both addresses and the exact commands for the window and the live tests.
 
 ```bash
 bash two-peers.sh /tmp/yara-peers
@@ -191,13 +177,13 @@ The two live tests need the peers from `two-peers.sh`:
 
 ## Releases (YARA 2)
 
-This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) continues on `main`. The release notes are in `RELEASE-NOTES.md`.
+This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) remains on `main`. The release notes are in `RELEASE-NOTES.md`.
 
 `package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
 - the native client, built against glibc 2.36 with `cargo zigbuild`;
 - the start script (`yara-2.sh`; on Windows, `yara-2.cmd`), which only opens the client: the client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
-- a `reticulumd` built from LXMF-rs v0.17.0 with YARA's patches;
+- a `reticulumd` built from the latest Fabric release (`scripts/fabric-ref.sh`) with YARA's patches, its tag and commit in `FABRIC_VERSION`;
 - the web assets that daemon serves;
 - every license.
 
@@ -206,12 +192,6 @@ The exact build commands for each platform are at the top of `package.sh`. Linux
 ```bash
 bash package.sh windows-x64 /path/to/reticulumd.exe
 ```
-
-The Electron release workflow (`.github/workflows/build.yml`) skips `v2.*` tags, so YARA 2 releases are published from this bundle.
-
-## Fallback
-
-Use the app as before: a release build, or from source as in [Run from source](../../docs/rust-poc.md#run-from-source). Nothing in this folder is involved, and deleting it removes the experiment.
 
 ## Pins and licenses
 
@@ -225,7 +205,7 @@ Use the app as before: a release build, or from source as in [Run from source](.
 | Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
 | Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
 | Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
-| Daemon | LXMF-rs v0.17.0 (`99fc770e`), which includes the MeshChat history import and Backbone Client, with YARA's three remaining patches in `patches/` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
+| Daemon | The latest Fabric (LXMF-rs) release (`scripts/fabric-ref.sh`), which includes the MeshChat history import, Backbone Client, peer icons, announce aspects and the path table, with YARA's three remaining patches in `patches/`, applied by `scripts/apply-fabric-patches.sh` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
 | Rust | 1.99.1 |
 
 The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.

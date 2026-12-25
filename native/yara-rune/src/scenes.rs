@@ -106,6 +106,10 @@ pub const SCENES: &[(&str, Scene)] = &[
         chat(s);
         s.msg.actions = Some("h3".into());
     }),
+    ("message-menu", |s| {
+        chat(s);
+        s.msg.message_menu = Some(screens::message_menu::Open { hash: "h3".into(), at: (600.0, 276.0) });
+    }),
     ("empty", |s| {
         s.apply(Event::Link(true));
         s.answer("/api/v1/config", Reply::Ok(json!({"config": config()})));
@@ -137,4 +141,11 @@ pub const SCENES: &[(&str, Scene)] = &[
     ("edit-interface", screens::interface_form::scene_edit),
     ("propagation", screens::propagation::scene_propagation),
     ("propagation-empty", screens::propagation::scene_propagation_empty),
+    ("topics", screens::topics::scene_topics),
+    ("topic-hub", screens::topics::scene_topic_hub),
+    ("topic-chat", screens::topics::scene_topic_chat),
+    ("topic-menu", |s| {
+        screens::topics::scene_topic_chat(s);
+        s.msg.menu = Some(screens::messages::Menu::Peer);
+    }),
 ];

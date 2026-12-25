@@ -1,25 +1,22 @@
-YARA v2.0.0-alpha.3 is the third build of YARA 2, the native Rust rebuild of the YARA chat client. It makes YARA 2 smooth on a busy mesh: alpha.2 could drop to about 18 frames a second there, even on a fast computer.
+YARA v2.0.0-beta.4 is the fourth beta of YARA 2, the native Rust rebuild of the YARA chat client. It fixes the Topics list staying empty on some Reticulum Community Hubs.
 
-**This is an alpha for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x stays the supported version; it continues on the `main` branch and YARA 2 develops on the `yara-2` branch.
+**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 1.x continues on the `main` branch; YARA 2 develops on the `yara-2` branch, which no longer carries YARA 1.
 
-## What's new since alpha.2
+## What's new since beta.3
 
-- **Smooth on a busy mesh:** the Announces and Conversations lists and the chat history now build only the rows you can see.
-  - **Announces:** with the 500 peers a busy mesh lists, YARA 2 built every one of them, about 18,000 elements, and each frame took about 55 ms. Now a frame takes about 3 ms.
-  - **Chat history:** scrolling costs about 40% less per frame. It no longer slows down as older messages load: with 810 messages loaded, a frame costs what it does with 30.
-  - **Images** in a conversation are decoded only while they are on screen.
+- **Topics list on hubs that don't answer Links:** listing a hub's topics, subscribing and leaving are now sent to the hub as a single-packet (opportunistic) LXMF message. In beta.3 they needed a Reticulum Link first; when a hub did not answer the Link request, the list stayed empty and ended in "The hub did not answer in time".
 
-Everything else is as in alpha.2: voice messages, identity management, the Outdoor style and frosted glass, window buttons in the top bar, and the daemon run inside the app ([alpha.2 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-alpha.2)).
+Topics themselves arrived in beta.3: a Topics tab lists the topics of a Reticulum Community Hub (RCH), a subscribed topic chats as a "# name" conversation in Messages, and Settings has a Topics tab to pick the hub ([beta.3 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-beta.3)).
 
 ## Running it
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-alpha.3-linux-x64.tar.gz` (39.2 MB, daemon included) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-alpha.3-linux-arm64.tar.gz` (37.3 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-alpha.3-windows-x64.zip` (47.5 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-alpha.3-macos-arm64.zip` (36.6 MB) | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-alpha.3-macos-x64.zip` (38.8 MB) | `YARA 2.app` |
+| Linux x64 | `YARA-2.0.0-beta.4-linux-x64.tar.gz` (40.1 MB, daemon included) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.4-linux-arm64.tar.gz` (38.1 MB) | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-beta.4-windows-x64.zip` (48.4 MB) | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.4-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-beta.4-macos-x64.zip` | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
@@ -36,35 +33,32 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
 
 **Needs:**
-- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` (on every desktop and on Raspberry Pi OS), and a Vulkan driver (Mesa), on Wayland or X11. If any is missing, YARA 2 says which and how to install it instead of not opening; `yara-2 --check-deps` checks without starting.
+- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` (on every desktop and on Raspberry Pi OS), and a Vulkan driver (Mesa), on Wayland or X11.
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
 - **macOS:** macOS 11 Big Sur or newer (Metal).
 
-## Not in this alpha
+## Not in this beta
 
 - **No installer:** there is no `.deb` and no Windows installer; Windows SmartScreen will warn about the unsigned files.
 - **Images:** Low/Medium/High images are sent as JPEG instead of WebP.
 - **Voice:** Codec2 700C, 450 and 450PWB clips can be saved but not played.
+- **The mesh view on YARA 1.x's daemon:** when YARA 2 opens on an older daemon without the path table, the view shows interfaces only and says so; without announce aspects, every peer is a plain Peer.
 
 ## What is checked
 
 **Tests:**
-- 69 automated tests, including the controller contract, mouse clicks on rendered views, screen-reader names and the palette's contrast.
-- Two live-daemon tests against LXMF-rs v0.17.0 with YARA's patches:
+- 85 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, contacts and reaching the Topics screens.
+- **Topics against a real hub**, by a person on Linux x64 with this beta's daemon: the topic list loaded, subscribing worked and two posts into a topic were delivered.
+- Two live-daemon tests against the bundled daemon (Fabric v0.19.0 with YARA's patches):
   - every screen loads from a real daemon;
   - two peers exchange a message, which arrives once through the live update.
-- The daemon's own tests pass with the path-wait patch.
-
-**Speed:** measured on Linux (Intel Arc graphics) with Rune's frame trace: the Announces tab against a real mesh daemon with 500 peers, and scrolling a 2,000-message conversation from YARA's benchmark profile.
-
-**By hand:** used on Linux (GNOME on Wayland) through YARA 2's development.
+- The daemon's hub-topic tests pass with YARA's four patches; its other tests were last run for beta.3, with three.
 
 **Not checked:**
-- **Windows, Raspberry Pi and macOS** builds of this alpha have not been opened by a person yet, and the speed-up was measured on Linux only. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
-- **The send-after-start fix** passes the daemon's tests but has not been tried with real peers yet.
+- **This beta's builds** have not been opened by a person yet on Linux, Windows, Raspberry Pi or macOS. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
 - **Screen reader:** not checked by a person.
 - **Physical radios:** not tested here.
 
-The bundled daemon is LXMF-rs v0.17.0 (`99fc770e`) with YARA's contact-name, voice-send and path-wait patches.
+The bundled daemon is Fabric v0.19.0 (`637763c4`) with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
 
-This is an unsigned alpha. Back up `~/.yara` before trying it. Voice calls and NomadNet are outside YARA's scope.
+This is an unsigned beta. Back up `~/.yara` before trying it. Voice calls and NomadNet are outside YARA's scope.

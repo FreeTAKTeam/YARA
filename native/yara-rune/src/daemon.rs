@@ -28,7 +28,11 @@ pub struct Daemon {
 impl Daemon {
     /// `address` is the daemon's loopback bind, such as `127.0.0.1:9337`.
     pub fn new(address: &str) -> Self {
-        let agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(15))).build().into();
+        Daemon::with_timeout(address, Duration::from_secs(15))
+    }
+
+    pub fn with_timeout(address: &str, timeout: Duration) -> Self {
+        let agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)).build().into();
         Daemon { base: format!("http://{address}"), agent }
     }
 
@@ -267,7 +271,12 @@ pub struct Link {
     jobs: Sender<Job>,
     pub events: Receiver<Event>,
     wake: Arc<Mutex<Option<rune::Waker>>>,
+    tx: Sender<Event>,
+    address: String,
 }
+
+/// A request to a topic hub waits for the hub's answer over the mesh (the daemon allows 60 s).
+pub const HUB_TIMEOUT: Duration = Duration::from_secs(75);
 
 impl Link {
     pub fn start(address: &str) -> Link {
@@ -284,6 +293,7 @@ impl Link {
             }
         };
         let daemon = Daemon::new(address);
+        let link_tx = tx.clone();
         let (tx_jobs, notify_jobs) = (tx.clone(), notify.clone());
         std::thread::spawn(move || {
             for job in queued {
@@ -296,7 +306,19 @@ impl Link {
         });
         let url = format!("ws://{address}/ws");
         std::thread::spawn(move || listen(&url, &tx, &notify));
-        Link { jobs, events, wake }
+        Link { jobs, events, wake, tx: link_tx, address: address.to_owned() }
+    }
+
+    /// A slow request (a topic hub's answer crosses the mesh) on its own thread, so it never holds
+    /// up the ordered requests behind it.
+    pub fn request_slow(&self, id: u64, r: Req) {
+        let (tx, wake, address) = (self.tx.clone(), self.wake.clone(), self.address.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(Event::Reply(id, Daemon::with_timeout(&address, HUB_TIMEOUT).request(&r)));
+            if let Some(w) = wake.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+                w();
+            }
+        });
     }
 
     pub fn set_wake(&self, w: rune::Waker) {

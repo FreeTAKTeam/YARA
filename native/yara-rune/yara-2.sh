@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# YARA 2.0 (alpha): starts the native client, which runs its bundled daemon on your YARA profile and
+# YARA 2.0 (beta): starts the native client, which runs its bundled daemon on your YARA profile and
 # stops it when YARA closes (src/local.rs). If YARA 1.x is already running on 127.0.0.1:9337, the
 # window shares its daemon instead. RUST_POC_STATE_DIR and RUST_POC_BIND choose another profile
 # folder and port, as for YARA 1.x.

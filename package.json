@@ -3,88 +3,15 @@
   "version": "1.0.0-beta.4",
   "description": "Superfast, lightweight Reticulum chat client",
   "author": "FreeTAKTeam",
-  "main": "electron/main.js",
-  "desktopName": "yara-reticulum.desktop",
   "scripts": {
     "watch": "npm run build-frontend -- --watch",
     "build-frontend": "vite build",
-    "test:launcher": "node --test electron/rust-poc-launcher.test.js electron/main.test.js electron/meshchat-import.test.js electron/meshchat-startup.test.js electron/identity-manager.test.js",
     "test:profile-icon": "node --test src/frontend/components/profile/ProfileIconPage.test.cjs",
-    "test:rnode-presets": "node --test src/frontend/components/interfaces/RNodePresetSelect.test.cjs",
-    "build-backend": "python setup.py build",
-    "build": "npm run build-frontend && npm run build-backend",
-    "electron-postinstall": "electron-builder install-app-deps",
-    "electron": "npm run electron-postinstall && npm run build && electron .",
-    "electron:rust-poc": "npm run build-frontend && MESHCHAT_RUST_POC=1 electron .",
-    "dist:rust": "npm run build-frontend && electron-builder --publish=never",
-    "dist": "npm run electron-postinstall && npm run build && electron-builder --publish=never"
+    "test:rnode-presets": "node --test src/frontend/components/interfaces/RNodePresetSelect.test.cjs"
   },
   "license": "MIT",
   "engines": {
     "node": ">=18"
-  },
-  "devDependencies": {
-    "electron": "^44.4.5",
-    "electron-builder": "^26.15.3"
-  },
-  "build": {
-    "appId": "org.freetakteam.yara",
-    "productName": "YARA",
-    "asar": true,
-    "files": [
-      "electron/**/*",
-      "!electron/*.test.js",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "public",
-        "to": "public"
-      },
-      {
-        "from": "build/rust",
-        "to": "bin"
-      },
-      {
-        "from": "LICENSE",
-        "to": "LICENSE"
-      }
-    ],
-    "directories": {
-      "buildResources": "electron/build"
-    },
-    "mac": {
-      "target": "zip",
-      "identity": null,
-      "artifactName": "YARA-${version}-macos-${arch}.${ext}"
-    },
-    "win": {
-      "artifactName": "YARA-${version}-windows-${arch}.${ext}",
-      "target": "portable"
-    },
-    "deb": {
-      "packageName": "yara-reticulum",
-      "maintainer": "FreeTAKTeam <freeTAkTeam@gmail.com>",
-      "fpm": [
-        "--depends", "libbz2-1.0",
-        "--depends", "libasound2t64 | libasound2",
-        "--depends", "libgbm1",
-        "--depends", "libc6 (>= 2.35)"
-      ]
-    },
-    "linux": {
-      "executableName": "yara-reticulum",
-      "artifactName": "YARA-${version}-linux-${arch}.${ext}",
-      "target": "AppImage",
-      "category": "Network",
-      "icon": "src/frontend/public/favicons/favicon-512x512.png",
-      "desktop": {
-        "entry": {
-          "Name": "YARA",
-          "StartupWMClass": "yara-reticulum"
-        }
-      }
-    }
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
@@ -94,7 +21,6 @@
     "axios": "^1.10.0",
     "click-outside-vue3": "^4.0.1",
     "compressorjs": "^1.2.1",
-    "electron-prompt": "^1.7.0",
     "micron-parser": "^1.0.2",
     "mitt": "^3.0.1",
     "moment": "^2.30.1",
