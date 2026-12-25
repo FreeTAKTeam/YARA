@@ -11,6 +11,7 @@
 mod chat;
 mod controllers;
 mod daemon;
+mod field_menu;
 mod local;
 mod profiles;
 mod localtime;
@@ -56,6 +57,8 @@ pub struct Ui {
     pub file_ask: Option<controllers::FileAsk>,
     /// Text an action asked to copy; the frame loop puts it on the clipboard.
     pub copy: Option<String>,
+    /// A text field's right-click menu, where the system has none of its own.
+    pub field_menu: Option<rune::FieldMenuRequest>,
     /// The last action a controller raised (controller, action), for tests and evidence.
     pub last_action: Option<(&'static str, &'static str)>,
     /// The daemon's config (`GET /api/v1/config`, WS `config`); None until it arrives.
@@ -115,6 +118,7 @@ impl Ui {
             modal: None,
             file_ask: None,
             copy: None,
+            field_menu: None,
             last_action: None,
             config: None,
             app_info: None,
@@ -502,6 +506,7 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     }
     screens::identities::overlay(s, k, &mut layer);
     modal(s, k, &mut layer);
+    field_menu::overlay(s, &mut layer);
     rune_kit::root(shell::frame(s, content, cx.chrome_insets(), cx.is_maximized()), layer)
 }
 
@@ -550,7 +555,7 @@ fn main() {
         local::stop();
         panic(p);
     }));
-    rune::App::new(spec()).titlebar(rune::Titlebar::new(shell::TITLEBAR).controls(cfg!(target_os = "macos"))).on_quit(|_, _| local::stop()).run();
+    rune::App::new(spec()).titlebar(rune::Titlebar::new(shell::TITLEBAR).controls(cfg!(target_os = "macos"))).on_quit(|_, _| local::stop()).on_field_menu(field_menu::ask).run();
     local::stop();
 }
 

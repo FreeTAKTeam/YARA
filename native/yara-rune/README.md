@@ -32,6 +32,7 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
   - A right click on a message, or the Menu key (Shift+F10) on one of its controls, opens a menu with Copy, which puts the message's text on the clipboard.
   - Attachments are files, images, voice messages (Play/Stop; Codec2 1200–3200 and Opus) and telemetry.
   - The composer takes files, an image at Low/Medium/High/Original quality and a voice message (Add Voice: Codec2 1200, Codec2 3200 or Opus, as MeshChat offers), has a delivery-method menu, and asks before sending anything over 900 KB.
+- **Text fields, on every screen:** Ctrl+V (Cmd+V on macOS) pastes, and a right click offers Cut, Copy, Paste and Select All. On Windows and macOS that menu is the system's; elsewhere YARA draws it.
 - **Compose by LXMF address:** from New message or "Enter an LXMF address".
 
 **Interfaces:**
@@ -107,6 +108,7 @@ Three rune-kit callbacks also hand over a `Tx`: `Select::on_choose`, `TextInput:
 | Frame and app state | `main.rs`, `shell.rs` | Routes screens. Keeps one request registry (`Ui::fetch`), the dialogs and the timers. |
 | Screens | `screens/*.rs` | Each owns its state, its actions (the requests) and its view. Views never call the daemon; they call actions. |
 | Lists | `chat.rs` | Conversations and announces through DUK's `Transport` and `ChatClient` (DUK `Controller`), reread whole and never patched. |
+| Text field menu | `field_menu.rs` | Cut, Copy, Paste and Select All on a right click in a field, where the system draws no menu for it. |
 | Adapter | `daemon.rs` | DUK `Transport` for the lists, plain JSON requests for everything else, and the `/ws` listener. All run on worker threads. |
 | Look | `rem.rs`, `mdi.rs`, `fonts/`, `assets/` | REM tokens and surfaces, the Rajdhani and Chakra Petch fonts, Heroicons, and Material Design Icons. |
 

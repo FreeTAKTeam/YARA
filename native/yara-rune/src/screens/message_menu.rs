@@ -4,7 +4,7 @@
 use crate::controllers::{MESSAGES, at_point, choose, on};
 use crate::{Ui, mdi, rem};
 use rune::El;
-use rune_kit::{Menu, MenuItem};
+use rune_kit::MenuItem;
 use serde_json::Value as Json;
 
 /// The message whose menu is open, and the window point it opened at.
@@ -35,15 +35,9 @@ pub fn copy(s: &mut Ui, hash: &str) {
 }
 
 pub fn overlay(s: &Ui, layer: &mut Vec<El>) {
-    let Some(Open { hash, at: (x, y) }) = &s.msg.message_menu else { return };
+    let Some(Open { hash, at }) = &s.msg.message_menu else { return };
     // It opens at a point, so the trigger element `build` returns is empty and not drawn.
-    let _ = Menu::new("message")
-        .label("Message")
-        .open(true)
-        .at(*x, *y)
-        .surface_fill(rem::menu_fill())
-        .inner_border(1.5)
-        .padding(6.0)
+    let _ = rem::context_menu("message", "Message", *at)
         .item(MenuItem::new("Copy").icon(mdi::get("content-copy")).on_select(on(&MESSAGES, "copy_message", hash.clone())))
         .on_close(choose(&MESSAGES, "close_message_menu", None))
         .build(&rem::menu_kit(), layer);

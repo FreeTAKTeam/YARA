@@ -2,7 +2,7 @@
 //! so native screens look like the Vue ones. Controls stay keyboard reachable and named.
 
 use rune::{Color, El, Family, Icon, LiveRegion, TextEdit, TextStyle, col, icon, row, text};
-use rune_kit::{Kit, PaletteSeed, TextInput};
+use rune_kit::{Kit, Menu, PaletteSeed, TextInput};
 
 pub fn c(h: &str) -> Color {
     rune::color::hex(h).expect("valid hex")
@@ -236,18 +236,18 @@ pub fn kit() -> Kit {
     k
 }
 
-/// The kit for a menu that opens over the page's own cards (a message's right-click menu): an accent
-/// outline and the cards' corners, so it reads as on top of them.
+/// A right-click menu, open at a window point. Build it with `menu_kit`: its outline and its fill,
+/// a step brighter than `raised`, set it off from the dark cards it opens over.
+pub fn context_menu(key: &str, label: &str, (x, y): (f32, f32)) -> Menu {
+    Menu::new(key).label(label).open(true).at(x, y).surface_fill(pick("#0c3260", hud::SELECTED)).inner_border(1.5).padding(6.0)
+}
+
+/// The kit for `context_menu`: an accent outline and the cards' corners.
 pub fn menu_kit() -> Kit {
     let mut k = kit();
     k.c.std_border = tone::accent();
     k.radius.md = round(14.0);
     k
-}
-
-/// The surface of that menu: a step brighter than `raised`, which the page's dark cards swallow.
-pub fn menu_fill() -> Color {
-    pick("#0c3260", hud::SELECTED)
 }
 
 const UI: Family = Family::Named("Rajdhani");
