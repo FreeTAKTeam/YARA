@@ -20,6 +20,8 @@ Topics themselves arrived in beta.3: a Topics tab lists the topics of a Reticulu
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
+**On a Chromebook,** YARA 2 runs inside ChromeOS's Linux environment and has been installed there successfully. Follow the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md).
+
 **If YARA 1.x is running,** YARA 2 opens on its daemon, so you can use both side by side on the same messages.
 
 **Otherwise** YARA 2 starts its bundled daemon on your YARA profile (`~/.yara` on Linux and macOS, `%USERPROFILE%\.yara` on Windows, or the identity you selected) and stops it when it quits. Your existing YARA profile is used as it is, with your identity and history.
