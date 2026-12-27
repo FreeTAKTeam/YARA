@@ -89,8 +89,10 @@ Close the other app first, and don't keep using one identity in two apps at once
 - The `.deb` in clean Debian 12 and Ubuntu 22.04: it installs, starts on an existing profile without changing its identity, and leaves the profile when removed.
 - The AppImage, including a restart from inside it and a `YARA-data` folder beside it. On an exFAT disk image, the data folder was tested with the app from the `.tar.gz`, not with the AppImage.
 
+**Tested on Windows:** installing with the setup program.
+
 **Not checked:**
-- **Windows:** the setup and the portable file have been built, not run.
+- **Windows:** beyond installing with the setup, nothing has been confirmed yet. The portable file has been built, not run.
 - **macOS:** the disk images come from GitHub's macOS runners, which check the app's signature. Nobody has opened them by hand.
 - **Raspberry Pi:** the packages have been built, not run.
 - **Sideband, Nomad Network and lxmd:** their identities are found where those projects' source code puts them; not tried with real installations. Sideband's place on Windows and macOS is not confirmed.
