@@ -1,22 +1,37 @@
-YARA v2.0.0-beta.4 is the fourth beta of YARA 2, the native Rust rebuild of the YARA chat client. It fixes the Topics list staying empty on some Reticulum Community Hubs.
+YARA v2.0.0 is the first full release of YARA 2, the native Rust rebuild of the YARA chat client. It bundles the newest Reticulum daemon, Fabric v0.21.0.
 
-**This is a beta for Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 2 develops on the `main` branch, which no longer carries YARA 1; YARA 1.x stays available from its `v1.*` tags.
+**It runs on Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 2 develops on the `main` branch; YARA 1.x stays available from its `v1.*` tags.
 
-## What's new since beta.3
+## What YARA 2 is
 
-- **Topics list on hubs that don't answer Links:** listing a hub's topics, subscribing and leaving are now sent to the hub as a single-packet (opportunistic) LXMF message. In beta.3 they needed a Reticulum Link first; when a hub did not answer the Link request, the list stayed empty and ended in "The hub did not answer in time".
+A superfast, lightweight Reticulum chat client: one native window and one bundled daemon, with no browser engine, Python or Node.js.
 
-Topics themselves arrived in beta.3: a Topics tab lists the topics of a Reticulum Community Hub (RCH), a subscribed topic chats as a "# name" conversation in Messages, and Settings has a Topics tab to pick the hub ([beta.3 notes](https://github.com/FreeTAKTeam/YARA/releases/tag/v2.0.0-beta.3)).
+- **Chat:** conversations, announces and contacts, with files, images and voice messages.
+- **Topics:** subscribe to the topics of a Reticulum Community Hub (RCH) and chat in them from Messages.
+- **Mesh view:** press the Mesh tile to see your interfaces and the peers your node has a path to.
+- **Your MeshChat or YARA 1.x identity and history** carry over.
+
+## What's new since beta.4
+
+- **Copy and paste with the mouse:** a right click on a message copies its text, and a right click in any text field offers Cut, Copy, Paste and Select All.
+- **goTenna Mesh (Linux):** Settings has a goTenna Mesh tab to connect a goTenna radio, see its battery and read and send public Shouts. It needs the separate goTenna radio service running on the same computer ([how to start it](https://github.com/FreeTAKTeam/YARA/blob/v2.0.0/native/yara-rune/README.md#gotenna-mesh-on-linux)). goTenna and LXMF messages stay separate.
+- **Ubuntu 22.04 (Linux x64):** the bundled daemon now supports it. Beta.4's needed glibc 2.36, newer than Ubuntu 22.04 has.
+- **ChromeOS guide:** YARA 2 has been installed successfully on a Chromebook; the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md) shows how.
+- **Bundled daemon:** Fabric v0.21.0 replaces v0.19.0 ([v0.21.0 notes](https://github.com/FreeTAKTeam/LXMF-rs/releases/tag/v0.21.0), [v0.20.0 notes](https://github.com/FreeTAKTeam/LXMF-rs/releases/tag/v0.20.0)):
+  - **Security:** a Link that is not open yet, or already closed, no longer sends or accepts data under an all-zero key. Earlier YARA 2 builds are affected, so updating is recommended.
+  - **Finding peers:** nodes that relay for others find destinations faster, and a peer that restarted is reachable again sooner.
+  - **RNS 1.6.2 network stamps:** announces, path requests and Link requests carry the stamps that peers enforcing them ask for.
+  - **Slow peers:** a peer that stops reading no longer holds up the whole node.
 
 ## Running it
 
 | Platform | Download | Start with |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-beta.4-linux-x64.tar.gz` (40.1 MB, daemon included) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-beta.4-linux-arm64.tar.gz` (38.1 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-beta.4-windows-x64.zip` (48.4 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-beta.4-macos-arm64.zip` | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-beta.4-macos-x64.zip` | `YARA 2.app` |
+| Linux x64 | `YARA-2.0.0-linux-x64.tar.gz` (40.3 MB) | `./yara-2` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-linux-arm64.tar.gz` (38.3 MB) | `./yara-2` |
+| Windows 10/11 x64 | `YARA-2.0.0-windows-x64.zip` (48.8 MB) | `yara-2.cmd` |
+| macOS 11+, Apple Silicon | `YARA-2.0.0-macos-arm64.zip` | `YARA 2.app` |
+| macOS 11+, Intel | `YARA-2.0.0-macos-x64.zip` | `YARA 2.app` |
 
 Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
 
@@ -39,28 +54,30 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
 - **macOS:** macOS 11 Big Sur or newer (Metal).
 
-## Not in this beta
+## Known limits
 
-- **No installer:** there is no `.deb` and no Windows installer; Windows SmartScreen will warn about the unsigned files.
+- **No installer:** there is no `.deb` and no Windows installer. The builds are not signed by a developer certificate, so Windows SmartScreen and macOS Gatekeeper will warn.
 - **Images:** Low/Medium/High images are sent as JPEG instead of WebP.
 - **Voice:** Codec2 700C, 450 and 450PWB clips can be saved but not played.
 - **The mesh view on YARA 1.x's daemon:** when YARA 2 opens on an older daemon without the path table, the view shows interfaces only and says so; without announce aspects, every peer is a plain Peer.
+- **Outside YARA's scope:** voice calls and NomadNet pages.
 
 ## What is checked
 
 **Tests:**
-- 85 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, contacts and reaching the Topics screens.
-- **Topics against a real hub**, by a person on Linux x64 with this beta's daemon: the topic list loaded, subscribing worked and two posts into a topic were delivered.
-- Two live-daemon tests against the bundled daemon (Fabric v0.19.0 with YARA's patches):
+- 94 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, contacts and Topics.
+- Two live-daemon tests against the bundled daemon (Fabric v0.21.0 with YARA's patches), on Linux x64:
   - every screen loads from a real daemon;
   - two peers exchange a message, which arrives once through the live update.
-- The daemon's hub-topic tests pass with YARA's four patches; its other tests were last run for beta.3, with three.
+  - a profile written by beta.4's daemon opens on the new one with its conversations, and again after a restart.
+- The daemon's own tests pass with YARA's four patches (its MeshChat API, its storage and RPC library, and the daemon itself).
 
 **Not checked:**
-- **This beta's builds** have not been opened by a person yet on Linux, Windows, Raspberry Pi or macOS. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
+- **These builds** have not been opened by a person yet on Windows, Raspberry Pi or macOS. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
+- **Topics against a real hub** were last checked by a person with beta.4 and Fabric v0.19.0.
 - **Screen reader:** not checked by a person.
-- **Physical radios:** not tested here.
+- **Physical radios,** goTenna included: not tested for this release.
 
-The bundled daemon is Fabric v0.19.0 (`637763c4`) with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
+The bundled daemon is Fabric v0.21.0 (`63bb68eb`) with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
 
-This is an unsigned beta. Back up `~/.yara` before trying it. Voice calls and NomadNet are outside YARA's scope.
+Back up `~/.yara` before updating: the new daemon may convert its database, and older YARA builds should not open a converted one.

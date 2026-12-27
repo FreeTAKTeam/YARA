@@ -61,8 +61,9 @@ Using a Chromebook? Follow the [ChromeOS installation walkthrough](docs/chromeos
 Download a build from [YARA releases](https://github.com/FreeTAKTeam/YARA/releases).
 The application includes the Rust daemon and frontend; Python, Node.js, and a
 separate daemon installation are not required. Builds are available for Windows
-x64, macOS Intel and Apple Silicon, Linux x64 (Debian package), and 64-bit
-Raspberry Pi OS desktop.
+x64, macOS Intel and Apple Silicon, Linux x64, and 64-bit Raspberry Pi OS
+desktop. The [release notes](native/yara-rune/RELEASE-NOTES.md) say how to start
+each one.
 
 Start YARA, open **Interfaces** to check the default TCP connection or add an
 interface, and restart YARA after changing interfaces or transport. In
@@ -70,11 +71,9 @@ interface, and restart YARA after changing interfaces or transport. In
 LXMF address. See the [usage and build guide](docs/rust-poc.md) for setup,
 messaging, RNode, storage, and source-build instructions.
 
-Beta 2 offers to import a MeshChat identity and message history, keeping your LXMF
-address. It checks standard and adjacent portable folders and lets you choose
-a custom folder. Existing matching YARA identities can recover missing history
-after Beta 1. See [MeshChat migration](docs/rust-poc.md#moving-from-meshchat) for
-source locations, consent and limitations.
+On its first start without a YARA profile, YARA 2 imports the identity and
+message history of the MeshChat profile it finds, keeping your LXMF address.
+MeshChat's own files are only read.
 
 ## Current integration
 
@@ -82,7 +81,7 @@ This repository holds YARA 2: the native client in
 [native/yara-rune](native/yara-rune/README.md), and the Vue web UI in
 `src/frontend` (imported from MeshChat at commit `df5aea9`) that its bundled
 daemon serves. The YARA 1.x Electron app and MeshChat's Python backend were
-removed; they remain in the git history and on `main`.
+removed; they remain in the git history and the `v1.*` tags.
 
 ## Related projects
 

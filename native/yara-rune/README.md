@@ -1,8 +1,8 @@
-# YARA native client (experimental)
+# YARA 2, the native client
 
-This is an opt-in native Rust frontend for YARA, built on [Rune](https://github.com/anomalyco/rune) and the Dionysus UI Kit (DUK) client contracts from DigitalRust. It rebuilds every screen the Vue app shows with the Rust daemon, in the same REM "Night ops" look, against the same daemon and the same loopback REST/WebSocket API. It covers the trial in issues [#2](https://github.com/FreeTAKTeam/YARA/issues/2) to [#4](https://github.com/FreeTAKTeam/YARA/issues/4). It is not a commitment to Rune and not a replacement for the app.
+This is YARA 2, the native Rust client YARA is released as, built on [Rune](https://github.com/anomalyco/rune) and the Dionysus UI Kit (DUK) client contracts from DigitalRust. It rebuilds every screen the Vue app shows with the Rust daemon, in the same REM "Night ops" look, against the same daemon and the same loopback REST/WebSocket API. It covers the trial in issues [#2](https://github.com/FreeTAKTeam/YARA/issues/2) to [#4](https://github.com/FreeTAKTeam/YARA/issues/4).
 
-The Electron/Vue app is still the YARA you install and use. This folder is not packaged and changes nothing outside itself.
+`package.sh` builds the release bundles; [RELEASE-NOTES.md](RELEASE-NOTES.md) says how to install and run them.
 
 ## Screens
 
@@ -199,7 +199,7 @@ The two live tests need the peers from `two-peers.sh`:
 This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) remains on `main`. The release notes are in `RELEASE-NOTES.md`.
 
 `package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
-- the native client, built against glibc 2.36 with `cargo zigbuild`;
+- the native client, built against glibc 2.35 with `cargo zigbuild`;
 - the start script (`yara-2.sh`; on Windows, `yara-2.cmd`), which only opens the client: the client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
 - a `reticulumd` built from the latest Fabric release (`scripts/fabric-ref.sh`) with YARA's patches, its tag and commit in `FABRIC_VERSION`;

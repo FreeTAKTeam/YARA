@@ -11,7 +11,7 @@
 #   to bring a MeshChat identity and history in.
 # NATIVE_BINARY: default this crate's `cargo zigbuild` output for PLATFORM (target/zig/<triple>/release).
 #
-# Every binary is cross-built with cargo zigbuild. Linux builds target glibc 2.36, so they run on
+# Every binary is cross-built with cargo zigbuild. Linux builds target glibc 2.35, so they run on
 # Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 and newer. zig's sysroot has no libxkbcommon (and,
 # on x64, no libbz2): the linker gets a folder holding only those, and does not check their own glibc
 # needs, since the target system supplies them at run time (nothing from libxkbcommon ends up linked):
@@ -22,17 +22,17 @@
 #                  && ln -sf /usr/lib/x86_64-linux-gnu/libasound.so.2 target/zig-libs/libasound.so \
 #                  && printf 'Name: alsa\nDescription: ALSA\nVersion: 1.2\nLibs: -lasound\nCflags:\n' > target/zig-libs/alsa.pc
 #                PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_PATH=$PWD/target/zig-libs RUSTFLAGS="-L $PWD/target/zig-libs -C link-arg=-Wl,--allow-shlib-undefined" \
-#                  cargo zigbuild --release --locked --target x86_64-unknown-linux-gnu.2.36 --target-dir target/zig
+#                  cargo zigbuild --release --locked --target x86_64-unknown-linux-gnu.2.35 --target-dir target/zig
 #   linux-arm64: (an arm64 libasound stand-in: every function and variable the x64 library exports, as empty stubs
 #                 named libasound.so.2; the Pi's real library is used at run time)
 #                mkdir -p target/zig-libs-arm64 && echo 'void yara_link_stub(void) {}' > target/zig-libs-arm64/stub.c \
-#                  && zig cc -shared -target aarch64-linux-gnu.2.36 -o target/zig-libs-arm64/libxkbcommon.so target/zig-libs-arm64/stub.c \
+#                  && zig cc -shared -target aarch64-linux-gnu.2.35 -o target/zig-libs-arm64/libxkbcommon.so target/zig-libs-arm64/stub.c \
 #                  && nm -D --defined-only /usr/lib/x86_64-linux-gnu/libasound.so.2 | awk '$2=="T"{sub(/@.*/,"",$3); print "void " $3 "(void) {}"}
 #                       $2=="D"||$2=="R"{sub(/@.*/,"",$3); print "char " $3 "[64];"}' | sort -u > target/zig-libs-arm64/asound-stub.c \
-#                  && zig cc -shared -target aarch64-linux-gnu.2.36 -Wl,-soname,libasound.so.2 -o target/zig-libs-arm64/libasound.so target/zig-libs-arm64/asound-stub.c \
+#                  && zig cc -shared -target aarch64-linux-gnu.2.35 -Wl,-soname,libasound.so.2 -o target/zig-libs-arm64/libasound.so target/zig-libs-arm64/asound-stub.c \
 #                  && cp target/zig-libs/alsa.pc target/zig-libs-arm64/
 #                PKG_CONFIG_ALLOW_CROSS=1 PKG_CONFIG_PATH=$PWD/target/zig-libs-arm64 RUSTFLAGS="-L $PWD/target/zig-libs-arm64 -C link-arg=-Wl,--allow-shlib-undefined" \
-#                  cargo zigbuild --release --locked --target aarch64-unknown-linux-gnu.2.36 --target-dir target/zig
+#                  cargo zigbuild --release --locked --target aarch64-unknown-linux-gnu.2.35 --target-dir target/zig
 #   windows-x64: cargo zigbuild --release --locked --target x86_64-pc-windows-gnu --target-dir target/zig
 # The daemon, in LXMF-rs, with the same RUSTFLAGS for Linux (bzip2 is compiled in on arm64):
 #   cargo zigbuild --release --locked -p reticulumd --bin reticulumd --target <the same target>
