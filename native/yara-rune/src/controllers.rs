@@ -64,6 +64,7 @@ pub static TOPICS: Client = Client {
     on_entity: &["select_topic", "subscribe", "open_topic", "leave_topic", "use_hub"],
 };
 pub static IDENTITIES: Client = Client { name: "IdentitiesClient", required: &[], on_entity: &["use_profile"] };
+pub static WELCOME: Client = Client { name: "WelcomeClient", required: &[], on_entity: &["choose_source"] };
 pub static PROFILE: Client = Client {
     name: "ProfileClient",
     required: &[("toggle_swatches", "which"), ("pick_colour", "which"), ("pick_colour", "hex")],

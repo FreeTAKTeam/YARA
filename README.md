@@ -62,8 +62,9 @@ Download a build from [YARA releases](https://github.com/FreeTAKTeam/YARA/releas
 The application includes the Rust daemon and frontend; Python, Node.js, and a
 separate daemon installation are not required. Builds are available for Windows
 x64, macOS Intel and Apple Silicon, Linux x64, and 64-bit Raspberry Pi OS
-desktop. The [release notes](native/yara-rune/RELEASE-NOTES.md) say how to start
-each one.
+desktop, each as an installer and as a single portable file. The
+[release notes](native/yara-rune/RELEASE-NOTES.md) say which to download and how
+to start it.
 
 Start YARA, open **Interfaces** to check the default TCP connection or add an
 interface, and restart YARA after changing interfaces or transport. In
@@ -71,9 +72,10 @@ interface, and restart YARA after changing interfaces or transport. In
 LXMF address. See the [usage and build guide](docs/rust-poc.md) for setup,
 messaging, RNode, storage, and source-build instructions.
 
-On its first start without a YARA profile, YARA 2 imports the identity and
-message history of the MeshChat profile it finds, keeping your LXMF address.
-MeshChat's own files are only read.
+On its first start without a YARA profile, YARA 2 looks for a YARA backup and for
+the identities of MeshChat, Sideband, Nomad Network and lxmd, and offers to
+continue with what it finds, keeping your LXMF address. From MeshChat it also
+brings your messages. The other apps' files are only read.
 
 ## Current integration
 

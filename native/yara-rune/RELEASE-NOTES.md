@@ -1,6 +1,6 @@
-YARA v2.0.0 is the first full release of YARA 2, the native Rust rebuild of the YARA chat client. It bundles the newest Reticulum daemon, Fabric v0.21.0.
+YARA v2.0.1 comes with real installers, a portable version in a single file, and a first start that finds the identity you already use. The Reticulum daemon is built in: you see one app.
 
-**It runs on Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).** YARA 2 develops on the `main` branch; YARA 1.x stays available from its `v1.*` tags.
+**It runs on Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).**
 
 ## What YARA 2 is
 
@@ -11,52 +11,71 @@ A superfast, lightweight Reticulum chat client: one native window and one bundle
 - **Mesh view:** press the Mesh tile to see your interfaces and the peers your node has a path to.
 - **Your MeshChat or YARA 1.x identity and history** carry over.
 
-## What's new since beta.4
+## What's new since 2.0.0
 
-- **Copy and paste with the mouse:** a right click on a message copies its text, and a right click in any text field offers Cut, Copy, Paste and Select All.
-- **goTenna Mesh (Linux):** Settings has a goTenna Mesh tab to connect a goTenna radio, see its battery and read and send public Shouts. It needs the separate goTenna radio service running on the same computer ([how to start it](https://github.com/FreeTAKTeam/YARA/blob/v2.0.0/native/yara-rune/README.md#gotenna-mesh-on-linux)). goTenna and LXMF messages stay separate.
-- **Ubuntu 22.04 (Linux x64):** the bundled daemon now supports it. Beta.4's needed glibc 2.36, newer than Ubuntu 22.04 has.
-- **ChromeOS guide:** YARA 2 has been installed successfully on a Chromebook; the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md) shows how.
-- **Bundled daemon:** Fabric v0.21.0 replaces v0.19.0 ([v0.21.0 notes](https://github.com/FreeTAKTeam/LXMF-rs/releases/tag/v0.21.0), [v0.20.0 notes](https://github.com/FreeTAKTeam/LXMF-rs/releases/tag/v0.20.0)):
-  - **Security:** a Link that is not open yet, or already closed, no longer sends or accepts data under an all-zero key. Earlier YARA 2 builds are affected, so updating is recommended.
-  - **Finding peers:** nodes that relay for others find destinations faster, and a peer that restarted is reachable again sooner.
-  - **RNS 1.6.2 network stamps:** announces, path requests and Link requests carry the stamps that peers enforcing them ask for.
-  - **Slow peers:** a peer that stops reading no longer holds up the whole node.
+- **Installers:** a setup program for Windows, a `.deb` for Debian, Ubuntu and Raspberry Pi OS, and a disk image for macOS.
+- **Portable:** one file for Windows and one for Linux. Nothing to extract.
+- **First start:** YARA looks for a YARA backup, MeshChat, Sideband, Nomad Network and lxmd on this computer, picks the best match, and starts with one press. It also takes any identity file, a pasted key, or Columba's password-protected identity.
+- **Identities (Manage identities):** import a Reticulum key as a file or as Base32, Base64 or hex text, and Columba's password-protected identity. An imported identity now gets default network settings; without them YARA refused to start on it.
+- **Backup (Manage identities):** **Export all data** writes every identity with its messages, contacts and settings to one ZIP file. **Import backup** adds them beside what is already here. The ZIP holds your private keys and is not encrypted, so keep it safe.
+- **Contacts:** export them, and import them from REM or a Columba backup.
 
-## Running it
+## Which file to download
 
-| Platform | Download | Start with |
+| Platform | Install | Portable, one file |
 |---|---|---|
-| Linux x64 | `YARA-2.0.0-linux-x64.tar.gz` (40.3 MB) | `./yara-2` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.0-linux-arm64.tar.gz` (38.3 MB) | `./yara-2` |
-| Windows 10/11 x64 | `YARA-2.0.0-windows-x64.zip` (48.8 MB) | `yara-2.cmd` |
-| macOS 11+, Apple Silicon | `YARA-2.0.0-macos-arm64.zip` | `YARA 2.app` |
-| macOS 11+, Intel | `YARA-2.0.0-macos-x64.zip` | `YARA 2.app` |
+| Windows 10/11 x64 | `YARA-2.0.1-windows-x64-setup.exe` | `YARA-2.0.1-windows-x64-portable.exe` |
+| Debian, Ubuntu, ChromeOS (x64) | `YARA-2.0.1-linux-x64.deb` | `YARA-2.0.1-linux-x64.AppImage` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.1-linux-arm64.deb` | `YARA-2.0.1-linux-arm64.AppImage` |
+| Other Linux (Fedora, Arch) | `YARA-2.0.1-linux-x64.tar.gz`, then `./install-linux.sh` | `YARA-2.0.1-linux-x64.AppImage` |
+| macOS 11+, Apple Silicon | `YARA-2.0.1-macos-arm64.dmg` | the same app, from any folder |
+| macOS 11+, Intel | `YARA-2.0.1-macos-x64.dmg` | the same app, from any folder |
 
-Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./install-linux.sh` installs it for your user instead: YARA 2 then appears among your applications with its icon, and `yara-2` works from a terminal (`./install-linux.sh --uninstall` removes it). On macOS, the app is not notarized: the first time, Control-click **YARA 2.app** and choose **Open**.
+**Installing:**
+- **Windows:** run the setup. It installs for your user, without administrator rights, and adds YARA 2 to the Start menu. Remove it in **Settings → Apps**.
+- **Linux `.deb`:** `sudo apt install ./YARA-2.0.1-linux-x64.deb`. Remove it with `sudo apt remove yara-2`.
+- **macOS:** open the disk image and drag **YARA 2** to Applications. The app is not notarized: the first time, Control-click it and choose **Open**. On macOS 15 and later, allow it in **System Settings → Privacy & Security** instead.
+- **Chromebook:** follow the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md).
 
-**On a Chromebook,** YARA 2 runs inside ChromeOS's Linux environment and has been installed there successfully. Follow the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md).
+Installing, updating and removing YARA never touch your identity, messages or settings.
 
-**If YARA 1.x is running,** YARA 2 opens on its daemon, so you can use both side by side on the same messages.
+**If you installed an earlier YARA 2 with `install-linux.sh`,** remove that copy before installing the `.deb`, or it keeps opening instead: `~/.local/opt/yara-2/install-linux.sh --uninstall`. Your profile stays.
 
-**Otherwise** YARA 2 starts its bundled daemon on your YARA profile (`~/.yara` on Linux and macOS, `%USERPROFILE%\.yara` on Windows, or the identity you selected) and stops it when it quits. Your existing YARA profile is used as it is, with your identity and history.
+**Portable:**
+- **Linux:** make the file executable (`chmod +x`), then open it.
+- **Windows:** the first start unpacks the app into your local application data, which takes a moment. Later starts reuse it.
+- **Your data on a stick:** make a folder named `YARA-data` beside the file and YARA keeps everything in it. Without that folder it uses the same profile as an installed YARA.
+- With `YARA-data`, YARA runs separately from an installed YARA, so both can be open. Don't use the same identity in both at once.
+- USB sticks formatted as exFAT or FAT can't restrict who reads your private key. Anyone with the stick has your identity.
 
-**First start without a YARA profile**, as YARA 1.x's first launch does:
-- If one MeshChat profile is found, its identity and message history are imported automatically. MeshChat's files are only read; close MeshChat first.
-- Otherwise YARA 2 starts with a new identity.
-- Either way, the new profile connects to YARA's default R3AKT backbone server.
-- With several MeshChat profiles, set `YARA_MESHCHAT_IDENTITY` to the identity file to import. `YARA_IMPORT_MESHCHAT=0` skips the import.
+## First start
 
-`RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port, as for YARA 1.x.
+If this computer has no YARA profile yet, YARA asks what to start with, with the best match already chosen:
+
+| Found | Brings |
+|---|---|
+| The newest `yara-backup-*.zip` in Downloads, or beside a portable YARA | everything |
+| The YARA profile of this user, for a portable YARA with its own `YARA-data` | everything |
+| MeshChat | identity and messages |
+| Sideband, Nomad Network, lxmd | identity |
+
+Close the other app first, and don't keep using one identity in two apps at once. The other app's files are only read. A new identity is always offered too. Either way YARA connects to the R3AKT backbone server by default, unless what you brought has its own network settings.
+
+**With an existing YARA profile** (`~/.yara`, or `%USERPROFILE%\.yara` on Windows), nothing is asked: YARA 2 opens on it. If YARA 1.x is running, YARA 2 opens on its daemon.
+
+`YARA_MESHCHAT_IDENTITY` names a MeshChat identity file to import without asking, and `YARA_IMPORT_MESHCHAT=0` starts with a new identity without asking. `RUST_POC_STATE_DIR` and `RUST_POC_BIND` choose another profile folder and port.
 
 **Needs:**
-- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` (on every desktop and on Raspberry Pi OS), and a Vulkan driver (Mesa), on Wayland or X11.
+- **Linux:** glibc 2.35 or newer (Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer), ALSA's `libasound.so.2` and a Vulkan driver (Mesa), on Wayland or X11. The `.deb` installs what is missing.
 - **Windows:** Windows 10 or 11 with a Direct3D 12 or Vulkan graphics driver.
 - **macOS:** macOS 11 Big Sur or newer (Metal).
 
 ## Known limits
 
-- **No installer:** there is no `.deb` and no Windows installer. The builds are not signed by a developer certificate, so Windows SmartScreen and macOS Gatekeeper will warn.
+- **Unsigned:** the builds are not signed by a developer certificate, so Windows SmartScreen and macOS Gatekeeper will warn. An antivirus may also be wary of the portable Windows file, because it unpacks itself.
+- **No automatic updates:** About has **Check for Updates**.
+- **macOS has no `YARA-data` folder:** the app always uses the profile in your home folder.
+- **Sideband and Nomad Network messages** can't be imported, only the identity.
 - **Images:** Low/Medium/High images are sent as JPEG instead of WebP.
 - **Voice:** Codec2 700C, 450 and 450PWB clips can be saved but not played.
 - **The mesh view on YARA 1.x's daemon:** when YARA 2 opens on an older daemon without the path table, the view shows interfaces only and says so; without announce aspects, every peer is a plain Peer.
@@ -64,20 +83,19 @@ Extract the archive, then start YARA 2 from the extracted folder. On Linux, `./i
 
 ## What is checked
 
-**Tests:**
-- 94 automated tests of the client, including the controller contract, mouse clicks on rendered views, screen-reader names, the palette's contrast, contacts and Topics.
-- Two live-daemon tests against the bundled daemon (Fabric v0.21.0 with YARA's patches), on Linux x64:
-  - every screen loads from a real daemon;
-  - two peers exchange a message, which arrives once through the live update.
-  - a profile written by beta.4's daemon opens on the new one with its conversations, and again after a restart.
-- The daemon's own tests pass with YARA's four patches (its MeshChat API, its storage and RPC library, and the daemon itself).
+**Tested on Linux x64:**
+- 104 automated tests of the client, and three tests against the bundled daemon: every screen loads, two peers exchange a message that arrives once, and an imported identity and a restored backup start with their data.
+- The first start in the packaged app: with nothing found, with a MeshChat profile (address and messages arrive, MeshChat's files unchanged), with a YARA backup, and with an existing profile (nothing asked).
+- The `.deb` in clean Debian 12 and Ubuntu 22.04: it installs, starts on an existing profile without changing its identity, and leaves the profile when removed.
+- The AppImage, including a restart from inside it and a `YARA-data` folder beside it. On an exFAT disk image, the data folder was tested with the app from the `.tar.gz`, not with the AppImage.
 
 **Not checked:**
-- **These builds** have not been opened by a person yet on Windows, Raspberry Pi or macOS. The macOS builds come from GitHub's macOS runners, are signed ad hoc and are not notarized.
-- **Topics against a real hub** were last checked by a person with beta.4 and Fabric v0.19.0.
-- **Screen reader:** not checked by a person.
-- **Physical radios,** goTenna included: not tested for this release.
+- **Windows:** the setup and the portable file have been built, not run.
+- **macOS:** the disk images come from GitHub's macOS runners, which check the app's signature. Nobody has opened them by hand.
+- **Raspberry Pi:** the packages have been built, not run.
+- **Sideband, Nomad Network and lxmd:** their identities are found where those projects' source code puts them; not tried with real installations. Sideband's place on Windows and macOS is not confirmed.
+- **Screen reader and physical radios,** goTenna included.
 
-The bundled daemon is Fabric v0.21.0 (`63bb68eb`) with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
+The bundled daemon is Fabric v0.21.0 (`63bb68eb`), as in 2.0.0, with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
 
-Back up `~/.yara` before updating: the new daemon may convert its database, and older YARA builds should not open a converted one.
+Coming from a build before 2.0.0, back up `~/.yara` first: the daemon may convert its database, and older YARA builds should not open a converted one.

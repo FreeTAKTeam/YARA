@@ -43,13 +43,13 @@ pub struct Pending {
 type Then = Box<dyn FnOnce(&mut Ui, Result<(), String>)>;
 
 pub struct Job {
-    what: &'static str,
+    pub what: &'static str,
     done: Receiver<Result<(), String>>,
     then: Then,
 }
 
 /// Runs `work` on its own thread, then `then` with its result on the UI thread.
-fn run(s: &mut Ui, what: &'static str, work: impl FnOnce() -> Result<(), String> + Send + 'static, then: impl FnOnce(&mut Ui, Result<(), String>) + 'static) {
+pub fn run(s: &mut Ui, what: &'static str, work: impl FnOnce() -> Result<(), String> + Send + 'static, then: impl FnOnce(&mut Ui, Result<(), String>) + 'static) {
     let (tx, done) = std::sync::mpsc::channel();
     std::thread::spawn(move || tx.send(work()));
     s.ids.job = Some(Job { what, done, then: Box::new(then) });

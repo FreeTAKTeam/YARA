@@ -105,6 +105,16 @@ pub const SCENES: &[(&str, Scene)] = &[
         s.ids.rows = vec![row("default", A, false), row("other", B, true)];
         (s.ids.next, s.ids.running, s.ids.open) = ("default".into(), "default".into(), true);
     }),
+    ("welcome", |s| {
+        use screens::welcome::{Found, Source, State};
+        let f = |name: &str, source, brings, address: &str| Found { name: name.into(), source, brings, address: address.into() };
+        let found = vec![
+            f("MeshChat", Source::File("/home/user/.reticulum-meshchat/identity".into()), "Identity and messages", A),
+            f("Nomad Network", Source::File("/home/user/.nomadnetwork/storage/identity".into()), "Identity only", B),
+            f("Start new", Source::New, "A new identity", ""),
+        ];
+        s.welcome = Some(State { found, chosen: 0, error: None });
+    }),
     ("gotenna", |s| {
         lists(s);
         s.go(crate::shell::Screen::GoTenna);

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Packages a YARA 2 build: the native client, the yara-2 start script, a daemon and the web assets it
-# serves, with every license. Usage:
+# serves, with every license, in one folder, and wraps that folder for its platform:
+#   Linux:   .deb, .AppImage (portable, one file) and .tar.gz (with install-linux.sh)
+#   Windows: -setup.exe and -portable.exe (windows.nsi; needs makensis: apt install nsis)
+#   macOS:   .dmg
+# Usage:
 #   bash package.sh PLATFORM RETICULUMD [NATIVE_BINARY]
 # PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
 # macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
@@ -57,6 +61,7 @@ name="YARA-$version-$platform"
 [ -f "$repo/build/rust/FABRIC_VERSION" ] || { echo "Write build/rust/FABRIC_VERSION (\"<tag> <commit>\" of the daemon's Fabric build) first" >&2; exit 1; }
 [ -f "$repo/public/index.html" ] || { echo "Build the frontend first (npm run build-frontend): the daemon serves public/" >&2; exit 1; }
 out="$here/target/package"
+id=org.freetakteam.Yara2
 rm -rf "${out:?}/$name" && mkdir -p "$out/$name/licenses"
 if [[ "$platform" == macos-* ]]; then
   # YARA 2.app: the start script is the app's executable, beside the client and the daemon.
@@ -97,8 +102,9 @@ PLIST
   cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* "$out/$name/licenses/"
   cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
   cp "$repo/build/rust/FABRIC_VERSION" "$out/$name/"
-  file="$name.zip"
-  rm -f "$out/$file" && ditto -c -k --keepParent "$out/$name" "$out/$file"
+  ln -s /Applications "$out/$name/Applications"
+  file="$name.dmg"
+  rm -f "$out/$file" && hdiutil create -quiet -volname "YARA 2" -srcfolder "$out/$name" -format UDZO "$out/$file"
   (cd "$out" && shasum -a 256 "$file" > "$file.sha256")
   echo "$out/$file"
   exit 0
@@ -106,12 +112,10 @@ fi
 install -m 755 "$native" "$out/$name/yara-rune$exe"
 install -m 755 "$daemon" "$out/$name/reticulumd$exe"
 install -m 755 "$importer" "$out/$name/meshchat-import$exe"
-if [ -n "$exe" ]; then
-  cp "$here/yara-2.cmd" "$out/$name/"
-else
+if [ -z "$exe" ]; then
   install -m 755 "$here/yara-2.sh" "$out/$name/yara-2"
   install -m 755 "$here/install-linux.sh" "$out/$name/install-linux.sh"
-  mkdir -p "$out/$name/icons" && cp "$here"/assets/icons/*.png "$out/$name/icons/"
+  mkdir -p "$out/$name/icons" && cp "$here"/assets/icons/*.png "$here/assets/$id.desktop" "$out/$name/icons/"
 fi
 cp -r "$repo/public" "$out/$name/public"
 cp "$repo/LICENSE" "$out/$name/licenses/YARA-LICENSE"
@@ -120,11 +124,75 @@ cp "$here"/fonts/*-OFL.txt "$here/assets/mdi-LICENSE" "$here"/assets/licenses/* 
 cp "$here/RELEASE-NOTES.md" "$out/$name/README.md"
 cp "$repo/build/rust/FABRIC_VERSION" "$out/$name/"
 if [ -n "$exe" ]; then
-  file="$name.zip"
-  rm -f "$out/$file" && (cd "$out" && zip -qr "$file" "$name")
+  # BUILD tells two builds of one version apart, so the portable file never starts an older unpacked one.
+  build=$(cd "$out/$name" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-8)
+  files=("$name-setup.exe" "$name-portable.exe")
+  defines=(-V2 -DVERSION="$version" -DBUILD="$build" -DSRC="$out/$name" -DICON="$here/assets/icons/yara.ico" -DSIZE_KB="$(du -sk "$out/$name" | cut -f1)")
+  makensis "${defines[@]}" -DOUT="$out/${files[0]}" "$here/windows.nsi"
+  makensis "${defines[@]}" -DPORTABLE -DOUT="$out/${files[1]}" "$here/windows.nsi"
 else
-  file="$name.tar.gz"
-  tar -C "$out" -czf "$out/$file" "$name"
+  files=("$name.tar.gz" "$name.deb" "$name.AppImage")
+  tar -C "$out" -czf "$out/${files[0]}" "$name"
+  work=$(mktemp -d "$out/wrap.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+
+  # The .deb: "yara-2", since Debian's "yara" is the malware scanner.
+  if [ "$platform" = linux-x64 ]; then arch=amd64 bz2=", libbz2-1.0"; else arch=arm64 bz2=; fi
+  deb="$work/deb"
+  mkdir -p "$deb/DEBIAN" "$deb/usr/lib/yara-2" "$deb/usr/bin" "$deb/usr/share/applications" "$deb/usr/share/doc/yara-2"
+  cp -r "$out/$name"/{yara-rune,reticulumd,meshchat-import,yara-2,public,FABRIC_VERSION} "$deb/usr/lib/yara-2/"
+  ln -s ../lib/yara-2/yara-2 "$deb/usr/bin/yara-2"
+  cp "$here/assets/$id.desktop" "$deb/usr/share/applications/"
+  for png in "$here/assets/icons/$id"-[0-9]*.png; do
+    px=${png##*-} px=${px%.png}
+    install -Dm 644 "$png" "$deb/usr/share/icons/hicolor/${px}x$px/apps/$id.png"
+  done
+  cp -r "$out/$name/licenses" "$out/$name/README.md" "$deb/usr/share/doc/yara-2/"
+  cp "$repo/LICENSE" "$deb/usr/share/doc/yara-2/copyright"
+  cat > "$deb/DEBIAN/control" <<CONTROL
+Package: yara-2
+Version: ${version/-/\~}
+Architecture: $arch
+Maintainer: FreeTAKTeam <noreply@github.com>
+Installed-Size: $(du -sk "$deb/usr" | cut -f1)
+Section: net
+Priority: optional
+Homepage: https://github.com/FreeTAKTeam/YARA
+Depends: libc6 (>= 2.35), libvulkan1, mesa-vulkan-drivers | vulkan-icd, libasound2t64 | libasound2, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libfontconfig1, libxcursor1, libxi6, util-linux$bz2
+Recommends: xdg-desktop-portal
+Description: Superfast, lightweight Reticulum chat client
+ YARA 2 chats over Reticulum (LXMF) in one native window, and runs its own
+ Reticulum daemon while it is open.
+CONTROL
+  chmod -R u=rwX,go=rX "$deb"
+  dpkg-deb --root-owner-group -Zxz --build "$deb" "$out/${files[1]}" > /dev/null
+
+  # The AppImage: the same folder behind the AppImage project's static runtime (no libfuse2 needed).
+  if [ "$platform" = linux-x64 ]; then
+    rt=x86_64 sum=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+  else
+    rt=aarch64 sum=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
+  fi
+  runtime="${XDG_CACHE_HOME:-$HOME/.cache}/yara-build/appimage/20251108-$rt"
+  if [ ! -f "$runtime" ]; then
+    mkdir -p "$(dirname "$runtime")"
+    curl -fsSL -o "$runtime.part" "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-$rt"
+    mv "$runtime.part" "$runtime"
+  fi
+  echo "$sum  $runtime" | sha256sum -c --quiet
+  app="$work/app"
+  mkdir "$app"
+  cp -r "$out/$name"/{yara-rune,reticulumd,meshchat-import,yara-2,public,licenses,README.md,FABRIC_VERSION} "$app/"
+  ln -s yara-2 "$app/AppRun"
+  cp "$here/assets/$id.desktop" "$app/"
+  cp "$here/assets/icons/$id-256.png" "$app/$id.png"
+  ln -s "$id.png" "$app/.DirIcon"
+  mksquashfs "$app" "$work/fs" -root-owned -noappend -comp zstd -quiet -no-progress
+  cat "$runtime" "$work/fs" > "$out/${files[2]}"
+  chmod 755 "$out/${files[2]}"
 fi
-(cd "$out" && sha256sum "$file" > "$file.sha256")
-echo "$out/$file"
+cd "$out"
+for file in "${files[@]}"; do
+  sha256sum "$file" > "$file.sha256"
+  echo "$out/$file"
+done

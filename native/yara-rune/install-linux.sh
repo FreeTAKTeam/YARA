@@ -38,20 +38,7 @@ for n in $sizes; do
   mkdir -p "$data/icons/hicolor/${n}x${n}/apps"
   cp "$dest/icons/$id-$n.png" "$data/icons/hicolor/${n}x${n}/apps/$id.png"
 done
-cat > "$data/applications/$id.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=YARA 2
-GenericName=Reticulum Chat
-Comment=Superfast, lightweight Reticulum chat client
-Exec="$dest/yara-2"
-Icon=$id
-Terminal=false
-Categories=Network;Chat;InstantMessaging;
-Keywords=Reticulum;LXMF;Mesh;Chat;
-StartupWMClass=$id
-StartupNotify=true
-DESKTOP
+sed "s|^Exec=.*|Exec=\"$dest/yara-2\"|" "$dest/icons/$id.desktop" > "$data/applications/$id.desktop"
 refresh
 echo "YARA 2 installed in $dest. Start it from your applications, or run: yara-2"
 "$dest/yara-2" --check-deps > /dev/null || { echo; "$dest/yara-2" --check-deps; } || true

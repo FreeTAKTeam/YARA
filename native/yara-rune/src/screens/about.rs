@@ -212,7 +212,7 @@ fn version(s: &Ui) -> El {
     let v = env!("CARGO_PKG_VERSION");
     let daemon = s.app_info.as_ref().map(|i| str_of(&i["lxmf_version"])).filter(|x| !x.is_empty()).map_or(String::new(), |x| format!(", LXMF-rs v{x}"));
     let what = format!(
-        "YARA 2 {}: the native YARA window (Rust, drawn with Rune) on YARA's Rust Reticulum daemon{daemon}. YARA 1.x remains the supported release; YARA 2 is developed beside it on the yara-2 branch.",
+        "YARA 2 {}: the native YARA window (Rust, drawn with Rune) on YARA's Rust Reticulum daemon{daemon}.",
         if v.contains('-') { "pre-release" } else { "release" }
     );
     let (status, download): (Option<(String, rune::Color)>, Option<String>) = match &s.about.update {

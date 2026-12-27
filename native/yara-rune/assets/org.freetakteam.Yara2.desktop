@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=YARA 2
+GenericName=Reticulum Chat
+Comment=Superfast, lightweight Reticulum chat client
+Exec=yara-2
+Icon=org.freetakteam.Yara2
+Terminal=false
+Categories=Network;Chat;InstantMessaging;
+Keywords=Reticulum;LXMF;Mesh;Chat;
+StartupWMClass=org.freetakteam.Yara2
+StartupNotify=true

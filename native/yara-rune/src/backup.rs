@@ -114,6 +114,19 @@ pub fn adopt(root: &Path) -> Result<String, String> {
     done
 }
 
+/// Makes an unpacked backup the YARA folder itself, for a first start. The identity goes last: until
+/// it is there, the next start is still a first start.
+pub fn restore(root: &Path) -> Result<(), String> {
+    let staging = root.join(STAGING);
+    let done = (|| {
+        let mut names: Vec<_> = fs::read_dir(&staging).map_err(at(&staging))?.map(|e| e.map(|e| e.file_name())).collect::<Result<_, _>>().map_err(at(&staging))?;
+        names.sort_by_key(|n| n == "identity");
+        names.iter().try_for_each(|n| fs::rename(staging.join(n), root.join(n)).map_err(at(&root.join(n))))
+    })();
+    let _ = fs::remove_dir_all(&staging);
+    done
+}
+
 fn read_json(p: &Path) -> Json {
     let mut t = String::new();
     let read = File::open(p).and_then(|mut f| f.read_to_string(&mut t));

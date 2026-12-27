@@ -1,12 +1,11 @@
-# YARA native frontend PoC (issue #2): a Rune / Dionysus UI Kit shell, opt-in and experimental.
+# YARA 2, the native client (Rune and the Dionysus UI Kit).
 # Its own workspace and lockfile, so Rune's [patch.crates-io] forks never reach anything else.
-# Electron/Vue stays the shipping frontend; nothing here is packaged.
 [workspace]
 resolver = "3"
 
 [package]
 name = "yara-rune"
-version = "2.0.0"
+version = "2.0.1"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -24,8 +23,6 @@ dionysus-visualization = { git = "https://github.com/FreeTAKTeam/DigitalRust", r
 # native-file-dialog: attachments, interface import/export (rfd over the XDG portal; no GTK).
 rune = { git = "https://github.com/anomalyco/rune", rev = "c8424ac797a2a7097a3530607c9ecadef37deec6", features = ["native-file-dialog"] }
 rune-kit = { git = "https://github.com/anomalyco/rune", rev = "c8424ac797a2a7097a3530607c9ecadef37deec6", default-features = false }
-# The daemon adapter (issue #3): plain HTTP and WebSocket on loopback. TLS (rustls, with its own
-# root certificates) only for About's "Check for Updates", which asks GitHub for YARA's releases.
 # The daemon adapter (issue #3): plain HTTP and WebSocket on loopback. TLS (rustls, with its own
 # root certificates) only for About's "Check for Updates", which asks GitHub for YARA's releases.
 ureq = { version = "3.4", default-features = false, features = ["rustls", "json"] }

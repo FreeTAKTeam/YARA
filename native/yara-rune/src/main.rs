@@ -78,6 +78,8 @@ pub struct Ui {
     pub about: screens::about::State,
     pub profile: screens::profile::State,
     pub ids: screens::identities::State,
+    /// The first start's choice of identity, until it is made; the daemon waits for it.
+    pub welcome: Option<screens::welcome::State>,
     pub topics: screens::topics::State,
     /// This window started the bundled daemon (`local`), so it can restart both.
     pub managed: bool,
@@ -136,6 +138,7 @@ impl Ui {
             about: Default::default(),
             profile: Default::default(),
             ids: Default::default(),
+            welcome: None,
             topics: Default::default(),
             managed: false,
             restart: false,
@@ -368,8 +371,10 @@ fn init() -> Ui {
     let headless = std::env::args().any(|a| a == "--scene");
     let announce_hours = if headless { DEFAULT_ANNOUNCE_HOURS } else { saved_announce_hours() };
     // A daemon already answering (YARA 1.x) is shared as it is; a source build has none bundled.
-    let started = match local::bundled() {
-        Some(d) if !headless && given.is_none() && !local::up(&address) => Some(local::start(&d, &address, announce_hours * 3600)),
+    let bundled = local::bundled().filter(|_| !headless && given.is_none() && !local::up(&address));
+    let first = bundled.is_some() && local::first_run();
+    let started = match bundled {
+        Some(d) if !first => Some(local::start(&d, &address, announce_hours * 3600)),
         _ => None,
     };
     let mut s = Ui::new((!headless).then(|| Rc::new(Link::start(&address))), &address);
@@ -384,6 +389,9 @@ fn init() -> Ui {
         }
         Some(Err(e)) => s.alert(e),
         None => {}
+    }
+    if first {
+        screens::welcome::open(&mut s);
     }
     s.style = chosen_style(headless);
     // YARA_GLASS (auto, on, off) overrides the saved choice; scenes default to no glass.
@@ -502,6 +510,12 @@ pub fn view(s: &Ui, cx: &mut Cx<Ui>) -> El {
     // The window's own buttons in YARA's colour, as YARA 1.x's titleBarOverlay symbolColor.
     cx.caption_color(rem::tone::button());
     let k = &rem::kit();
+    if s.welcome.is_some() {
+        let mut layer = Vec::new();
+        modal(s, k, &mut layer);
+        field_menu::overlay(s, &mut layer);
+        return rune_kit::root(screens::welcome::view(s, k).window_drag(), layer);
+    }
     if shell::starting(s) {
         let mut layer = Vec::new();
         modal(s, k, &mut layer);

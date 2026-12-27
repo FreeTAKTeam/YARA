@@ -3,10 +3,11 @@
 //! restarts ("Restart Now"). On Linux it also stops if YARA itself is killed or crashes.
 //! A daemon already answering on the address (YARA 1.x running) is used as it is and left alone.
 //!
-//! First start (no profile yet), as YARA 1.x's first launch does: if exactly one MeshChat profile is
-//! found, its identity and message history are imported; otherwise the daemon makes a new identity.
+//! First start (no profile yet): `screens::welcome` asks what to start from, then starts the daemon,
+//! which makes a new identity if none was brought in.
 //! The new profile connects to YARA's default R3AKT backbone server. An existing profile is never changed.
-//! YARA_MESHCHAT_IDENTITY picks the MeshChat identity file to import; YARA_IMPORT_MESHCHAT=0 skips it.
+//! YARA_MESHCHAT_IDENTITY names a MeshChat identity file to import without asking; YARA_IMPORT_MESHCHAT=0
+//! starts with a new identity without asking.
 
 use crate::profiles;
 use std::net::{TcpStream, ToSocketAddrs};
@@ -57,7 +58,7 @@ pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<
     if active != "default" && !profile.join("identity").is_file() {
         return Err(format!("The selected YARA profile in {} is missing identity. Restore it, or choose another identity.", profile.display()));
     }
-    let import = if profile.join("identity").is_file() { None } else { meshchat_source()? };
+    let import = if profile.join("identity").is_file() { None } else { meshchat_source() };
     let notice = first_start(&profile, import.as_deref())?;
     let assets = [here().join("public"), here().join("../Resources/public")].into_iter().find(|p| p.is_dir()).unwrap_or_else(|| here().join("public"));
     // Linux: the daemon gets SIGTERM if this process dies without stopping it (a crash, a kill).
@@ -80,7 +81,7 @@ pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<
     c.arg("--db").arg(profile.join("reticulum.db")).arg("--identity").arg(profile.join("identity")).arg("--config").arg(profile.join("managed-config.toml"));
     // Unix: the RPC socket in the YARA folder, as YARA 1.x; Windows has no Unix sockets.
     if cfg!(unix) {
-        c.arg("--rpc-unix").arg(root.join("rpc.sock"));
+        c.arg("--rpc-unix").arg(rpc_socket(&root, std::env::var_os("RUST_POC_STATE_DIR").and(std::env::var_os("XDG_RUNTIME_DIR"))));
     } else {
         c.args(["--rpc", "127.0.0.1:0"]);
     }
@@ -90,24 +91,60 @@ pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<
     Ok(notice)
 }
 
-/// The one MeshChat identity a new profile imports, if any (none when YARA_IMPORT_MESHCHAT=0).
-fn meshchat_source() -> Result<Option<PathBuf>, String> {
+/// The daemon's RPC socket: in the YARA folder, unless that was chosen by hand or is a portable
+/// YARA's. A USB stick's exFAT holds no sockets, and a socket's path must stay short.
+fn rpc_socket(root: &Path, runtime: Option<std::ffi::OsString>) -> PathBuf {
+    use std::hash::{Hash, Hasher};
+    match runtime.map(PathBuf::from).filter(|d| d.is_dir()) {
+        Some(d) => {
+            let mut h = std::hash::DefaultHasher::new();
+            root.hash(&mut h);
+            d.join(format!("yara-{:016x}.sock", h.finish()))
+        }
+        None => root.join("rpc.sock"),
+    }
+}
+
+/// Whether there is no identity yet and nothing in the environment says what to start from.
+pub fn first_run() -> bool {
+    let root = profiles::root();
+    ["YARA_IMPORT_MESHCHAT", "YARA_MESHCHAT_IDENTITY"].iter().all(|k| std::env::var_os(k).is_none())
+        && profiles::read(&root).is_ok_and(|r| r.active == "default" && !root.join("identity").is_file())
+}
+
+/// The MeshChat identity file the environment names (none when YARA_IMPORT_MESHCHAT=0).
+fn meshchat_source() -> Option<PathBuf> {
     if std::env::var("YARA_IMPORT_MESHCHAT").as_deref() == Ok("0") {
-        return Ok(None);
+        return None;
     }
-    if let Some(f) = std::env::var_os("YARA_MESHCHAT_IDENTITY") {
-        return Ok(Some(f.into()));
+    std::env::var_os("YARA_MESHCHAT_IDENTITY").map(PathBuf::from)
+}
+
+/// Gives `profile` the identity `k`, and the MeshChat history beside its file `source`, if any; gives
+/// the importer's summary. Close MeshChat first: its files are only read. A failure leaves nothing.
+pub fn bring_identity(profile: &Path, k: &[u8], source: Option<&Path>) -> Result<serde_json::Value, String> {
+    std::fs::create_dir_all(profile).map_err(|e| format!("{}: {e}", profile.display()))?;
+    profiles::private(profile, 0o700);
+    let (identity, db) = (profile.join("identity"), profile.join("reticulum.db"));
+    let had_db = db.exists();
+    let done = std::fs::write(&identity, k).map_err(|e| format!("{}: {e}", identity.display())).and_then(|()| {
+        profiles::private(&identity, 0o600);
+        let from = source.unwrap_or(&identity);
+        profiles::run_importer(&["--source-identity".as_ref(), from.as_os_str(), "--identity".as_ref(), identity.as_os_str(), "--db".as_ref(), db.as_os_str()])
+    });
+    match &done {
+        Ok(summary) => {
+            let marker = serde_json::json!({"status": "imported", "source": source.map(|p| p.display().to_string()), "summary": summary});
+            let _ = std::fs::write(profile.join("meshchat-import.json"), marker.to_string() + "\n");
+        }
+        Err(_) => {
+            let _ = std::fs::remove_file(&identity);
+            for f in ["reticulum.db", "reticulum.db-wal", "reticulum.db-shm"].iter().filter(|_| !had_db) {
+                let _ = std::fs::remove_file(profile.join(f));
+            }
+        }
     }
-    let home = std::env::home_dir().unwrap_or_default();
-    let found: Vec<PathBuf> = [".reticulum-meshchat", "storage", ".reticulum", ".reticulum/storage"].iter().map(|d| home.join(d).join("identity")).filter(|f| f.is_file()).collect();
-    if found.len() > 1 {
-        let list: Vec<String> = found.iter().map(|s| s.display().to_string()).collect();
-        return Err(format!(
-            "Several MeshChat profiles were found ({}). Start YARA 2 with YARA_MESHCHAT_IDENTITY set to the identity file to import, or YARA_IMPORT_MESHCHAT=0 to start with a new identity.",
-            list.join(", ")
-        ));
-    }
-    Ok(found.into_iter().next())
+    done
 }
 
 /// The MeshChat import (`import`) and default settings a new profile gets; the notice says what was done.
@@ -122,18 +159,8 @@ fn first_start(profile: &Path, import: Option<&Path>) -> Result<Option<String>, 
     if !identity.is_file()
         && let Some(src) = import
     {
-        mkdir()?;
         let k = profiles::key(src).map_err(|_| format!("Invalid MeshChat identity: {}. Expected a 64-byte private identity file.", src.display()))?;
-        std::fs::write(&identity, k).map_err(|e| e.to_string())?;
-        profiles::private(&identity, 0o600);
-        // Close MeshChat first: its files are only read, never changed; history already present is skipped.
-        let db = profile.join("reticulum.db");
-        let summary = profiles::run_importer(&["--source-identity".as_ref(), src.as_os_str(), "--identity".as_ref(), identity.as_os_str(), "--db".as_ref(), db.as_os_str()]).map_err(|e| {
-            let _ = std::fs::remove_file(&identity);
-            format!("Importing the MeshChat profile from {} failed: {e}", src.display())
-        })?;
-        let marker = serde_json::json!({"status": "imported", "source": src.display().to_string(), "summary": summary});
-        let _ = std::fs::write(profile.join("meshchat-import.json"), marker.to_string() + "\n");
+        let summary = bring_identity(profile, &k, Some(src)).map_err(|e| format!("Importing the MeshChat profile from {} failed: {e}", src.display()))?;
         let n = summary["imported"].as_u64().map_or_else(|| "its".into(), |n| n.to_string());
         notice = Some(format!("Imported your MeshChat identity from {} with {n} messages. MeshChat's files are unchanged.", src.display()));
     }
@@ -189,6 +216,14 @@ mod tests {
         stop();
         assert!(child().is_none() && t.elapsed() < Duration::from_secs(4));
         stop();
+    }
+
+    #[test]
+    fn a_chosen_folder_keeps_no_socket() {
+        let (root, run) = (Path::new("/media/stick/YARA-data"), std::env::temp_dir());
+        assert_eq!(rpc_socket(root, None), root.join("rpc.sock"));
+        let a = rpc_socket(root, Some(run.clone().into()));
+        assert!(a.starts_with(&run) && a != rpc_socket(Path::new("/other"), Some(run.into())), "one socket for each folder");
     }
 
     #[test]

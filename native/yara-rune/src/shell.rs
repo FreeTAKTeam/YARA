@@ -224,7 +224,7 @@ pub fn frame(s: &Ui, content: El, chrome: rune::ChromeInsets, maximized: bool) -
 
 /// Whether the window waits for its daemon (YARA 1.x's loading page): until the first config arrives.
 pub fn starting(s: &Ui) -> bool {
-    s.link.is_some() && s.config.is_none()
+    s.link.is_some() && s.config.is_none() && s.welcome.is_none()
 }
 
 /// The splash while the daemon starts: YARA's mark, a scanning bar, and what it waits for.

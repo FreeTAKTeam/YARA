@@ -11,6 +11,7 @@ Each Vue screen visible in Rust-daemon mode has a Rust counterpart. The Vue sour
 | Screen | Vue | Rust | What it has |
 |---|---|---|---|
 | Splash | `electron/loading.html` | `shell.rs` | YARA's mark, a scanning bar and what it waits for, until the daemon answers. YARA starts its bundled daemon itself (`local.rs`). |
+| Welcome | none | `screens/welcome.rs` | The first start only: what YARA found on this computer to start from (a YARA backup, the installed YARA for a portable one, MeshChat, Sideband, Nomad Network, lxmd), the best match chosen, another file or a pasted key, or a new identity. |
 | Frame | `App.vue` | `shell.rs` | Masthead with logo, page title, Announce and Sync as icon buttons (their names show on hover), New message, and the Mesh tile, in one row. Pressing the Mesh tile opens the network view. The Mesh tile is a dot (green connected, amber connecting, red out of reach) whose ring pulses for 2 s after the daemon sends anything. Rail with Messages (and the unread count), Settings and About. |
 | Mesh network | `network-visualiser/NetworkVisualiser.vue` | `screens/network.rs` | Opened by pressing the Mesh tile. This device, its interfaces (ringed green online, red offline) and every announced LXMF peer and Nomad Network node (diamonds) the daemon has a path to, around the interface that path uses: DigitalRust's GalaxyView, one cluster per interface. Press a node for its details (aspect, destination, hops and interface, last announce) and Open chat; press an interface's label to fold it. Update and Auto update (5 s), as MeshChat. Needs a daemon with `/api/v1/path-table`; with an older one it shows interfaces only and says so. |
 | Messages | `messages/*`, `IdentityCard.vue` | `screens/messages.rs` | See below. |
@@ -104,6 +105,7 @@ Every view emits a typed `Gesture` to the one client controller that governs it 
 | `InterfaceFormClient` | Add / Edit interface | `set_option`, `toggle_select`, `close_select`, `toggle_check`, `toggle_section`, `reload_ports`, `add_peer`, `remove_peer`, `add_sub`, `remove_sub`, `use_community`, `hide_community`, `save_interface` |
 | `PropagationClient` | Propagation | `use_node`, `stop_node`, `use_address`, `sync_now`, `reload_nodes` |
 | `AboutClient` | About | `check_updates`, `show_in_folder`, `open_link` |
+| `WelcomeClient` | Welcome | `choose_source`, `other_file`, `paste_key`, `start` |
 | `ProfileClient` | Profile icon | `toggle_swatches`, `pick_colour`, `choose_icon`, `remove_icon` |
 
 **`MessagesClient` actions:**
@@ -196,11 +198,19 @@ The two live tests need the peers from `two-peers.sh`:
 
 ## Releases (YARA 2)
 
-This client is YARA 2, developed on the `yara-2` branch; YARA 1.x (Electron) remains on `main`. The release notes are in `RELEASE-NOTES.md`.
+YARA 2 is developed on `main`; YARA 1.x (Electron) remains in the `v1.*` tags. The release notes are in `RELEASE-NOTES.md`.
 
-`package.sh` builds the bundle for one platform: `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) or `windows-x64`. Every binary is cross-built on Linux with `cargo zigbuild`. A bundle contains:
+`package.sh` assembles one folder per platform and wraps it:
+
+| Platform | Install | Portable, one file | Built on |
+|---|---|---|---|
+| `linux-x64`, `linux-arm64` (Raspberry Pi OS 64-bit) | `.deb`, or `.tar.gz` with `install-linux.sh` | `.AppImage` | Linux |
+| `windows-x64` | `-setup.exe` (`windows.nsi`) | `-portable.exe` (`windows.nsi`) | Linux, with `makensis` |
+| `macos-arm64`, `macos-x64` | `.dmg` | the same app | GitHub's macOS runners |
+
+Linux and Windows binaries are cross-built on Linux with `cargo zigbuild`. The daemon stays its own process in every format. Portable versions keep their data in a `YARA-data` folder beside the file if there is one (then on port 9338, so they never join the installed YARA's daemon), else in the usual YARA folder. The folder contains:
 - the native client, built against glibc 2.35 with `cargo zigbuild`;
-- the start script (`yara-2.sh`; on Windows, `yara-2.cmd`), which only opens the client: the client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
+- on Linux, the start script (`yara-2.sh`), which checks the libraries and opens the client. The client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
 - a `reticulumd` built from the latest Fabric release (`scripts/fabric-ref.sh`) with YARA's patches, its tag and commit in `FABRIC_VERSION`;
 - the web assets that daemon serves;

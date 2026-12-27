@@ -12,6 +12,16 @@ while [ -L "$self" ]; do
   case $link in /*) self=$link ;; *) self=$(dirname "$self")/$link ;; esac
 done
 here=$(cd "$(dirname "$self")" && pwd)
+appimage=
+# The AppImage: a YARA-data folder beside it holds the profile. It gets its own port, or this window
+# would join an installed YARA's daemon and show that one's identity (windows.nsi does the same).
+if [ -n "${APPIMAGE:-}" ] && [ "${APPDIR:-}" = "$here" ]; then
+  appimage=1
+  export YARA_PORTABLE_DIR=$(dirname "$APPIMAGE")
+  if [ -z "${RUST_POC_STATE_DIR:-}" ] && [ -d "$YARA_PORTABLE_DIR/YARA-data" ]; then
+    export RUST_POC_STATE_DIR=$YARA_PORTABLE_DIR/YARA-data RUST_POC_BIND=${RUST_POC_BIND:-127.0.0.1:9338}
+  fi
+fi
 # Raspberry Pi 4/5 (the V3D GPU, Mesa's v3dv driver) draws the window garbled or without glyphs
 # (issue #6), so render with Mesa's CPU Vulkan driver there, if installed, unless the person chose an
 # adapter. YARA_GPU=1 tries the GPU anyway.
@@ -60,8 +70,25 @@ fi
 m=$(missing)
 [ -n "$m" ] && { tell "$m"; exit 1; }
 
+# "Restart Now" starts a new window from the same folder. The AppImage's folder goes away when this
+# script ends, so wait there until no window is left.
+last_window() {
+  local exe left=$appimage
+  while [ -n "$left" ]; do
+    left=
+    for exe in /proc/[0-9]*/exe; do [ "$exe" -ef "$here/yara-rune" ] && left=1; done
+    [ -z "$left" ] || sleep 1
+  done
+}
+
 # In a terminal the client's own errors are readable: run it as before.
-[ -t 2 ] && exec "$here/yara-rune" "$@"
+if [ -t 2 ]; then
+  [ -n "$appimage" ] || exec "$here/yara-rune" "$@"
+  status=0
+  "$here/yara-rune" "$@" || status=$?
+  last_window
+  exit "$status"
+fi
 # From the desktop, keep the last of its error output so a failed start (no GPU adapter, a lost display)
 # is shown instead of the window silently never appearing.
 log=$(mktemp "${TMPDIR:-/tmp}/yara-2.XXXXXX")
@@ -69,4 +96,5 @@ trap 'rm -f "$log"' EXIT
 status=0
 { "$here/yara-rune" "$@" 2>&1 1>&3 3>&- | tee "$log" >&2; } 3>&1 || status=$?
 [ "$status" = 0 ] || tell "YARA 2 stopped (exit $status):"$'\n\n'"$(tail -n 15 "$log")"
+last_window
 exit "$status"

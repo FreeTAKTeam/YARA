@@ -1,7 +1,7 @@
 name: YARA 2 macOS
 
 # Builds YARA 2 (the native client, native/yara-rune) for Apple Silicon and Intel Macs on GitHub's
-# macOS runners. A push to main that touches the client keeps "YARA 2.app" as run artifacts; a v2.*
+# macOS runners. A push to main that touches the client keeps the disk images as run artifacts; a v2.*
 # tag also attaches them to that tag's release (which must exist). It has no manual trigger.
 # The client's Cargo.toml fetches FreeTAKTeam/DigitalRust. While that repository is private, set the
 # repository secret DIGITALRUST_TOKEN (read access to it); once it is public, no secret is needed.
@@ -79,13 +79,19 @@ jobs:
         run: cargo test --release --locked
       - name: Package YARA 2.app
         run: bash native/yara-rune/package.sh ${{ matrix.id }} lxmf-rs/target/release/reticulumd
-      - name: Keep the app as a run artifact
+      - name: Check the app inside the disk image
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/yara" native/yara-rune/target/package/YARA-*-${{ matrix.id }}.dmg
+          test -L "$RUNNER_TEMP/yara/Applications"
+          codesign --verify --deep --strict "$RUNNER_TEMP/yara/YARA 2.app"
+          hdiutil detach "$RUNNER_TEMP/yara"
+      - name: Keep the disk image as a run artifact
         uses: actions/upload-artifact@v4
         with:
           name: yara-2-${{ matrix.id }}
           path: |
-            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.zip
-            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.zip.sha256
+            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.dmg
+            native/yara-rune/target/package/YARA-*-${{ matrix.id }}.dmg.sha256
           if-no-files-found: error
       - name: Attach to the tag's release
         if: startsWith(github.ref, 'refs/tags/v2.')
@@ -93,4 +99,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd native/yara-rune/target/package
-          gh release upload "${{ github.ref_name }}" YARA-*-${{ matrix.id }}.zip YARA-*-${{ matrix.id }}.zip.sha256 --clobber
+          gh release upload "${{ github.ref_name }}" YARA-*-${{ matrix.id }}.dmg YARA-*-${{ matrix.id }}.dmg.sha256 --clobber
