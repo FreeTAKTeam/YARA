@@ -53,12 +53,9 @@ pub fn start(daemon: &Path, address: &str, announce_secs: u64) -> Result<Option<
     let root = profiles::root();
     let active = profiles::read(&root)?.active;
     let profile = profiles::dir(&root, &active);
-    if active != "default" {
-        for f in ["identity", "managed-config.toml"] {
-            if !profile.join(f).is_file() {
-                return Err(format!("The selected YARA profile in {} is missing {f}. Restore it, or choose another identity.", profile.display()));
-            }
-        }
+    // An imported profile has no managed-config.toml yet: `first_start` gives it the default one.
+    if active != "default" && !profile.join("identity").is_file() {
+        return Err(format!("The selected YARA profile in {} is missing identity. Restore it, or choose another identity.", profile.display()));
     }
     let import = if profile.join("identity").is_file() { None } else { meshchat_source()? };
     let notice = first_start(&profile, import.as_deref())?;
@@ -202,6 +199,11 @@ mod tests {
         assert!(notice.starts_with("Created your YARA profile"), "{notice}");
         assert!(std::fs::read_to_string(p.join("managed-config.toml")).unwrap().contains("R3AKT Server"));
         assert_eq!(first_start(&p, None).unwrap(), None, "an existing profile is left as it is");
+        // An imported identity starts with its key only.
+        std::fs::write(p.join("identity"), [1u8; 64]).unwrap();
+        std::fs::remove_file(p.join("managed-config.toml")).unwrap();
+        assert_eq!(first_start(&p, None).unwrap(), None);
+        assert!(p.join("managed-config.toml").is_file(), "it gets the default settings, so it can start");
         let _ = std::fs::remove_dir_all(&p);
     }
 }

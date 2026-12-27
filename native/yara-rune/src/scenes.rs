@@ -94,6 +94,17 @@ pub const SCENES: &[(&str, Scene)] = &[
         lists(s);
         s.go(crate::shell::Screen::Identity);
     }),
+    ("contacts", |s| {
+        lists(s);
+        s.msg.tab = screens::messages::Tab::Contacts;
+        s.msg.contacts = vec![json!({"destination_hash": B, "name": "Peer B"})];
+    }),
+    ("identities", |s| {
+        lists(s);
+        let row = |id: &str, address: &str, backup| screens::identities::Row { id: id.into(), address: address.into(), backup };
+        s.ids.rows = vec![row("default", A, false), row("other", B, true)];
+        (s.ids.next, s.ids.running, s.ids.open) = ("default".into(), "default".into(), true);
+    }),
     ("gotenna", |s| {
         lists(s);
         s.go(crate::shell::Screen::GoTenna);

@@ -94,17 +94,35 @@ section. If discovery is off, select **Enable discovery** and restart; nodes
 appear a few minutes after they announce. **Connect** adds one as a TCP
 interface, which takes effect after a restart.
 
+## Contacts
+
+YARA 2's **Messages → Contacts** exports the contacts of the identity in use as a
+REM peer list (`PeerListV1` JSON), and imports that format or the contacts in a
+Columba backup (`.columba`, with its password). Contacts already saved keep their
+names. Columba cannot take a contacts-only file: its import ties contacts to an
+identity it already holds and overwrites the ones it has.
+
 ## Profile and configuration
 
 The packaged app stores its original profile in `~/.yara/` (on Windows,
 `%USERPROFILE%\.yara\`); additional profiles are in its `profiles/` directory.
 Each has its own identity, message database, display name and network settings.
-The identity determines your address. Back up the entire YARA directory before
-moving or restoring profiles; it is separate from Python MeshChat storage.
+The identity determines your address. It is separate from Python MeshChat storage.
+
+In YARA 2, **Manage identities → Export all data** writes every profile (private
+key, messages, settings), contacts, topic names and preferences to one ZIP file;
+YARA is offline while it is written. **Import backup** in another YARA adds those
+profiles beside its own and starts on the one the backup used. A profile with the
+same identity is kept and marked as a backup; contacts are merged. The file is
+not encrypted and holds your private keys: keep it secret. The network paths and
+announce cache are left out, since the daemon learns them again. Do not run the
+same identity on two machines at once.
 
 Under **My identity → Edit identity → Manage identities**, choose an existing
-profile, import a 64-byte Reticulum private identity file, or select a MeshChat
-storage folder. Close and reopen YARA to use the selected profile. Importing a
+profile, import a Reticulum private identity, or select a MeshChat storage
+folder. YARA 2 reads a 64-byte identity file, the same key as Base32, Base64 or
+hex text (in a file or pasted; Sideband, Columba, MeshChat and `rnid` export
+these), and Columba's password-protected identity. Close and reopen YARA to use the selected profile. Importing a
 different identity can create a separate profile or replace the selected profile
 after a second warning. Replacement keeps the previous profile as a selectable
 backup. Existing YARA messages and settings stay with their original identity;

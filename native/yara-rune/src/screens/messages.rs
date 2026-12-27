@@ -240,6 +240,75 @@ fn save_contacts(s: &mut Ui) {
     }
 }
 
+/// The contacts in a file: REM's peer list (`PeerListV1`), as YARA exports them, or the ZIP of a
+/// Columba backup. Only valid addresses, each once.
+pub fn read_contacts(file: &[u8]) -> Result<Vec<Json>, String> {
+    let found: Vec<(String, String)> = if file.starts_with(b"PK") {
+        crate::columba::contacts(file)?
+    } else {
+        let j: Json = serde_json::from_slice(file).map_err(|_| "This is not a contacts file. Expected a REM or YARA contact list, or a Columba backup.".to_owned())?;
+        let peers = j["peers"].as_array().filter(|_| j["version"] == 1).ok_or("This contact list has an unsupported format.")?;
+        peers.iter().map(|p| (p["destination"].as_str().unwrap_or_default().trim().to_lowercase(), p["label"].as_str().unwrap_or_default().to_owned())).collect()
+    };
+    let mut seen = std::collections::HashSet::new();
+    Ok(found
+        .into_iter()
+        .filter(|(h, _)| h.len() == 32 && h.bytes().all(|b| b.is_ascii_hexdigit()) && seen.insert(h.clone()))
+        .map(|(h, name)| {
+            let name: String = name.trim().chars().filter(|c| !c.is_control()).take(64).collect();
+            json!({"destination_hash": h, "name": if name.is_empty() { "Unknown Peer" } else { &name }})
+        })
+        .collect())
+}
+
+/// Adds a file's contacts to this identity's; the ones already saved keep their names.
+pub fn add_contacts(s: &mut Ui, file: &[u8]) {
+    let found = match read_contacts(file) {
+        Ok(f) if f.is_empty() => return s.alert("The file holds no contacts."),
+        Ok(f) => f,
+        Err(e) => return s.alert(e),
+    };
+    let total = found.len();
+    let new: Vec<Json> = found.into_iter().filter(|c| !is_contact(s, hash_of(c))).collect();
+    let added = new.len();
+    s.msg.contacts.extend(new);
+    s.alert(format!("Imported {}; {} already saved.", counted(added, "contact"), total - added));
+    save_contacts(s);
+}
+
+fn import_contacts(s: &mut Ui) {
+    if own_address(s).is_empty() {
+        return s.alert("YARA is still starting. Try again in a moment.");
+    }
+    s.ask_open("Import contacts", &[("Contacts (REM, YARA, Columba)", &["json", "columba"]), ("All files", &["*"])], false, |s, picked| {
+        let Some(p) = picked.into_iter().next() else { return };
+        match std::fs::read(&p) {
+            Ok(file) if crate::columba::is_locked(&file) => s.prompt_secret("Password of this Columba backup", move |s, password| match crate::columba::unlock(&file, &password) {
+                Ok(zip) => add_contacts(s, &zip),
+                Err(e) => s.alert(e),
+            }),
+            Ok(file) => add_contacts(s, &file),
+            Err(e) => s.alert(format!("Cannot read {}: {e}", p.display())),
+        }
+    });
+}
+
+/// The contacts as REM's `PeerListV1` (`createPeerListV1` in its `utils/peers.ts`).
+pub fn contact_list(contacts: &[Json]) -> Json {
+    let peers: Vec<Json> = contacts.iter().map(|c| json!({"destination": hash_of(c), "label": c["name"]})).collect();
+    json!({"version": 1, "generatedAt": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true), "capabilities": ["R3AKT", "EMergencyMessages"], "peers": peers})
+}
+
+fn export_contacts(s: &mut Ui) {
+    s.ask_save("Export contacts", "yara-contacts.json", |s, p| {
+        let list = format!("{:#}\n", contact_list(&s.msg.contacts));
+        s.alert(match std::fs::write(&p, list) {
+            Ok(()) => format!("Saved {} to {}", counted(s.msg.contacts.len(), "contact"), p.display()),
+            Err(e) => format!("Could not export the contacts: {e}"),
+        });
+    });
+}
+
 /// Every 5 s, reread the lists (the web build polls too: announces have no reliable event).
 pub fn tick(s: &mut Ui) {
     if s.msg.playing.as_ref().is_some_and(|(_, p)| p.done()) {
@@ -680,6 +749,8 @@ pub fn dispatch(s: &mut Ui, a: Action) {
             }
         }
         "toggle_contact" => toggle_contact(s),
+        "import_contacts" => import_contacts(s),
+        "export_contacts" => export_contacts(s),
         "remove_contact" => {
             s.msg.contacts.retain(|c| hash_of(c) != e);
             save_contacts(s);
@@ -892,7 +963,11 @@ fn announce_row(s: &Ui, r: &Record) -> El {
 
 fn contacts(s: &Ui) -> El {
     let q = s.msg.search.text.trim().to_lowercase();
-    let list = col().w_full().gap(8.0);
+    let mut files = row().gap(8.0).child(rem::btn("Import contacts…", Btn::Plain, true, choose(&MESSAGES, "import_contacts", None)));
+    if !s.msg.contacts.is_empty() {
+        files = files.child(rem::btn("Export…", Btn::Plain, true, choose(&MESSAGES, "export_contacts", None)).label("Export contacts"));
+    }
+    let list = col().w_full().gap(8.0).child(files);
     if s.msg.contacts.is_empty() {
         return list.child(empty_state(&QUESTION, "No Contacts", "Open a chat and choose Add to Contacts in its menu"));
     }

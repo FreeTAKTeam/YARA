@@ -43,6 +43,11 @@ uuid = { version = "1", features = ["v4"] }
 cpal = "0.18"
 codec2 = "0.3"
 opus-pure = "0.2"
+# The full backup, and Columba's (a ZIP too, encrypted with ring); identity keys as Base32/Base64/hex
+# text. ring and data-encoding are already in the tree (rustls, tungstenite).
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+ring = "0.17"
+data-encoding = "2"
 
 # Rune requires its vendored forks; cargo does not inherit a dependency's [patch]. Same rev as above.
 [patch.crates-io]

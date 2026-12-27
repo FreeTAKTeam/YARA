@@ -396,6 +396,24 @@ fn contacts_are_saved_per_identity_listed_and_removed() {
 }
 
 #[test]
+fn contacts_go_out_and_come_in_as_rem_peers_or_from_columba() {
+    let list = messages::contact_list(&[json!({"destination_hash": B, "name": "Peer B"})]);
+    assert_eq!((&list["version"], &list["peers"]), (&json!(1), &json!([{"destination": B, "label": "Peer B"}])));
+    assert_eq!(messages::read_contacts(list.to_string().as_bytes()).unwrap(), [json!({"destination_hash": B, "name": "Peer B"})]);
+
+    // Addresses in capitals are the same peer; invalid ones are left out; no label is fine.
+    let c = "c".repeat(32);
+    let rem = json!({"version": 1, "peers": [{"destination": B.to_uppercase()}, {"destination": B}, {"destination": "xyz"}, {"destination": c}]}).to_string();
+    let found = messages::read_contacts(rem.as_bytes()).unwrap();
+    assert_eq!(found, [json!({"destination_hash": B, "name": "Unknown Peer"}), json!({"destination_hash": c, "name": "Unknown Peer"})]);
+    let columba = crate::columba::unlock(include_bytes!("testdata/contacts-v3.columba"), "correct horse").unwrap();
+    assert_eq!(messages::read_contacts(&columba).unwrap()[0]["name"], "Alice");
+    for bad in [&b"hello"[..], b"PK nonsense", br#"{"version":2,"peers":[]}"#, br#"{"version":1}"#] {
+        assert!(messages::read_contacts(bad).is_err());
+    }
+}
+
+#[test]
 fn keyboard_opens_a_conversation_and_reaches_the_composer() {
     let mut rt = runtime(scenes::lists);
     for _ in 0..40 {
@@ -484,6 +502,53 @@ fn every_screen_loads_from_a_live_daemon() {
     assert!(u.modal.is_none(), "no screen raised an error dialog");
 }
 
+/// An identity pasted as text starts its own daemon; a full backup of that YARA, imported into an
+/// empty one, starts with the same address, display name and message. Its one interface is on loopback.
+#[test]
+#[ignore = "needs a daemon to start: YARA_TEST_RETICULUMD, meshchat-import beside the test binary, and RUST_POC_STATE_DIR naming a new folder"]
+fn an_imported_identity_and_a_restored_backup_start_with_their_data() {
+    use crate::{backup, local, profiles};
+    let daemon = std::path::PathBuf::from(std::env::var("YARA_TEST_RETICULUMD").expect("YARA_TEST_RETICULUMD is not set"));
+    assert!(std::env::var_os("RUST_POC_STATE_DIR").is_some(), "never on the person's own profile");
+    let (root, addr) = (profiles::root(), "127.0.0.1:19437");
+    std::fs::create_dir(&root).expect("RUST_POC_STATE_DIR must not exist yet");
+    let start = || {
+        let config = profiles::dir(&root, &profiles::read(&root).unwrap().active).join("managed-config.toml");
+        if !config.exists() {
+            std::fs::write(config, "[[interfaces]]\ntype = \"TCPServerInterface\"\nenabled = true\nname = \"Loopback server\"\nhost = \"127.0.0.1\"\nport = 19438\n").unwrap();
+        }
+        local::start(&daemon, addr, 0).unwrap();
+        let mut u = Ui::new(Some(std::rc::Rc::new(crate::daemon::Link::start(addr))), addr);
+        pump(&mut u, "the daemon", |u| u.config.is_some());
+        u
+    };
+    let key: Vec<u8> = (100u8..164).collect();
+    let Ok(profiles::Exported::Key(k)) = profiles::parse(data_encoding::BASE32.encode(&key).as_bytes()) else { panic!("not read") };
+    profiles::import(&root, &k, None, false).unwrap();
+    let mut u = start();
+    let address = u.cfg("lxmf_address_hash").as_str().unwrap().to_owned();
+    assert_eq!(address, profiles::address(&profiles::dir(&root, &profiles::read(&root).unwrap().active).join("identity")).unwrap());
+    u.fetch(Req::patch("/api/v1/config", json!({"config": {"display_name": "Field Team 9"}})), |u, r| u.set_config(r.json().unwrap()["config"].clone()));
+    pump(&mut u, "the display name", |u| u.cfg("display_name") == "Field Team 9");
+    messages::select(&mut u, json!({"destination_hash": B, "display_name": "Peer B"}));
+    u.msg.draft = TextEdit::new("kept in the backup");
+    messages::send(&mut u);
+    let has = |u: &Ui| u.msg.messages.iter().any(|m| m["content"] == "kept in the backup" && m["id"].is_number());
+    pump(&mut u, "the message to be stored", has);
+    local::stop();
+
+    let zip = root.with_extension("zip");
+    backup::export(&root, &zip).unwrap();
+    std::fs::rename(&root, root.with_extension("old")).unwrap();
+    std::fs::create_dir(&root).unwrap();
+    backup::unpack(&root, &zip).unwrap();
+    backup::adopt(&root).unwrap();
+    let mut u = start();
+    assert_eq!((u.cfg("lxmf_address_hash"), u.cfg("display_name")), (&json!(address), &json!("Field Team 9")));
+    messages::select(&mut u, json!({"destination_hash": B, "display_name": "Peer B"}));
+    pump(&mut u, "the restored message", has);
+    local::stop();
+}
 
 // --- Dionysus: views emit gestures to their controller, nothing else ---
 

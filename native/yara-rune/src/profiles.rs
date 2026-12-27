@@ -1,6 +1,6 @@
 //! YARA's identity profiles, in the same `identity-profiles.json` YARA 1.x's launcher keeps
 //! (`electron/identity-profiles.js`): list them, choose the one the next start uses, and import an
-//! identity file or a MeshChat folder into a new profile. `local` reads the choice and
+//! identity or a MeshChat folder into a new profile. `local` reads the choice and
 //! runs the daemon on it, so a change takes effect on the next start ("Restart Now").
 
 use serde_json::{Value as Json, json};
@@ -91,6 +91,46 @@ pub(crate) fn key(path: &Path) -> Result<Vec<u8>, String> {
     Ok(k)
 }
 
+/// An identity as an app exports it.
+pub enum Exported {
+    Key(Vec<u8>),
+    /// Columba's password-protected form, for `columba::unlock_identity`.
+    Locked(Vec<u8>),
+}
+
+/// Any Reticulum identity: the 64 raw bytes every client keeps, Columba's protected form, or either
+/// as text in hex, Base32 (Sideband, Columba, MeshChat, `rnid -B`) or Base64 (`rnid -b`).
+pub fn parse(data: &[u8]) -> Result<Exported, String> {
+    use data_encoding::{BASE32_NOPAD, BASE64_NOPAD, BASE64URL_NOPAD, HEXLOWER_PERMISSIVE};
+    let exported = |k: Vec<u8>| match k.len() {
+        64 => Some(Exported::Key(k)),
+        crate::columba::LOCKED_IDENTITY => Some(Exported::Locked(k)),
+        _ => None,
+    };
+    // Raw bytes, unless it is all text: a 64-character hash is no private key.
+    if !data.is_ascii()
+        && let Some(e) = exported(data.to_vec())
+    {
+        return Ok(e);
+    }
+    let text: Vec<u8> = data.iter().copied().filter(|b| !b.is_ascii_whitespace() && *b != b'=').collect();
+    // Each encoding gives a key its own length, so no text can be read two ways.
+    [HEXLOWER_PERMISSIVE.decode(&text), BASE32_NOPAD.decode(&text.to_ascii_uppercase()), BASE64_NOPAD.decode(&text), BASE64URL_NOPAD.decode(&text)]
+        .into_iter()
+        .flatten()
+        .find_map(exported)
+        .ok_or_else(|| "This is not a Reticulum identity. Expected a 64-byte private key, or its hex, Base32 or Base64 text.".into())
+}
+
+/// A picked identity file, unless it is far too large to be one.
+pub fn small_file(p: &Path) -> Result<Vec<u8>, String> {
+    let size = std::fs::metadata(p).map_err(|e| format!("{}: {e}", p.display()))?.len();
+    if size > 4096 {
+        return Err(format!("{} is not a Reticulum identity file.", p.display()));
+    }
+    std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
+}
+
 /// Makes profile `id` the one the next start uses.
 pub fn select(root: &Path, id: &str) -> Result<(), String> {
     let mut r = read(root)?;
@@ -142,11 +182,10 @@ pub fn meshchat_identity(folder: &Path) -> Result<PathBuf, String> {
     }
 }
 
-/// Imports `source` (and its MeshChat history, if any) into a new profile that the next start uses.
+/// Imports identity `k` (and the MeshChat history beside its file `source`, if any) into a new profile that the next start uses.
 /// `replace` keeps the current profile as a recoverable backup, as YARA 1.x's "Replace current profile".
-pub fn import(root: &Path, source: &Path, replace: bool) -> Result<String, String> {
+pub fn import(root: &Path, k: &[u8], source: Option<&Path>, replace: bool) -> Result<String, String> {
     let mut r = read(root)?;
-    let k = key(source)?;
     if let Some(i) = r.profiles.iter().position(|p| key(&dir(root, &p.id).join("identity")).is_ok_and(|x| x == k)) {
         return Err(format!("This identity is already Profile {}. Choose it in the list instead.", i + 1));
     }
@@ -157,10 +196,12 @@ pub fn import(root: &Path, source: &Path, replace: bool) -> Result<String, Strin
     private(&target, 0o700);
     let done = (|| {
         let identity = target.join("identity");
-        std::fs::write(&identity, &k).map_err(|e| e.to_string())?;
+        std::fs::write(&identity, k).map_err(|e| e.to_string())?;
         private(&identity, 0o600);
         // Close MeshChat first: its files are only read; history already present is skipped.
         let db = target.join("reticulum.db");
+        // The importer reads raw keys only: pasted or decoded ones are read from the new profile.
+        let source = source.filter(|p| key(p).is_ok()).unwrap_or(&identity);
         let summary = run_importer(&["--source-identity".as_ref(), source.as_os_str(), "--identity".as_ref(), identity.as_os_str(), "--db".as_ref(), db.as_os_str()])?;
         let marker = json!({"status": "imported", "source": source.display().to_string(), "imported": summary["imported"], "skipped": summary["skipped"]});
         std::fs::write(target.join("meshchat-import.json"), marker.to_string() + "\n").map_err(|e| e.to_string())?;
@@ -186,6 +227,46 @@ pub fn import(root: &Path, source: &Path, replace: bool) -> Result<String, Strin
             Err(format!("The import failed: {e}"))
         }
     }
+}
+
+/// Moves the profiles of `from`, an unpacked backup of a whole YARA folder, into `root` as new
+/// profiles; the one it had active starts next. Gives how many.
+pub(crate) fn adopt(root: &Path, from: &Path) -> Result<usize, String> {
+    let (mut r, theirs) = (read(root)?, read(from)?);
+    let before = r.profiles.len();
+    std::fs::create_dir_all(root.join("profiles")).map_err(|e| e.to_string())?;
+    let done = theirs.profiles.iter().try_for_each(|p| {
+        let source = dir(from, &p.id);
+        let Ok(k) = key(&source.join("identity")) else { return Ok(()) };
+        for old in &mut r.profiles[..before] {
+            old.backup |= key(&dir(root, &old.id).join("identity")).is_ok_and(|x| x == k);
+        }
+        let id = uuid::Uuid::new_v4().to_string();
+        let target = dir(root, &id);
+        r.profiles.push(Profile { id: id.clone(), backup: p.backup });
+        std::fs::create_dir(&target)?;
+        private(&target, 0o700);
+        for e in std::fs::read_dir(&source)? {
+            let e = e?;
+            let name = e.file_name();
+            // The default profile is the YARA folder itself: what belongs to all profiles stays out of it.
+            let shared = p.id == "default" && (name == "profiles" || name == REGISTRY || name.to_string_lossy().starts_with("yara-2-"));
+            if !shared {
+                std::fs::rename(e.path(), target.join(name))?;
+            }
+        }
+        if p.id == theirs.active {
+            r.active = id;
+        }
+        Ok::<_, std::io::Error>(())
+    });
+    if let Err(e) = done.map_err(|e| e.to_string()).and_then(|()| write(root, &r)) {
+        for p in &r.profiles[before..] {
+            let _ = std::fs::remove_dir_all(dir(root, &p.id));
+        }
+        return Err(format!("The import failed: {e}"));
+    }
+    Ok(r.profiles.len() - before)
 }
 
 #[cfg(test)]
@@ -234,15 +315,32 @@ mod tests {
         let src = root.join("meshchat/identity");
         std::fs::create_dir_all(src.parent().unwrap()).unwrap();
         std::fs::write(&src, (0u8..64).collect::<Vec<_>>()).unwrap();
-        let msg = import(&root, &src, true).unwrap();
+        let msg = import(&root, &key(&src).unwrap(), Some(&src), true).unwrap();
         assert!(msg.starts_with("Imported as Profile 2"), "{msg}");
         let r = read(&root).unwrap();
         assert_eq!(r.profiles.len(), 2);
         assert!(r.profiles[0].backup, "the replaced profile is kept as a backup");
         assert_eq!(std::fs::read(dir(&root, &r.active).join("identity")).unwrap(), std::fs::read(&src).unwrap());
         assert_eq!(address(&dir(&root, &r.active).join("identity")).unwrap().len(), 32);
-        assert!(import(&root, &src, false).unwrap_err().contains("already Profile 2"));
+        assert!(import(&root, &key(&src).unwrap(), None, false).unwrap_err().contains("already Profile 2"));
         select(&root, "default").unwrap_err(); // no default identity file in this test root
+    }
+
+    #[test]
+    fn identities_are_read_in_every_form_apps_export() {
+        use data_encoding::{BASE32, BASE64, BASE64URL, HEXLOWER, HEXUPPER};
+        let k: Vec<u8> = (100u8..164).collect();
+        let text = |t: String| format!("  {}\n{}\n", &t[..40], &t[40..]).into_bytes();
+        for form in [k.clone(), text(HEXLOWER.encode(&k)), text(HEXUPPER.encode(&k)), text(BASE32.encode(&k)), text(BASE32.encode(&k).to_lowercase()), text(BASE64.encode(&k)), text(BASE64URL.encode(&k))] {
+            assert!(matches!(parse(&form), Ok(Exported::Key(x)) if x == k), "{}", String::from_utf8_lossy(&form));
+        }
+        let locked = include_bytes!("testdata/identity-locked");
+        for form in [locked.to_vec(), text(BASE32.encode(locked))] {
+            assert!(matches!(parse(&form), Ok(Exported::Locked(x)) if x == locked));
+        }
+        for bad in [&[][..], b"hello", &[1; 63], &[1; 65], HEXLOWER.encode(&k[..32]).as_bytes()] {
+            assert!(parse(bad).is_err());
+        }
     }
 
     #[test]

@@ -8,7 +8,9 @@
 // A Windows release build is a window, not a console program (no console window behind it).
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod backup;
 mod chat;
+mod columba;
 mod controllers;
 mod daemon;
 mod field_menu;
@@ -42,7 +44,8 @@ type OnText = Rc<dyn Fn(&mut Ui, String)>;
 pub enum Modal {
     Alert(String),
     Confirm(String, Rc<dyn Fn(&mut Ui)>),
-    Prompt { title: String, edit: Box<TextEdit>, then: OnText },
+    /// `secret` hides what is typed.
+    Prompt { title: String, edit: Box<TextEdit>, secret: bool, then: OnText },
 }
 
 pub struct Ui {
@@ -231,7 +234,12 @@ impl Ui {
     }
 
     pub fn prompt(&mut self, title: impl Into<String>, ok: impl Fn(&mut Ui, String) + 'static) {
-        self.modal = Some(Modal::Prompt { title: title.into(), edit: Box::default(), then: Rc::new(ok) });
+        self.modal = Some(Modal::Prompt { title: title.into(), edit: Box::default(), secret: false, then: Rc::new(ok) });
+    }
+
+    /// `prompt` for a password or a private key: what is typed or pasted stays hidden.
+    pub fn prompt_secret(&mut self, title: impl Into<String>, ok: impl Fn(&mut Ui, String) + 'static) {
+        self.modal = Some(Modal::Prompt { title: title.into(), edit: Box::default(), secret: true, then: Rc::new(ok) });
     }
 
     /// Masthead "Sync": fetch messages held for us on the chosen propagation node.
@@ -288,6 +296,7 @@ impl Ui {
         self.now = now;
         screens::about::poll(self);
         screens::messages::tick(self);
+        screens::identities::tick(self);
         match self.screen {
             Screen::Interfaces => screens::settings::tick(self),
             Screen::Propagation => screens::propagation::tick(self),
@@ -421,7 +430,7 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
     if !events.is_empty() {
         s.rx_at = Some(now);
     }
-    let timed = screens::network::moving(s) || shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some();
+    let timed = screens::network::moving(s) || shell::receiving(s) || shell::starting(s) || s.msg.recording.is_some() || s.msg.encoding.is_some() || s.msg.playing.is_some() || s.about.checking.is_some() || s.ids.job.is_some();
     let changed = !events.is_empty() || timed;
     for e in events {
         s.apply(e);
@@ -445,7 +454,8 @@ fn poll(s: &mut Ui, now: f64, tx: &mut Tx) -> bool {
         s.managed = false;
         s.alert(if shell::starting(s) { format!("The daemon stopped while starting ({status}).") } else { format!("The daemon stopped ({status}). Restart YARA.") });
     }
-    if std::mem::take(&mut s.restart) {
+    // A backup being written or read finishes first.
+    if s.ids.job.is_none() && std::mem::take(&mut s.restart) {
         // The daemon goes first, so the new one finds the profile and port free.
         local::stop();
         tx.relaunch();
@@ -467,15 +477,18 @@ fn modal(s: &Ui, k: &Kit, layer: &mut Vec<El>) {
                 rune::row().gap(8.0).child(rem::btn("Cancel", rem::Btn::Plain, true, close.clone())).child(rem::btn("OK", rem::Btn::Cta, true, ok)),
             ),
         ),
-        Modal::Prompt { title, edit, .. } => (
+        Modal::Prompt { title, edit, secret, .. } => (
             title.as_str(),
             col()
                 .gap(12.0)
                 .padding(16.0)
-                .child(rune_kit::TextInput::new(edit).label(title.clone()).width(None).on_edit(|s: &mut Ui| match &mut s.modal {
-                    Some(Modal::Prompt { edit, .. }) => &mut **edit,
-                    _ => unreachable!("prompt input only exists while a prompt is open"),
-                }).build(k))
+                .child({
+                    let input = rune_kit::TextInput::new(edit).label(title.clone()).width(None).on_edit(|s: &mut Ui| match &mut s.modal {
+                        Some(Modal::Prompt { edit, .. }) => &mut **edit,
+                        _ => unreachable!("prompt input only exists while a prompt is open"),
+                    });
+                    if *secret { input.secure() } else { input }.build(k)
+                })
                 .child(rune::row().gap(8.0).child(rem::btn("Cancel", rem::Btn::Plain, true, close.clone())).child(rem::btn("OK", rem::Btn::Cta, true, ok))),
         ),
     };
