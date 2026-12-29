@@ -1,4 +1,4 @@
-YARA v2.0.1 comes with real installers, a portable version in a single file, and a first start that finds the identity you already use. The Reticulum daemon is built in: you see one app.
+YARA v2.0.2 is a small update: the built-in Reticulum daemon moves to Fabric v0.23.0, which sends a message again when the recipient's connection dropped at the wrong moment. The app itself is the same as 2.0.1.
 
 **It runs on Linux x64, Raspberry Pi OS 64-bit, Windows x64 and macOS (Apple Silicon and Intel).**
 
@@ -11,7 +11,15 @@ A superfast, lightweight Reticulum chat client: one native window and one bundle
 - **Mesh view:** press the Mesh tile to see your interfaces and the peers your node has a path to.
 - **Your MeshChat or YARA 1.x identity and history** carry over.
 
-## What's new since 2.0.0
+## What's new since 2.0.1
+
+- **Fabric v0.23.0:** the built-in daemon moves from v0.21.0 to v0.23.0.
+- **Messages no longer get stuck on a dropped connection:** a link can look active for a while after the connection under it is lost. A message sent in that time stayed at sending for good, even after the peer came back. Now it goes out on the next link.
+- **Only if you turned the daemon into a propagation node** in its `config.toml`: without a `stamp_cost`, it now accepts messages without proof of work. Set `stamp_cost = 22.5` to keep the cost of 2.0.1.
+
+Quit YARA before you install 2.0.2. A message that is stuck in 2.0.1 goes back into the queue when YARA starts again.
+
+## What came with 2.0.1
 
 - **Installers:** a setup program for Windows, a `.deb` for Debian, Ubuntu and Raspberry Pi OS, and a disk image for macOS.
 - **Portable:** one file for Windows and one for Linux. Nothing to extract.
@@ -24,16 +32,16 @@ A superfast, lightweight Reticulum chat client: one native window and one bundle
 
 | Platform | Install | Portable, one file |
 |---|---|---|
-| Windows 10/11 x64 | `YARA-2.0.1-windows-x64-setup.exe` | `YARA-2.0.1-windows-x64-portable.exe` |
-| Debian, Ubuntu, ChromeOS (x64) | `YARA-2.0.1-linux-x64.deb` | `YARA-2.0.1-linux-x64.AppImage` |
-| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.1-linux-arm64.deb` | `YARA-2.0.1-linux-arm64.AppImage` |
-| Other Linux (Fedora, Arch) | `YARA-2.0.1-linux-x64.tar.gz`, then `./install-linux.sh` | `YARA-2.0.1-linux-x64.AppImage` |
-| macOS 11+, Apple Silicon | `YARA-2.0.1-macos-arm64.dmg` | the same app, from any folder |
-| macOS 11+, Intel | `YARA-2.0.1-macos-x64.dmg` | the same app, from any folder |
+| Windows 10/11 x64 | `YARA-2.0.2-windows-x64-setup.exe` | `YARA-2.0.2-windows-x64-portable.exe` |
+| Debian, Ubuntu, ChromeOS (x64) | `YARA-2.0.2-linux-x64.deb` | `YARA-2.0.2-linux-x64.AppImage` |
+| Raspberry Pi OS 64-bit (Pi 4/5) | `YARA-2.0.2-linux-arm64.deb` | `YARA-2.0.2-linux-arm64.AppImage` |
+| Other Linux (Fedora, Arch) | `YARA-2.0.2-linux-x64.tar.gz`, then `./install-linux.sh` | `YARA-2.0.2-linux-x64.AppImage` |
+| macOS 11+, Apple Silicon | `YARA-2.0.2-macos-arm64.dmg` | the same app, from any folder |
+| macOS 11+, Intel | `YARA-2.0.2-macos-x64.dmg` | the same app, from any folder |
 
 **Installing:**
 - **Windows:** run the setup. It installs for your user, without administrator rights, and adds YARA 2 to the Start menu. Remove it in **Settings → Apps**.
-- **Linux `.deb`:** `sudo apt install ./YARA-2.0.1-linux-x64.deb`. Remove it with `sudo apt remove yara-2`.
+- **Linux `.deb`:** `sudo apt install ./YARA-2.0.2-linux-x64.deb`. Remove it with `sudo apt remove yara-2`.
 - **macOS:** open the disk image and drag **YARA 2** to Applications. The app is not notarized: the first time, Control-click it and choose **Open**. On macOS 15 and later, allow it in **System Settings → Privacy & Security** instead.
 - **Chromebook:** follow the [ChromeOS installation walkthrough](https://github.com/FreeTAKTeam/YARA/blob/main/docs/chromeos.md).
 
@@ -84,20 +92,23 @@ Close the other app first, and don't keep using one identity in two apps at once
 ## What is checked
 
 **Tested on Linux x64:**
-- 104 automated tests of the client, and three tests against the bundled daemon: every screen loads, two peers exchange a message that arrives once, and an imported identity and a restored backup start with their data.
+- 104 automated tests of the client, and three tests against the Fabric v0.23.0 daemon with YARA's patches: every screen loads, two peers exchange a message that arrives once, and an imported identity and a restored backup start with their data.
+- Fabric's own tests of the patched daemon, including the message that goes out on the next link. The 11 tests that need IPv6 could not run on the test machine.
+
+**Tested with 2.0.1, not repeated** (the app and its installers have not changed):
 - The first start in the packaged app: with nothing found, with a MeshChat profile (address and messages arrive, MeshChat's files unchanged), with a YARA backup, and with an existing profile (nothing asked).
 - The `.deb` in clean Debian 12 and Ubuntu 22.04: it installs, starts on an existing profile without changing its identity, and leaves the profile when removed.
 - The AppImage, including a restart from inside it and a `YARA-data` folder beside it. On an exFAT disk image, the data folder was tested with the app from the `.tar.gz`, not with the AppImage.
-
-**Tested on Windows:** installing with the setup program.
+- Installing on Windows with the setup program.
 
 **Not checked:**
-- **Windows:** beyond installing with the setup, nothing has been confirmed yet. The portable file has been built, not run.
+- **A dropped connection between two real devices:** the fix is tested in Fabric's automated tests only.
+- **Windows:** beyond installing 2.0.1 with the setup, nothing has been confirmed yet. The portable file has been built, not run.
 - **macOS:** the disk images come from GitHub's macOS runners, which check the app's signature. Nobody has opened them by hand.
 - **Raspberry Pi:** the packages have been built, not run.
 - **Sideband, Nomad Network and lxmd:** their identities are found where those projects' source code puts them; not tried with real installations. Sideband's place on Windows and macOS is not confirmed.
 - **Screen reader and physical radios,** goTenna included.
 
-The bundled daemon is Fabric v0.21.0 (`63bb68eb`), as in 2.0.0, with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
+The bundled daemon is Fabric v0.23.0 (`de0d7cf7`), with YARA's contact-name, voice-send, path-wait and hub-command patches; its tag and commit are in `FABRIC_VERSION` in each download.
 
 Coming from a build before 2.0.0, back up `~/.yara` first: the daemon may convert its database, and older YARA builds should not open a converted one.
