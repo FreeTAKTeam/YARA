@@ -212,7 +212,7 @@ Linux and Windows binaries are cross-built on Linux with `cargo zigbuild`. The d
 - the native client, built against glibc 2.35 with `cargo zigbuild`;
 - on Linux, the start script (`yara-2.sh`), which checks the libraries and opens the client. The client starts the bundled daemon itself and stops it when it quits or restarts (on Linux also if the client crashes or is killed, via `setpriv --pdeathsig`);
 - on Linux, `install-linux.sh` and the icons. It installs for the current user in `~/.local`, with a desktop entry named after the window's app id (`org.freetakteam.Yara2`), which is how GNOME shows the YARA icon;
-- a `reticulumd` built from the latest Fabric release (`scripts/fabric-ref.sh`) with YARA's patches, its tag and commit in `FABRIC_VERSION`;
+- a `reticulumd` built from the pinned Fabric release (`scripts/fabric-ref.sh`) with YARA's patches, its tag and commit in `FABRIC_VERSION`;
 - the web assets that daemon serves;
 - every license.
 
@@ -234,7 +234,7 @@ bash package.sh windows-x64 /path/to/reticulumd.exe
 | Attachments | `base64` 0.22 and `image` 0.25. Both were already in the tree through Rune. |
 | Fonts | Rajdhani and Chakra Petch, SIL OFL 1.1 (`fonts/*-OFL.txt`). YARA's `.woff2` files were converted to TTF without changing the font data. |
 | Icons | Material Design Icons from `@mdi/js` 7.4.47 (`assets/mdi.tsv`; Pictogrammers Free License in `assets/mdi-LICENSE`). Heroicons (MIT), as in the Vue app. |
-| Daemon | The latest Fabric (LXMF-rs) release (`scripts/fabric-ref.sh`), which includes the MeshChat history import, Backbone Client, peer icons, announce aspects and the path table, with YARA's three remaining patches in `patches/`, applied by `scripts/apply-fabric-patches.sh` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found). |
+| Daemon | Fabric (LXMF-rs) v0.23.0, `de0d7cf767086aa4515390f24f97613db112078d` (`scripts/fabric-ref.sh`), which includes the MeshChat history import, Backbone Client, peer icons, announce aspects and the path table, with YARA's four patches in `patches/`, applied by `scripts/apply-fabric-patches.sh` (`lxmf-rs-peer-names.patch` keeps contact names; `lxmf-rs-audio-send.patch` lets it send voice messages; `lxmf-rs-path-wait.patch` keeps a message sent just after start from failing before a path to the peer is found; `lxmf-rs-rch-opportunistic.patch` sends hub topic commands as a single packet). |
 | Rust | 1.99.1 |
 
 The Rune forks must sit in the root `[patch.crates-io]`, which is why this is its own Cargo workspace. Bump all ten pins together. DigitalRust is EPL-2.0 and is only a dependency here; no code is copied from it.

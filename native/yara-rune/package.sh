@@ -8,7 +8,7 @@
 #   bash package.sh PLATFORM RETICULUMD [NATIVE_BINARY]
 # PLATFORM: linux-x64, linux-arm64 (Raspberry Pi OS 64-bit), windows-x64, macos-arm64 or macos-x64.
 # macOS bundles are built on a Mac (the yara-2-macos workflow): NATIVE_BINARY is then target/release/yara-rune.
-# RETICULUMD: the latest Fabric release (`scripts/fabric-ref.sh`), LXMF-rs, built with YARA's patches
+# RETICULUMD: the pinned Fabric release (`scripts/fabric-ref.sh`), LXMF-rs, built with YARA's patches
 #   (`scripts/apply-fabric-patches.sh`; docs/rust-poc.md, "Run from source"), for PLATFORM. build/rust/FABRIC_VERSION
 #   must hold "<tag> <commit>" of that build: it goes into the package.
 #   Its meshchat-import (same build, --bin meshchat-import) must sit beside it: YARA 2's first start uses it

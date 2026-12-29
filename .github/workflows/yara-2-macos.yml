@@ -32,10 +32,8 @@ jobs:
     steps:
       - name: Check out YARA 2
         uses: actions/checkout@v4
-      - name: Find Fabric's latest release
+      - name: Read the pinned Fabric release
         id: fabric
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: echo "ref=$(bash scripts/fabric-ref.sh)" >> "$GITHUB_OUTPUT"
       - name: Check out Fabric (LXMF-rs) with the MeshChat API
         uses: actions/checkout@v4

@@ -180,12 +180,12 @@ import and otherwise create/use their own identity. `YARA_IMPORT_MESHCHAT=0`
 disables the offer and import. To test migration separately, use a new
 `RUST_POC_STATE_DIR` and retain your original profile.
 
-From source, YARA 2 builds the latest Fabric release (`scripts/fabric-ref.sh`;
-set `FABRIC_REF` to rebuild an older one exactly), which already
+From source, YARA 2 builds the Fabric release pinned in `scripts/fabric-ref.sh`
+(v0.23.0; set `FABRIC_REF` to build another one), which already
 includes the MeshChat history import (`meshchat-import`), the Backbone Client API,
-peer icons, announce aspects and the path table, with YARA's three
-remaining patches in `patches/`: contact names, sending voice messages, and
-waiting for a path before failing a send. `scripts/apply-fabric-patches.sh`
+peer icons, announce aspects and the path table, with YARA's four
+patches in `patches/`: contact names, sending voice messages, waiting for a path
+before failing a send, and hub topic commands as a single packet. `scripts/apply-fabric-patches.sh`
 skips a patch Fabric already contains and fails if one no longer applies. Both native binaries, `reticulumd` and
 `meshchat-import`, are built from that patched source, and the release stages both.
 

@@ -41,7 +41,7 @@ index bdab4c6f3..f80a5c5e0 100644
          }
      }
 diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
-index 01ca9ddc1..f6875dd05 100644
+index 554128411..f4ac7237d 100644
 --- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
 +++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_link_trace_tests.rs
 @@ -75,6 +75,11 @@ async fn retained_owner_consumes_all_pinned_python_link_trace_rows() {
@@ -55,18 +55,18 @@ index 01ca9ddc1..f6875dd05 100644
 +        }
          eprintln!("reference owner case {}", case["name"]);
          let mut harness = Harness::new(case).await;
-         for (index, row) in case["rows"].as_array().expect("rows").iter().enumerate() {
-@@ -84,7 +89,7 @@ async fn retained_owner_consumes_all_pinned_python_link_trace_rows() {
+         // A refused send leaves the reference in SENDING for good. Rust returns the message to
+@@ -95,7 +100,7 @@ async fn retained_owner_consumes_all_pinned_python_link_trace_rows() {
          }
          harness.shutdown().await;
      }
--    assert_eq!(rows, 263, "every covered snapshot was consumed");
-+    assert_eq!(rows, 263 - 4 * 6, "every covered snapshot was consumed");
+-    assert_eq!(rows, 259, "every snapshot but the four after a refused send was consumed");
++    assert_eq!(rows, 259 - 4 * 6, "every snapshot but the four after a refused send was consumed");
  }
  
- impl Harness {
+ /// The recipient's connection is gone while its Link still looks active, then it returns.
 diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
-index 9ab97f582..f69c7912f 100644
+index f6682d607..067860264 100644
 --- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
 +++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_delivery_task_tests_parts/medium_path_wait.rs
 @@ -115,9 +115,12 @@ async fn slow_propagation_cost_discovery_stops_promptly_on_cancellation() {
@@ -85,7 +85,7 @@ index 9ab97f582..f69c7912f 100644
              task.requested_method = method;
              let mut channel = task.transport.iface_manager().lock().await.new_channel(16);
 diff --git a/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs b/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
-index 0d16ce5cd..6f8c74295 100644
+index b6d96a64f..200c3b412 100644
 --- a/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
 +++ b/crates/apps/reticulumd/src/bin/reticulumd/bridge_sdk_recovery_tests.rs
 @@ -181,7 +181,7 @@ async fn canonical_sdk_delivers_after_real_failed_sends_and_callback_error_and_p
